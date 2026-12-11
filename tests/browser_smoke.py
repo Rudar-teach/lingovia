@@ -3,6 +3,7 @@
 import argparse
 import os
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -80,6 +81,8 @@ def run(hosted_url=None):
             page.get_by_role("button", name="Italian Italiano").click()
             page.get_by_role("button", name="Explore as a guest").click()
             expect(page.get_by_role("heading", name="Learning path")).to_be_visible()
+            before = page.request.get(url + "/api/dashboard").json()
+            old_rank = next(i for i, row in enumerate(before["board"], 1) if row["me"])
             page.get_by_role("button", name="Cookie choices").click()
             page.get_by_label("I’m 18 or older.").check()
             page.get_by_label("I accept the").check()
@@ -106,9 +109,24 @@ def run(hosted_url=None):
                     page.get_by_role("button", name="Try again").click()
             expect(page.get_by_role("dialog", name="Out of hearts")).to_be_visible()
             assert page.request.post(url + "/api/lessons/3/start", headers=action).status == 409
-            page.get_by_role("button", name="Refill hearts", exact=True).click()
-            expect(page.get_by_role("button", name="5 hearts", exact=True)).to_be_visible()
-            print("PASS locks, five wrong answers, empty state, and refill")
+            assert (
+                page.request.post(url + "/api/hearts/refill", headers=action).json()["hearts"] == 0
+            )
+            page.get_by_role("button", name="Return to path", exact=True).click()
+            expect(page.get_by_role("button", name="0 hearts", exact=True)).to_be_visible()
+            print(
+                "PASS locked lessons, five deductions, and zero hearts. Checking automatic recovery.",
+                flush=True,
+            )
+            if not hosted_url:
+                with sqlite3.connect(path) as clock:
+                    clock.execute("UPDATE heart_clock SET next_at=unixepoch()-1")
+                clock.close()
+                page.reload()
+            expect(page.get_by_role("button", name="1 hearts", exact=True)).to_be_visible(
+                timeout=315000
+            )
+            print("PASS one regenerated heart", flush=True)
             page.get_by_role("button", name="Start lesson").click()
             page.get_by_role("button", name="A coffee").click()
             check_and_continue(page)
@@ -134,6 +152,10 @@ def run(hosted_url=None):
             check_and_continue(page)
             expect(page.get_by_role("dialog", name="Lesson complete!")).to_be_visible()
             expect(page.get_by_text("+15 XP", exact=True)).to_be_visible()
+            after = page.request.get(url + "/api/dashboard").json()
+            new_rank = next(i for i, row in enumerate(after["board"], 1) if row["me"])
+            assert after["learner"]["xp"] == before["learner"]["xp"] + 15
+            assert new_rank < old_rank
             key = page.url.split("lesson/")[1]
             assert (
                 page.request.post(

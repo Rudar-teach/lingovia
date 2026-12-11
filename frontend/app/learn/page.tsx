@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useHearts } from "../../lib/hearts";
 import dynamic from "next/dynamic";
 import {
   Award,
@@ -110,13 +111,14 @@ export default function Home() {
   const go = useCallback((p: Page) => {
     location.hash = p;
   }, []);
+  const meter = useHearts(data?.learner.hearts, data?.learner.next_heart_at);
   async function start(s: Skill, accepted = false) {
     if (busy) return;
     if (s.status === "locked") {
       setToast("Complete the previous skill to unlock " + s.title + ".");
       return;
     }
-    if (data?.learner.hearts === 0) {
+    if (meter.hearts === 0) {
       setModal("hearts");
       return;
     }
@@ -141,23 +143,6 @@ export default function Home() {
       if (duration) measured.current = true;
       started.current = result;
       location.hash = "lesson/" + result.id;
-    } catch (err) {
-      setToast((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function refill() {
-    if (!data?.consented) {
-      setModal("privacy");
-      return;
-    }
-    setBusy(true);
-    try {
-      await api("/hearts/refill", "POST");
-      setData((d) => (d ? { ...d, learner: { ...d.learner, hearts: 5 } } : d));
-      setModal("");
-      setToast("All five hearts refilled!");
     } catch (err) {
       setToast((err as Error).message);
     } finally {
@@ -208,7 +193,7 @@ export default function Home() {
     return (
       <Player key={session.id} initial={session} exit={() => go("learn")} />
     );
-  const l = data.learner,
+  const l = { ...data.learner, hearts: meter.hearts },
     rank = data.board.findIndex((p) => p.me) + 1;
   const count = data.units
     .flatMap((u) => u.skills)
@@ -221,6 +206,7 @@ export default function Home() {
   return (
     <>
       <Header
+        timer={meter.timer}
         account={data.username}
         page={page}
         learner={l}
@@ -472,13 +458,10 @@ export default function Home() {
               />
             ))}
           </div>
-          <button
-            className="primary wide"
-            disabled={busy || l.hearts === 5}
-            onClick={refill}
-          >
-            {l.hearts === 5 ? "Hearts full" : "Refill for free"}
-          </button>
+          <p>
+            {meter.timer ? "Next heart in " + meter.timer : "Hearts full"} · One
+            heart returns every five minutes.
+          </p>
         </Modal>
       )}
       {modal === "streak" && (

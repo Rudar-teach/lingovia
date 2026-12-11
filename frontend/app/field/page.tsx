@@ -34,6 +34,8 @@ export default function Field() {
         if (!live) return;
         const chosen =
           new URLSearchParams(location.search).get("mission") || "";
+        const section = new URLSearchParams(location.search).get("section");
+        if (tabs.some((t) => t === section)) T(section!);
         if (/^share-[0-9a-f]{24}$/.test(chosen))
           ss = [
             ...ss,

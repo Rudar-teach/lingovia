@@ -1,7 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { api } from "../lib/api";
 import { type Scene, type Entry, speak } from "../lib/field";
+import { useHearts } from "../lib/hearts";
 type State = {
+  hearts?: number;
+  next_heart_at?: number | null;
+  streak?: number;
   done: boolean;
   position: number;
   question: null | {
@@ -37,13 +41,16 @@ export function FieldMission({
     [caption, C] = useState(false),
     [words, W] = useState<string[]>([]),
     [saved, D] = useState(false),
+    [award, setAward] = useState(0),
     [speed, T] = useState(1),
     [active, A] = useState(""),
     [ambience, M] = useState(0);
+  const meter = useHearts(state?.hearts, state?.next_heart_at);
+  const endpoint = saving ? "/field/turn" : "/field/play";
   const audio = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
     let live = true;
-    api<State>("/field/play", "POST", { key: scene.key, id, entries: [] })
+    api<State>(endpoint, "POST", { key: scene.key, id, entries: [] })
       .then((v) => live && S(v))
       .catch((e) => live && E(e.message));
     return () => {
@@ -51,7 +58,7 @@ export function FieldMission({
       audio.current?.pause();
       window.speechSynthesis?.cancel();
     };
-  }, [scene.key, id]);
+  }, [scene.key, id, endpoint]);
   useEffect(() => {
     if (!ambience) return;
     const ctx = new AudioContext();
@@ -80,7 +87,7 @@ export function FieldMission({
     E("");
     const next = [...entries, { value: answer, guessed: guess }];
     try {
-      const v = await api<State>("/field/play", "POST", {
+      const v = await api<State>(endpoint, "POST", {
         key: scene.key,
         id,
         entries: next,
@@ -104,15 +111,16 @@ export function FieldMission({
     }
   }
   async function persist(history: Entry[]) {
-    await api("/field/finish", "POST", {
+    const result = await api<{ awarded: number }>("/field/finish", "POST", {
       key: scene.key,
       id,
       entries: history,
     });
     D(true);
+    setAward(result.awarded);
     await finish();
   }
-  const q = state?.question;
+  const q = saving && meter.hearts === 0 ? null : state?.question;
   function listen(line: string, index: number) {
     audio.current?.pause();
     const file =
@@ -145,6 +153,12 @@ export function FieldMission({
       <h2>
         {scene.icon} {scene.title}
       </h2>
+      {saving && state && (
+        <p>
+          ♥ {meter.hearts}/5 {meter.timer && " · Next heart in " + meter.timer}{" "}
+          · 🔥 {state.streak} day streak
+        </p>
+      )}
       {!state && !error && <p>Opening mission…</p>}
       {q && (
         <>
@@ -278,6 +292,7 @@ export function FieldMission({
       )}
       {state?.done && (
         <>
+          {award > 0 && <p>+{award} XP · Unit final complete</p>}
           <h3>{saved ? "Passport stamped" : "Mission complete"}</h3>
           {saving && !saved && (
             <button

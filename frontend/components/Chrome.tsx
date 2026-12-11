@@ -25,12 +25,14 @@ export function Brand() {
   );
 }
 export function Header({
+  timer,
   account,
   page,
   learner,
   go,
   open,
 }: {
+  timer: string;
   account: string | null;
   page: Page;
   learner: Learner;
@@ -103,7 +105,7 @@ export function Header({
             onClick={() => open("hearts")}
           >
             <Heart />
-            {learner.hearts}
+            {learner.hearts} {timer && <small>{timer}</small>}
           </button>
         </div>
         {!account && (

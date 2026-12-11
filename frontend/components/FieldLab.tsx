@@ -249,16 +249,32 @@ export function FieldLab() {
           type="file"
           accept="image/jpeg,image/png,image/webp"
           capture="environment"
-          onChange={(e) => {
+          onChange={async (e) => {
             const f = e.target.files?.[0];
-            if (
-              f &&
-              ["image/jpeg", "image/png", "image/webp"].includes(f.type) &&
-              f.size <= 10e6
-            ) {
-              P(URL.createObjectURL(f));
+            if (!f) return;
+            if (f.size > 10e6) {
+              M("Choose a JPEG, PNG or WebP under 10 MB.");
+              return;
+            }
+            try {
+              // Some browsers omit the MIME type for WebP files picked from disk.
+              const bytes = new Uint8Array(await f.slice(0, 12).arrayBuffer());
+              const header = String.fromCharCode(...bytes);
+              let mime = "";
+              if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255)
+                mime = "image/jpeg";
+              if (header.startsWith("\x89PNG\r\n\x1a\n")) mime = "image/png";
+              if (header.startsWith("RIFF") && header.slice(8) === "WEBP")
+                mime = "image/webp";
+              if (!mime) {
+                M("Choose a JPEG, PNG or WebP image.");
+                return;
+              }
+              P(URL.createObjectURL(new Blob([f], { type: mime })));
               M("");
-            } else M("Choose a JPEG, PNG or WebP under 10 MB.");
+            } catch {
+              M("Could not read this photo. Choose it again.");
+            }
           }}
         />
         {photo && (

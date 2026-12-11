@@ -9,6 +9,7 @@ import {
   Zap,
 } from "lucide-react";
 import { api, type Session, type Value, type Feedback } from "../lib/api";
+import { useHearts } from "../lib/hearts";
 import { Brand, Modal } from "./Chrome";
 import { Exercises } from "./Exercises";
 
@@ -76,21 +77,7 @@ export function Player({
       setBusy(false);
     }
   }
-  async function refill() {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    setError("");
-    try {
-      await api("/hearts/refill", "POST");
-      exit();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
-  }
+  const meter = useHearts(shown.hearts, shown.next_heart_at);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
@@ -125,9 +112,13 @@ export function Player({
               style={{ width: (shown.position / session.total) * 100 + "%" }}
             />
           </div>
+          <span title="Day streak">🔥 {shown.streak ?? 0}</span>
+          {meter.timer && (
+            <small aria-label="Time to next heart">{meter.timer}</small>
+          )}
           <span className="stat heart">
             <Heart />
-            {shown.hearts}
+            {meter.hearts}
           </span>
         </div>
         <section className="question">
@@ -219,6 +210,9 @@ export function Player({
             ✦　✧　✦
           </div>
           <img className="reward-fox" src="/art/pip.webp" alt="" />
+          <p>
+            {session.total_xp} total XP · Leaderboard position #{session.rank}
+          </p>
           <p>Choose tomorrow’s field mission</p>
           {["rail", "cafe"].map((k) => (
             <button
@@ -265,11 +259,15 @@ export function Player({
           icon={<Heart fill="#ee667c" stroke="#dc5268" />}
         >
           <p>
-            Refill your five hearts for free, then give the lesson another try.
+            {meter.hearts
+              ? "A heart is ready. Restart the lesson from your path."
+              : "Next heart in " +
+                meter.timer +
+                ". One heart returns every five minutes."}
           </p>
           {error && <p role="alert">{error}</p>}
-          <button disabled={busy} className="primary wide" onClick={refill}>
-            Refill hearts
+          <button className="primary wide" onClick={exit}>
+            Return to path
           </button>
         </Modal>
       )}

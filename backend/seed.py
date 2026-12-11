@@ -32,6 +32,9 @@ def populate(db, day):
         if statement.strip():
             db.execute(statement)
     if db.execute("SELECT 1 FROM courses").fetchone():
+        db.execute("INSERT OR IGNORE INTO heart_clock SELECT id,unixepoch()+300 FROM learners WHERE hearts<5")
+        db.execute("UPDATE rivals SET xp=130 WHERE id=2 AND xp=150")
+        db.execute("UPDATE rivals SET xp=10 WHERE id=4 AND xp=80")
         seed_phrases(db)
         seed_catalog(db)
         seed_scenes(db)
@@ -110,7 +113,7 @@ def populate(db, day):
     )
     db.executemany(
         "INSERT INTO rivals VALUES (?,?,?)",
-        [(1, "Sofia R.", 185), (2, "Marco B.", 150), (3, "Nina K.", 95), (4, "Leo D.", 80)],
+        [(1, "Sofia R.", 185), (2, "Marco B.", 130), (3, "Nina K.", 95), (4, "Leo D.", 10)],
     )
     db.executemany(
         "INSERT INTO achievements VALUES (?,?,?)",

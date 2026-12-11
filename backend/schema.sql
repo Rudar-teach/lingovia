@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS learner_achievements (
     PRIMARY KEY(learner_id, achievement_id)
 );
 CREATE INDEX IF NOT EXISTS skills_by_unit ON skills(unit_id, id);
+CREATE TABLE IF NOT EXISTS heart_clock(learner_id INTEGER PRIMARY KEY REFERENCES learners,next_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS field_turns(run_id TEXT NOT NULL, turn INTEGER NOT NULL, scene TEXT NOT NULL, transcript TEXT NOT NULL, PRIMARY KEY(run_id,turn));
 CREATE TABLE IF NOT EXISTS field_runs (
     id TEXT PRIMARY KEY, learner_id INTEGER NOT NULL REFERENCES learners, scene TEXT NOT NULL,
     day TEXT NOT NULL, entries TEXT NOT NULL, mistakes TEXT NOT NULL, learned TEXT NOT NULL

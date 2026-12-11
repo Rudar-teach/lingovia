@@ -74,6 +74,12 @@ export function Sidebar({
           Sapphire League
         </div>
         <BoardRows rows={data.board.slice(0, 3)} />
+        {!data.board.slice(0, 3).some((r) => r.me) && (
+          <p className="goal-note">
+            <b>Your position · #{data.board.findIndex((r) => r.me) + 1}</b> ·{" "}
+            {l.xp} XP
+          </p>
+        )}
         <button className="text-link" onClick={league}>
           View leaderboard <ArrowRight size={15} />
         </button>

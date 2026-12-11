@@ -16,6 +16,7 @@ export type Learner = {
   name: string;
   xp: number;
   hearts: number;
+  next_heart_at?: number | null;
   streak: number;
   gems: number;
   goal: number;
@@ -51,6 +52,9 @@ export type Exercise = {
 };
 export type Session = {
   language: string;
+  streak?: number;
+  rank?: number;
+  total_xp?: number;
   id: string;
   lesson_id: number;
   position: number;
@@ -60,6 +64,7 @@ export type Session = {
   total: number;
   exercise: Exercise | null;
   hearts: number;
+  next_heart_at?: number | null;
 };
 export type Value = string | Record<string, string>;
 export type Feedback = { correct: boolean; solution: string; session: Session };

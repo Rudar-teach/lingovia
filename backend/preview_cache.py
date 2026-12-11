@@ -16,7 +16,7 @@ def cached_preview(day, build_preview, course_id=1):
     if not (endpoint and token):
         return build_preview(day, course_id)
     headers = {"Authorization": "Bearer " + token}
-    key = f"lingovia:preview:v3:{course_id}:{day.isoformat()}"
+    key = f"lingovia:preview:v4:{course_id}:{day.isoformat()}"
     try:
         response = http.post(endpoint, json=["GET", key], headers=headers, timeout=2)
         response.raise_for_status()

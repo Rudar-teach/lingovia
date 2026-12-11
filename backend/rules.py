@@ -2,6 +2,7 @@
 
 import json
 import re
+import time
 import unicodedata
 from datetime import timedelta
 from uuid import uuid4
@@ -9,6 +10,33 @@ from uuid import uuid4
 from fastapi import HTTPException
 
 LEARNER = 1
+
+
+def heart_state(db, now=None):
+    now = int(time.time()) if now is None else now
+    count, deadline = db.execute(
+        """SELECT hearts,next_at FROM learners LEFT JOIN heart_clock ON learner_id=id WHERE id=?""",
+        (LEARNER,),
+    ).fetchone()
+    if deadline and now >= deadline:
+        earned = (now - deadline) // 300 + 1
+        count = min(5, count + earned)
+        deadline += earned * 300
+    return {"hearts": count, "next_heart_at": deadline if count < 5 else None}
+
+
+def lose_heart(db, now=None):
+    now = int(time.time()) if now is None else now
+    current = heart_state(db, now)
+    if not current["hearts"]:
+        raise HTTPException(409, "Wait for your next heart.")
+    remaining = current["hearts"] - 1
+    db.execute("UPDATE learners SET hearts=? WHERE id=?", (remaining, LEARNER))
+    db.execute(
+        "INSERT OR REPLACE INTO heart_clock VALUES (?,?)",
+        (LEARNER, current["next_heart_at"] or now + 300),
+    )
+    return remaining
 
 
 def streak(days, day):
@@ -24,6 +52,7 @@ def streak(days, day):
 
 def dashboard(db, day, course_id=None):
     learner = dict(db.execute("SELECT * FROM learners WHERE id=?", (LEARNER,)).fetchone())
+    learner.update(heart_state(db))
     activity = dict(db.execute("SELECT day,xp FROM activity WHERE learner_id=?", (LEARNER,)))
     learner.update(streak=streak(activity, day), daily_xp=activity.get(day.isoformat(), 0))
     done = {
@@ -92,6 +121,8 @@ def attempt(db, attempt_id):
 
 
 def state(db, attempt_id):
+    from .seed import today
+
     row = attempt(db, attempt_id)
     lesson = db.execute(
         """SELECT s.title,c.name language FROM skills s JOIN lessons l ON l.skill_id=s.id
@@ -113,14 +144,17 @@ def state(db, attempt_id):
             "prompt": item["prompt"],
             **json.loads(item["body"]),
         }
-    hearts = db.execute("SELECT hearts FROM learners WHERE id=?", (LEARNER,)).fetchone()[0]
     return {
         **row,
         "title": lesson["title"],
         "language": lesson["language"],
+        "streak": streak(
+            [r[0] for r in db.execute("SELECT day FROM activity WHERE learner_id=?", (LEARNER,))],
+            today(),
+        ),
         "total": total,
         "exercise": current,
-        "hearts": hearts,
+        **heart_state(db),
     }
 
 
@@ -138,7 +172,7 @@ def start(db, lesson_id):
         ).fetchone()
     ):
         raise HTTPException(403, "Complete the previous skill first.")
-    if db.execute("SELECT hearts FROM learners WHERE id=?", (LEARNER,)).fetchone()[0] == 0:
+    if heart_state(db)["hearts"] == 0:
         raise HTTPException(409, "Refill your hearts to start a lesson.")
     active = db.execute(
         "SELECT * FROM attempts WHERE learner_id=? AND status='active'", (LEARNER,)
@@ -166,6 +200,8 @@ def submit(db, key, exercise_id, value, request_id, day):
     ).fetchone()
     if cached:
         return json.loads(cached[0])
+    if not heart_state(db)["hearts"]:
+        raise HTTPException(409, "Wait for your next heart.")
     item = db.execute(
         "SELECT * FROM exercises WHERE lesson_id=? AND position=?",
         (row["lesson_id"], row["position"]),
@@ -183,8 +219,7 @@ def submit(db, key, exercise_id, value, request_id, day):
     if correct:
         db.execute("UPDATE attempts SET position=position+1 WHERE id=?", (key,))
     else:
-        db.execute("UPDATE learners SET hearts=hearts-1 WHERE id=?", (LEARNER,))
-        if db.execute("SELECT hearts FROM learners WHERE id=?", (LEARNER,)).fetchone()[0] == 0:
+        if lose_heart(db) == 0:
             db.execute("UPDATE attempts SET status='empty' WHERE id=?", (key,))
     result = {"correct": correct, "solution": solution, "session": state(db, key)}
     db.execute("INSERT INTO submissions VALUES (?,?,?)", (key, request_id, json.dumps(result)))

@@ -16,6 +16,20 @@ DAY = date(2026, 12, 12)
 
 
 class LearningLoop(unittest.TestCase):
+    def test_five_minute_recovery(self):
+        from backend.rules import heart_state, lose_heart
+
+        with database(True) as db:
+            for i in range(5):
+                self.assertEqual(lose_heart(db, 1000 + i), 4 - i)
+            self.assertEqual(heart_state(db, 1299)["hearts"], 0)
+            self.assertEqual(heart_state(db, 1300), {"hearts": 1, "next_heart_at": 1600})
+            self.assertEqual(lose_heart(db, 1310), 0)
+            self.assertEqual(heart_state(db, 1600)["hearts"], 1)
+            self.assertEqual(heart_state(db, 9999), {"hearts": 5, "next_heart_at": None})
+            self.assertEqual(lose_heart(db, 10000), 4)
+            self.assertEqual(heart_state(db, 10000)["next_heart_at"], 10300)
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

@@ -24,9 +24,13 @@ A language-learning demo built with Next.js, TypeScript, FastAPI, and SQLite. Ch
 
 ![Lingovia’s Italian learning path, with its hillside town, skill trail, fox guide, and daily goal](docs/learning-path.png)
 
+## Ask Pip and visual guides
+
+**Ask Pip** is available on the welcome screen, path, player, journal and guide. It matches questions to an app-specific help library and can read the current learner’s XP, rank, streak and hearts. Conversations stay in the tab. It uses no external model or API key. **Watch the tour** opens an original walkthrough, text transcript and two attributed links to Easy Spanish on YouTube.
+
 ## Passport adventures
 
-Open **Explore Passport adventures** on the home page or **Passport adventures** on the learning path. The Spanish field guide adds 19 standalone activities and a typed final for each of the nine course units. Finish the café mission, open the neighborhood café, pin a phrase, and reopen the dated stamp in the travel journal. Use an account or a consented guest profile to save. Field missions award stamps independently of the course XP and hearts.
+Open **Explore Passport adventures** on the home page or **Passport adventures** on the learning path. The Spanish field guide adds 19 standalone activities and a typed final for each of the nine course units. Finish the café mission, open the neighborhood café, pin a phrase, and reopen the dated stamp in the travel journal. Use an account or a consented guest profile to save. Field missions award stamps. Saved online answers share the course heart meter. First-time unit finals award 15 additional XP after the unit’s skills are complete.
 
 | Area | Implemented activities |
 | --- | --- |
@@ -126,7 +130,7 @@ Interactive request and response schemas are available in the [local API explore
 | `GET /api/sessions/{id}` | Return the current exercise, position, status, and heart count. |
 | `POST /api/sessions/{id}/answers` | Accept `exercise_id`, `request_id` (UUID), and `value` (text or a mapping of pairs). Return correctness, correction, and updated session. |
 | `POST /api/sessions/{id}/complete` | Finish a fully answered lesson and return the saved award. Early completion returns 409. |
-| `POST /api/hearts/refill` | Restore five hearts for free. A depleted lesson can then be restarted. |
+| `POST /api/hearts/refill` | Return the current heart count and next recovery deadline. Recovery grants one heart every five minutes, up to five. |
 
 ## Verification
 
@@ -196,7 +200,7 @@ The named volume retains the learner when replacing the container. A managed hos
 - SQLite write transactions use `BEGIN IMMEDIATE` to serialize grading and rewards. This fits a single-instance demo with a durable local disk.
 - One lesson per skill makes the prerequisite graph straightforward. Completed lessons support practice with zero additional XP.
 - Typed answers support listed variants, Unicode normalization, case and whitespace differences, and common sentence punctuation. Alternatives outside the seed answer list receive a correction.
-- The refill is free and immediate. Gems, competitors, and achievements are seeded. Settings are placeholders.
+- The server calculates regeneration from a persisted deadline, including time spent offline. The browser shows a countdown. Gems, competitors, and achievements are seeded. Settings are placeholders.
 - The production frontend is a static Next.js export. FastAPI owns the changing state, which allows a single deployment and same-origin requests.
 
 Nunito is self-hosted under the SIL Open Font License. Lucide icons include ISC and MIT notices. Country flags are WebP exports of flag-icons 7.5.0 under MIT. Notices ship in [frontend/public/licenses](frontend/public/licenses). The mascot, map, scenery, and wordmark are original.

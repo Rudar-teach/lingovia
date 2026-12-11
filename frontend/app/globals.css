@@ -2671,4 +2671,137 @@ input:focus-visible {
     opacity: 0.6;
   }
 }
-.field-invite { display:inline-flex;align-items:center;gap:.6em;margin-top:14px;border:1px solid #a6bea0;border-radius:12px;padding:9px 15px;background:#ecf3df;color:#24563a;text-decoration:none;font-weight:800;box-shadow:0 3px 0 #c6d7b8 }
+.field-invite {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 14px;
+  border: 1px solid #a6bea0;
+  border-radius: 12px;
+  padding: 9px 15px;
+  background: #ecf3df;
+  color: #24563a;
+  text-decoration: none;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #c6d7b8;
+}
+.pip-help {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 20;
+  color: #234b39;
+}
+.pip-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #174a35;
+  color: white;
+  border: 2px solid white;
+  box-shadow: 0 3px 9px #204e3138;
+  border-radius: 24px;
+  padding: 5px 14px 5px 7px;
+  font-weight: 850;
+}
+.pip-chat {
+  position: absolute;
+  bottom: 52px;
+  right: 0;
+  width: min(360px, calc(100vw - 32px));
+  background: #fffef9;
+  box-shadow: 0 8px 36px #1b372f40;
+  border: 1px solid #adc4ad;
+  border-radius: 17px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: min(560px, 68dvh);
+}
+.pip-chat header,
+.pip-chat form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pip-chat button {
+  background: #e9f2df;
+  color: #214833;
+  padding: 6px 9px;
+  border-radius: 8px;
+  font-weight: 750;
+}
+.pip-log {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 75px;
+}
+.pip-reply,
+.pip-user {
+  border-radius: 10px;
+  padding: 10px;
+  margin: 6px 0;
+  background: #eff4e5;
+  font-size: 14px;
+}
+.pip-user {
+  margin-left: 18%;
+  background: #dbeadc;
+}
+.pip-reply a {
+  display: block;
+  font-weight: 800;
+  margin-top: 5px;
+}
+.pip-chips {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pip-chips button {
+  font-size: 12px;
+}
+.pip-chat input {
+  padding: 8px;
+  border: 1px solid #9daf9d;
+  border-radius: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.tour-entry {
+  margin-left: 14px;
+  color: #28553d;
+  font-weight: 800;
+}
+.visual-guide video {
+  width: 100%;
+  border-radius: 14px;
+  background: #203c30;
+}
+.visual-guide li {
+  margin: 10px 0;
+}
+body:has(.player) .pip-help {
+  bottom: 118px;
+}
+body:has(.cookie-banner) .pip-help {
+  bottom: 110px;
+}
+@media (max-width: 760px) {
+  body:has(.top) .pip-help {
+    bottom: 76px;
+  }
+  body:has(.cookie-banner) .pip-help {
+    bottom: 165px;
+  }
+  .pip-chat {
+    max-height: 58dvh;
+  }
+}
+@media print {
+  .pip-help {
+    display: none;
+  }
+}

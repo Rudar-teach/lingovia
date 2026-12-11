@@ -269,6 +269,8 @@ def export_data(request: Request):
         "enrollment",
         "field_runs",
         "field_notes",
+        "heart_clock",
+        "field_turns",
     )
     with learner_database(request) as db:
         return {
@@ -289,6 +291,8 @@ def erase(request: Request, response: Response):
                 "submissions",
                 "field_runs",
                 "field_notes",
+                "heart_clock",
+                "field_turns",
                 "attempts",
                 "activity",
                 "completions",
@@ -335,14 +339,16 @@ def answer(key: UUID, body: Answer, request: Request):
 @app.post("/api/sessions/{key}/complete")
 def complete(key: UUID, request: Request):
     with learner_database(request, write=True) as db:
-        return rules.complete(db, str(key), today())
+        result = rules.complete(db, str(key), today())
+        xp = db.execute("SELECT xp FROM learners WHERE id=1").fetchone()[0]
+        rank = 1 + db.execute("SELECT COUNT(*) FROM rivals WHERE xp>=?", (xp,)).fetchone()[0]
+        return {**result, "total_xp": xp, "rank": rank}
 
 
 @app.post("/api/hearts/refill")
 def refill(request: Request):
     with learner_database(request, write=True) as db:
-        db.execute("UPDATE learners SET hearts=5 WHERE id=?", (rules.LEARNER,))
-        return {"hearts": 5}
+        return rules.heart_state(db)
 
 
 @app.get("/api/field/catalog")
@@ -363,7 +369,15 @@ def field_finish(body: fieldwork.Run, request: Request):
     if not result["done"]:
         raise HTTPException(409, "Finish the mission first.")
     with learner_database(request, True) as db:
-        db.execute(
+        first = not db.execute("SELECT 1 FROM field_runs WHERE scene=?", (body.key,)).fetchone()
+        if body.key.startswith("unit-"):
+            unit = int(body.key[5:])
+            if db.execute(
+                "SELECT 1 FROM skills WHERE unit_id=? AND id NOT IN (SELECT skill_id FROM completions WHERE learner_id=1)",
+                (unit,),
+            ).fetchone():
+                raise HTTPException(403, "Complete the unit’s skills first.")
+        inserted = db.execute(
             "INSERT OR IGNORE INTO field_runs VALUES (?,1,?,?,?,?,?)",
             (
                 str(body.id),
@@ -374,7 +388,49 @@ def field_finish(body: fieldwork.Run, request: Request):
                 json.dumps(learned),
             ),
         )
-    return {"saved": True}
+        award = 15 if inserted.rowcount and first and body.key.startswith("unit-") else 0
+        if award:
+            db.execute("UPDATE learners SET xp=xp+? WHERE id=1", (award,))
+            db.execute(
+                "INSERT INTO activity VALUES(1,?,?) ON CONFLICT(learner_id,day) DO UPDATE SET xp=activity.xp+excluded.xp",
+                (today().isoformat(), award),
+            )
+    return {"saved": True, "awarded": award}
+
+
+@app.post("/api/field/turn")
+def field_turn(body: fieldwork.Run, request: Request):
+    result = fieldwork.evaluate(body)[0]
+    with learner_database(request, True) as db:
+        turn = len(body.entries)
+        if turn:
+            payload = json.dumps([e.model_dump() for e in body.entries])
+            rows = db.execute(
+                "SELECT turn,scene,transcript FROM field_turns WHERE run_id=? ORDER BY turn DESC LIMIT 1",
+                (str(body.id),),
+            ).fetchone()
+            previous = rows[0] if rows else 0
+            if rows and (
+                rows[1] != body.key or json.loads(rows[2]) != json.loads(payload)[:previous]
+            ):
+                raise HTTPException(409, "This attempt changed. Start a new mission.")
+            if turn != previous:
+                if turn != previous + 1 or not rules.heart_state(db)["hearts"]:
+                    raise HTTPException(409, "Wait for a heart or restart the mission.")
+                if not result["last"]["correct"]:
+                    rules.lose_heart(db)
+                db.execute(
+                    "INSERT INTO field_turns VALUES(?,?,?,?)",
+                    (str(body.id), turn, body.key, payload),
+                )
+                db.execute("INSERT OR IGNORE INTO activity VALUES(1,?,0)", (today().isoformat(),))
+        return {
+            **result,
+            **rules.heart_state(db),
+            "streak": rules.streak(
+                [r[0] for r in db.execute("SELECT day FROM activity WHERE learner_id=1")], today()
+            ),
+        }
 
 
 class FieldNote(BaseModel):

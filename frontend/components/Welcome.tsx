@@ -333,6 +333,7 @@ export function Welcome() {
           <a className="field-invite" href="/field/">
             🧭 Explore Passport adventures <span>→</span>
           </a>
+          <a className="tour-entry" href="/guides/">Watch the tour</a>
         </div>
         {error && (
           <p className="form-error" role="alert">
