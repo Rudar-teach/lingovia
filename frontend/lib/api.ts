@@ -23,6 +23,8 @@ export type Learner = {
 };
 export type Rival = { name: string; xp: number; me: boolean };
 export type Dashboard = {
+  consented: boolean;
+  metrics: boolean;
   course: { name: string; level: string };
   learner: Learner;
   units: Unit[];
@@ -54,7 +56,22 @@ export type Session = {
 export type Value = string | Record<string, string>;
 export type Feedback = { correct: boolean; solution: string; session: Session };
 
-export async function api<T>(
+const reads = new Map<string, Promise<unknown>>();
+
+export function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<T> {
+  if (method !== "GET") return request<T>(path, method, body);
+  const current = reads.get(path);
+  if (current) return current as Promise<T>;
+  const promise = request<T>(path, method).finally(() => reads.delete(path));
+  reads.set(path, promise);
+  return promise;
+}
+
+async function request<T>(
   path: string,
   method = "GET",
   body?: unknown,
@@ -67,7 +84,14 @@ export async function api<T>(
   const response = await fetch(`${origin}/api${path}`, {
     method,
     cache: "no-store",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    signal: AbortSignal.timeout(25000),
+    headers:
+      method !== "GET"
+        ? {
+            "X-Lingovia-Action": "1",
+            ...(body ? { "Content-Type": "application/json" } : {}),
+          }
+        : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) {

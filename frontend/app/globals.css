@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Nunito Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2")
+    format("woff2");
+}
 :root {
   --ink: #253d34;
   --muted: #64746b;
@@ -308,8 +316,11 @@ h1 {
 }
 .banner {
   background-color: #27744d;
-  background-image: url("/art/tuscany.png");
-  background-size: 100% 100%;
+  background-image:
+    linear-gradient(90deg, #154c34cc 0%, #16452f8c 33%, transparent 67%),
+    url("/art/tuscan-diorama.webp");
+  background-size: cover;
+  background-position: center 18%;
   border-radius: 19px;
   min-height: 181px;
   position: relative;
@@ -429,7 +440,7 @@ h1 {
   overflow: hidden;
   border: 1px solid #dbe2d2;
   border-radius: 18px;
-  background: #f5f7ed url("/art/terrain.png") center/100% 100%;
+  background: #f5f7ed url("/art/terrain.webp") center/100% 100%;
 }
 .trail-line {
   position: absolute;
@@ -1642,7 +1653,7 @@ textarea {
     background-position: 58% center;
     background-image:
       linear-gradient(90deg, #27744df0 0%, #27744dcc 27%, transparent 80%),
-      url("/art/tuscany.png");
+      url("/art/tuscan-diorama.webp");
   }
   .banner h2 {
     max-width: 230px;
@@ -1765,3 +1776,395 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* Layered edges keep the buttons tactile with CSS alone. */
+.banner {
+  isolation: isolate;
+  box-shadow:
+    inset 0 0 0 1px #204d3424,
+    0 5px 0 -2px #c6d4b7;
+}
+.banner:after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(165deg, #fff2, transparent 45%, #163f371c);
+}
+.balloon {
+  position: absolute;
+  right: 33%;
+  top: 9%;
+  height: 45px;
+  width: 31px;
+  transform-origin: 50% 0;
+  filter: drop-shadow(2px 4px 2px #39573530);
+}
+.balloon i {
+  position: absolute;
+  inset: 0 0 13px;
+  border-radius: 52% 52% 50% 50% / 40% 40% 65% 65%;
+  background:
+    radial-gradient(ellipse at 32% 20%, #fff9, transparent 30%),
+    repeating-linear-gradient(
+      90deg,
+      #e99b51 0 5px,
+      #ffdc92 6px 11px,
+      #b9643b 12px 15px
+    );
+  box-shadow: inset -4px -4px 6px #974d3955;
+}
+.balloon b {
+  position: absolute;
+  left: 11px;
+  bottom: 1px;
+  width: 10px;
+  height: 7px;
+  background: #825d39;
+  border-radius: 1px 1px 4px 4px;
+  box-shadow: inset 0 2px #e9bc70;
+}
+.balloon b:before,
+.balloon b:after {
+  position: absolute;
+  bottom: 100%;
+  content: "";
+  background: #876d4c;
+  width: 1px;
+  height: 8px;
+  left: 1px;
+  transform: rotate(-10deg);
+}
+.balloon b:after {
+  left: 8px;
+  transform: rotate(10deg);
+}
+.station.completed .node span {
+  background:
+    radial-gradient(ellipse at 30% 15%, #b3da91, transparent 62%),
+    linear-gradient(145deg, #8bc879, #4b995f);
+  box-shadow:
+    inset 0 2px 2px #d5f8b9,
+    inset 0 -4px 3px #357b4d66;
+}
+.station.available .node {
+  box-shadow:
+    0 8px 0 #246a47,
+    0 10px 6px #34572e38,
+    0 0 0 6px #f5f7ed,
+    0 4px 0 11px #a6cc91;
+}
+.station.available .node span {
+  background:
+    radial-gradient(ellipse at 30% 15%, #b1e284, transparent 60%),
+    linear-gradient(140deg, #87c569, #309456);
+  box-shadow:
+    inset 0 3px 1px #d2eeae,
+    inset 0 -4px 3px #347c4b70;
+}
+.station.available .node svg {
+  color: #ffe697;
+  stroke: #fff3cb;
+  filter: drop-shadow(0 3px 0 #9c702a) drop-shadow(1px 4px 1px #486f3f);
+}
+.station:not(.locked) .node:active {
+  transform: translateY(5px) scale(0.98);
+}
+.start,
+.primary:not(:disabled) {
+  background: linear-gradient(160deg, #358a58, #226c47);
+  box-shadow:
+    inset 0 1px #ffffff3b,
+    0 4px #184e35,
+    0 6px 8px #283e2415;
+}
+.start:active,
+.primary:not(:disabled):active,
+.word:not(:disabled):active,
+.choice:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px #84997e;
+}
+.side-card {
+  box-shadow:
+    0 3px 0 -1px #dfe6d7,
+    0 7px 20px -12px #33543b31;
+}
+.postcard {
+  box-shadow: 0 3px 0 -1px #e4dcc3;
+}
+.pip-stop img {
+  height: auto;
+}
+.north,
+.grove,
+.ruins {
+  filter: drop-shadow(1px 4px 1px #50693911);
+}
+.locked .station-label h4,
+.locked .station-label > span {
+  color: #5c6c5a;
+}
+.goal-note,
+.goal-content p,
+.station-label > span,
+.site-footer,
+.postcard small,
+.unit-pager,
+.board-xp,
+.today {
+  color: #52634e;
+}
+.cookie-banner {
+  position: fixed;
+  z-index: 3;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 30px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fffef8;
+  border: 1px solid #c8d3c0;
+  border-radius: 16px;
+  padding: 12px 17px;
+  box-shadow: 0 5px 28px #274e332b;
+}
+.cookie-banner b {
+  font-size: 14px;
+}
+.cookie-banner p {
+  font-size: 12px;
+  color: #52624f;
+}
+.cookie-banner button {
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 9px 12px;
+}
+.privacy-options {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+  margin: 18px 0;
+}
+.privacy-options label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+}
+.privacy-options input {
+  accent-color: #247c4f;
+  min-width: 16px;
+  height: 16px;
+}
+a {
+  color: #246b47;
+}
+.danger-link {
+  color: #973e3c;
+  text-decoration: underline;
+  margin: 14px 5px 0;
+}
+.policy-page {
+  max-width: 760px;
+  padding: 40px 22px;
+  margin: auto;
+}
+.policy-page h2 {
+  margin: 22px 0 6px;
+  font-size: 21px;
+}
+.policy-page p {
+  line-height: 1.65;
+  margin-bottom: 9px;
+}
+.skeleton {
+  padding-top: 25px;
+}
+.skeleton-title,
+.skeleton i,
+.skeleton b {
+  display: block;
+  border-radius: 16px;
+  background: linear-gradient(100deg, #e6ecdf 18%, #f2f5ee 45%, #e6ecdf 72%);
+  background-size: 220% 100%;
+}
+.skeleton-title {
+  width: 40%;
+  height: 40px;
+  margin: 50px 0 22px;
+}
+.skeleton i {
+  height: 160px;
+  margin-bottom: 18px;
+}
+.skeleton b {
+  width: 40%;
+  margin: 28px auto;
+  height: 60px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .balloon {
+    animation: drift 7s ease-in-out infinite alternate;
+  }
+  .pip-stop img {
+    animation: guide-nod 4s ease-in-out infinite;
+    transform-origin: 50% 90%;
+  }
+  .station.available .node svg {
+    animation: star-turn 4s ease-in-out infinite;
+  }
+  .reward-fox {
+    animation: arrival 0.58s cubic-bezier(0.2, 0.8, 0.3, 1.3);
+  }
+  .skeleton-title,
+  .skeleton i,
+  .skeleton b {
+    animation: shimmer 1.6s linear infinite;
+  }
+  @keyframes drift {
+    to {
+      transform: translate3d(10px, -3px, 0) rotate(7deg);
+    }
+  }
+  @keyframes guide-nod {
+    0%,
+    75%,
+    100% {
+      transform: rotate(0);
+    }
+    85% {
+      transform: rotate(-4deg);
+    }
+    93% {
+      transform: rotate(1.5deg);
+    }
+  }
+  @keyframes star-turn {
+    0%,
+    70%,
+    100% {
+      transform: perspective(90px) rotateY(0);
+    }
+    85% {
+      transform: perspective(90px) rotateY(35deg) translateY(-2px);
+    }
+  }
+  @keyframes arrival {
+    from {
+      transform: perspective(300px) rotateX(-35deg) translateY(22px) scale(0.8);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -220% 0;
+    }
+  }
+}
+@media (max-width: 700px) {
+  .cookie-banner {
+    position: relative;
+    bottom: auto;
+    margin: 0 auto 18px;
+    left: auto;
+    transform: none;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .cookie-banner > div {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  .balloon {
+    right: 25%;
+    transform: scale(0.75);
+  }
+  .site-footer {
+    flex-wrap: wrap;
+  }
+  .site-footer button {
+    margin-left: 0;
+  }
+}
+@media (max-width: 370px) {
+  .top-inner,
+  .shell {
+    padding-inline: 10px;
+  }
+  .stats {
+    gap: 5px;
+  }
+  .brand {
+    font-size: 26px;
+  }
+  .guide {
+    padding: 6px;
+    font-size: 11px;
+  }
+  .page-heading h1 {
+    font-size: 28px;
+  }
+  .trail {
+    --track: 38%;
+  }
+  .pip-stop {
+    right: 1%;
+    width: 53px;
+  }
+  .pip-stop img {
+    width: 53px;
+  }
+  .station-label {
+    max-width: 137px;
+  }
+}
+
+.guide-search {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #98aa96;
+  border-radius: 10px;
+  margin: 15px 0 0;
+  background: #fff;
+  color: var(--ink);
+}
+.guide-search:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #277fab;
+  outline-offset: 3px;
+}
+.site-footer {
+  padding-bottom: 12px;
+}
+.footer-hint,
+.instruction,
+.post-head > span,
+.site-footer span,
+.board-list li small,
+.kind,
+.goal-content p {
+  color: #52634f;
+}
+@media (max-height: 650px) {
+  .modal {
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+}
+.banner.later-unit {background-image:linear-gradient(90deg,#225a4044,transparent 75%),url("/art/tuscany.webp")}
+.stat.xp {color:#806010}
+.stat.gem {color:#286b8e}
+.stat.heart {color:#aa4354}
+.stat.fire {color:#99531a}
+.stamp span {color:#525838}
+@media (max-width:700px) { .banner:not(.later-unit) {background-image:linear-gradient(90deg,#184e35d9 0%,#214e3596 35%,transparent 82%),url("/art/tuscan-mobile.webp");background-size:cover;background-position:center} }

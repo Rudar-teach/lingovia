@@ -44,3 +44,12 @@ CREATE TABLE IF NOT EXISTS learner_achievements (
     learner_id INTEGER NOT NULL REFERENCES learners, achievement_id INTEGER NOT NULL REFERENCES achievements,
     PRIMARY KEY(learner_id, achievement_id)
 );
+CREATE INDEX IF NOT EXISTS skills_by_unit ON skills(unit_id, id);
+CREATE INDEX IF NOT EXISTS units_by_course ON units(course_id, id);
+CREATE TABLE IF NOT EXISTS consent (
+    id INTEGER PRIMARY KEY CHECK(id=1), version TEXT NOT NULL, accepted_at TEXT NOT NULL,
+    speed_metrics INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS page_speed (
+    id INTEGER PRIMARY KEY CHECK(id=1), samples INTEGER NOT NULL, total_ms INTEGER NOT NULL
+);

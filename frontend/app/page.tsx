@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Award,
   BookOpen,
@@ -26,7 +27,12 @@ import {
 } from "../components/Chrome";
 import { LearningPath, PathHeading } from "../components/Path";
 import { BoardRows, Sidebar } from "../components/Sidebar";
-import { Player } from "../components/Player";
+const Player = dynamic(() =>
+  import("../components/Player").then((m) => m.Player),
+);
+const Privacy = dynamic(() =>
+  import("../components/Privacy").then((m) => m.Privacy),
+);
 
 export default function Home() {
   const [data, setData] = useState<Dashboard | null>(null);
@@ -38,6 +44,19 @@ export default function Home() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
+  const [previewOnly, setPreviewOnly] = useState(false);
+  const pendingSkill = useRef<Skill | null>(null);
+  const started = useRef<Session | null>(null);
+  const measured = useRef(false);
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setQuery(search.trim().toLocaleLowerCase()),
+      160,
+    );
+    return () => clearTimeout(timer);
+  }, [search]);
 
   useEffect(() => {
     let current = true;
@@ -48,10 +67,17 @@ export default function Home() {
       setModal("");
       setError("");
       try {
-        const dashboard = await api<Dashboard>("/dashboard");
-        const loaded = hash.startsWith("lesson/")
-          ? await api<Session>("/sessions/" + hash.slice(7))
-          : null;
+        const id = hash.startsWith("lesson/") ? hash.slice(7) : null;
+        if (id && started.current?.id === id) {
+          setSession(started.current);
+          started.current = null;
+          return;
+        }
+        const [dashboard, loaded] = await Promise.all([
+          api<Dashboard>("/dashboard"),
+          id ? api<Session>("/sessions/" + id) : null,
+        ]);
+        started.current = null;
         if (!current || version !== ticket) return;
         setData(dashboard);
         setSession(loaded);
@@ -81,7 +107,7 @@ export default function Home() {
   const go = useCallback((p: Page) => {
     location.hash = p;
   }, []);
-  async function start(s: Skill) {
+  async function start(s: Skill, accepted = false) {
     if (busy) return;
     if (s.status === "locked") {
       setToast("Complete the previous skill to unlock " + s.title + ".");
@@ -91,12 +117,26 @@ export default function Home() {
       setModal("hearts");
       return;
     }
+    if (!accepted && !data?.consented) {
+      pendingSkill.current = s;
+      setModal("privacy");
+      return;
+    }
     setBusy(true);
     try {
+      const duration =
+        data?.metrics && !measured.current
+          ? performance.getEntriesByType("navigation")[0]?.duration
+          : 0;
       const result = await api<Session>(
         `/lessons/${s.lesson_id}/start`,
         "POST",
+        duration
+          ? { duration_ms: Math.min(120000, Math.round(duration)) }
+          : undefined,
       );
+      if (duration) measured.current = true;
+      started.current = result;
       location.hash = "lesson/" + result.id;
     } catch (err) {
       setToast((err as Error).message);
@@ -105,10 +145,14 @@ export default function Home() {
     }
   }
   async function refill() {
+    if (!data?.consented) {
+      setModal("privacy");
+      return;
+    }
     setBusy(true);
     try {
       await api("/hearts/refill", "POST");
-      setData(await api<Dashboard>("/dashboard"));
+      setData((d) => (d ? { ...d, learner: { ...d.learner, hearts: 5 } } : d));
       setModal("");
       setToast("All five hearts refilled!");
     } catch (err) {
@@ -136,9 +180,25 @@ export default function Home() {
     );
   if (!data)
     return (
-      <main className="load-screen">
+      <main
+        className="shell skeleton"
+        aria-busy="true"
+        aria-label="Loading learning path"
+      >
         <Brand />
-        <p>Opening your trail…</p>
+        <div className="skeleton-title" />
+        <div className="dashboard-grid">
+          <div>
+            <i />
+            <b />
+            <b />
+            <b />
+          </div>
+          <aside>
+            <i />
+            <i />
+          </aside>
+        </div>
       </main>
     );
   if (session)
@@ -246,10 +306,47 @@ export default function Home() {
         )}
         <footer className="site-footer">
           <span>Lingovia</span>
-          <span>Italian for English speakers</span>
+          <a href="/policies/">Privacy & terms</a>
+          <button onClick={() => setModal("privacy")}>Privacy settings</button>
           <button onClick={() => setModal("settings")}>Settings</button>
         </footer>
       </main>
+      {!data.consented && !previewOnly && !modal && (
+        <aside className="cookie-banner" aria-label="Cookie choices">
+          <div>
+            <b>Your progress, your choice</b>
+            <p>Enable an essential cookie to save lessons on this device.</p>
+          </div>
+          <button className="secondary" onClick={() => setPreviewOnly(true)}>
+            Preview only
+          </button>
+          <button className="primary" onClick={() => setModal("privacy")}>
+            Cookie choices
+          </button>
+        </aside>
+      )}
+      {modal === "privacy" && (
+        <Privacy
+          data={data}
+          close={() => {
+            pendingSkill.current = null;
+            setModal("");
+          }}
+          saved={(deleted, metrics) => {
+            setModal("");
+            setData((d) => (d ? { ...d, consented: !deleted, metrics } : d));
+            if (deleted) {
+              setReload((n) => n + 1);
+              setToast("Your saved progress has been deleted.");
+              return;
+            }
+            const skill = pendingSkill.current;
+            pendingSkill.current = null;
+            if (skill) void start(skill, true);
+            else setToast("Preferences saved.");
+          }}
+        />
+      )}
       {modal === "guide" && (
         <Modal
           title="Italian course guide"
@@ -260,22 +357,41 @@ export default function Home() {
             Follow the skills in order. Each new skill earns 15 XP. Revisit
             completed skills to practice.
           </p>
+          <input
+            className="guide-search"
+            type="search"
+            value={search}
+            aria-label="Search course guide"
+            placeholder="Search units or skills"
+            onChange={(e) => setSearch(e.target.value)}
+          />
           <div className="guide-list">
-            {data.units.map((u, i) => (
-              <button
-                key={u.id}
-                onClick={() => {
-                  setUnit(i);
-                  setModal("");
-                }}
-              >
-                <span>
-                  <small>UNIT {u.id}</small>
-                  <b>{u.title}</b>
-                </span>
-                <ChevronRight />
-              </button>
-            ))}
+            {data.units.map(
+              (u, i) =>
+                (u.title + " " + u.skills.map((s) => s.title).join(" "))
+                  .toLocaleLowerCase()
+                  .includes(query) && (
+                  <button
+                    key={u.id}
+                    onClick={() => {
+                      setUnit(i);
+                      setModal("");
+                    }}
+                  >
+                    <span>
+                      <small>UNIT {u.id}</small>
+                      <b>{u.title}</b>
+                    </span>
+                    <ChevronRight />
+                  </button>
+                ),
+            )}
+            {query &&
+              !data.units.some((u) =>
+                (u.title + " " + u.skills.map((s) => s.title).join(" "))
+                  .toLocaleLowerCase()
+                  .includes(query),
+              ) && <p role="status">No matching units.</p>}
           </div>
         </Modal>
       )}

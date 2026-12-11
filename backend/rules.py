@@ -30,21 +30,23 @@ def dashboard(db, day):
         r[0] for r in db.execute("SELECT skill_id FROM completions WHERE learner_id=?", (LEARNER,))
     }
     course = dict(db.execute("SELECT * FROM courses WHERE id=1").fetchone())
-    units = []
-    for unit in db.execute("SELECT * FROM units WHERE course_id=? ORDER BY id", (course["id"],)):
-        skills = []
-        for row in db.execute(
-            """SELECT s.*, l.id AS lesson_id, l.xp FROM skills s JOIN lessons l
-                                 ON s.id=l.skill_id WHERE unit_id=? ORDER BY s.id""",
-            (unit["id"],),
-        ):
-            status = (
-                "available"
-                if row["prerequisite"] is None or row["prerequisite"] in done
-                else "locked"
-            )
-            skills.append({**row, "status": "completed" if row["id"] in done else status})
-        units.append({**unit, "skills": skills})
+    units = [
+        {**u, "skills": []}
+        for u in db.execute(
+            "SELECT id,title,description FROM units WHERE course_id=? ORDER BY id", (course["id"],)
+        )
+    ]
+    unit_by_id = {u["id"]: u for u in units}
+    rows = db.execute(
+        """SELECT s.id,s.unit_id,s.title,s.prerequisite,l.id AS lesson_id,l.xp
+        FROM skills s JOIN lessons l ON l.skill_id=s.id JOIN units u ON u.id=s.unit_id
+        WHERE u.course_id=? ORDER BY s.id""",
+        (course["id"],),
+    )
+    for row in rows:
+        unlocked = row["prerequisite"] is None or row["prerequisite"] in done
+        status = "completed" if row["id"] in done else "available" if unlocked else "locked"
+        unit_by_id[row["unit_id"]]["skills"].append({**row, "status": status})
     rivals = [dict(r, me=False) for r in db.execute("SELECT name,xp FROM rivals ORDER BY id")]
     rivals.append({"name": learner["name"], "xp": learner["xp"], "me": True})
     badges = [
@@ -84,14 +86,15 @@ def state(db, attempt_id):
         "SELECT s.title,l.xp FROM skills s JOIN lessons l ON l.skill_id=s.id WHERE l.id=?",
         (row["lesson_id"],),
     ).fetchone()
-    exercises = db.execute(
-        "SELECT id,kind,prompt,body FROM exercises WHERE lesson_id=? ORDER BY position",
-        (row["lesson_id"],),
-    ).fetchall()
-    pos = row["position"]
+    total = db.execute(
+        "SELECT COUNT(*) FROM exercises WHERE lesson_id=?", (row["lesson_id"],)
+    ).fetchone()[0]
     current = None
-    if pos < len(exercises) and row["status"] == "active":
-        item = exercises[pos]
+    if row["status"] == "active" and row["position"] < total:
+        item = db.execute(
+            "SELECT id,kind,prompt,body FROM exercises WHERE lesson_id=? AND position=?",
+            (row["lesson_id"], row["position"]),
+        ).fetchone()
         current = {
             "id": item["id"],
             "kind": item["kind"],
@@ -102,7 +105,7 @@ def state(db, attempt_id):
     return {
         **row,
         "title": lesson["title"],
-        "total": len(exercises),
+        "total": total,
         "exercise": current,
         "hearts": hearts,
     }

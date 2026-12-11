@@ -216,7 +216,7 @@ def town():
         alpha = round(255 * (1 - t * t * (3 - 2 * t)))
         draw.line([(x, 0), (x, c.im.height)], fill=(39, 116, 77, alpha))
     c.im = Image.alpha_composite(c.im, fade)
-    c.save("tuscany.png")
+    c.save("tuscany.webp")
 
 
 def fox():
@@ -316,7 +316,7 @@ def fox():
     c.oval((108, 132, 125, 152), "#ea8b3d")
     c.line([(40, 129), (42, 180)], "#8b744f", 4)
     c.oval((38, 126, 64, 143), "#e98838")
-    c.save("pip.png")
+    c.save("pip.webp")
 
 
 def ruins():
@@ -349,7 +349,7 @@ def ruins():
     c.line([(20, 48), (60, 33), (70, 38)], "#f4dfbd", 3)
     c.oval((12, 82, 32, 91), "#a4b98f")
     c.oval((105, 85, 139, 93), "#b1c09b")
-    c.save("ruins.png")
+    c.save("ruins.webp")
 
 
 def terrain():
@@ -395,7 +395,7 @@ def terrain():
     for _ in range(30):
         x, y = rng.randrange(850), rng.randrange(560)
         c.oval((x, y, x + 2, y + 1), "#d4dfc7")
-    c.save("terrain.png")
+    c.save("terrain.webp")
 
 
 def grove():
@@ -405,7 +405,7 @@ def grove():
         cypress(c, x, y, h, "#7da387", "#a0bb94")
     c.oval((19, 68, 40, 75), "#b5bf9b")
     c.oval((86, 70, 98, 74), "#b6c59f")
-    c.save("grove.png")
+    c.save("grove.webp")
 
 
 if __name__ == "__main__":

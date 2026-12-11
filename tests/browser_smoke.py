@@ -1,12 +1,13 @@
 """Run the built UI in Edge or Chromium against a disposable SQLite database."""
 
+import argparse
 import os
 import socket
 import subprocess
 import sys
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -58,24 +59,38 @@ def check_and_continue(page):
     page.get_by_role("button", name="Continue", exact=True).click()
 
 
-def run():
-    if not (ROOT / "frontend/out/index.html").exists():
+def run(hosted_url=None):
+    if not hosted_url and not (ROOT / "frontend/out/index.html").exists():
         raise RuntimeError("Run npm run build in frontend/ first.")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    url = f"http://127.0.0.1:{port}"
+    url = hosted_url.rstrip("/") if hosted_url else f"http://127.0.0.1:{port}"
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as playwright:
         path = Path(folder) / "smoke.sqlite3"
         channel = os.environ.get("BROWSER_CHANNEL", "msedge" if os.name == "nt" else "chromium")
         browser = playwright.chromium.launch(channel=channel)
         page = browser.new_page(viewport={"width": 1440, "height": 900})
+        action = {"X-Lingovia-Action": "1"}
         errors = []
         page.on("pageerror", lambda err: errors.append(str(err)))
-        with server(port, path):
+        expect.set_options(timeout=20000 if hosted_url else 5000)
+        with nullcontext() if hosted_url else server(port, path):
             page.goto(url)
             expect(page.get_by_role("heading", name="Learning path")).to_be_visible()
-            assert page.request.post(url + "/api/lessons/4/start").status == 403
+            page.get_by_role("button", name="Cookie choices").click()
+            page.get_by_label("I’m 18 or older.").check()
+            page.get_by_label("I accept the").check()
+            page.get_by_role("button", name="Save preferences").click()
+            expect(page.get_by_role("dialog")).not_to_be_visible()
+            for stat in ("7 day streak", "250 gems", "5 hearts"):
+                page.get_by_role("button", name=stat, exact=True).click()
+                expect(page.get_by_role("dialog")).to_be_visible()
+                page.get_by_role("button", name="Close dialog").click()
+            page.get_by_role("button", name="Everyday essentials, locked").press("Enter")
+            expect(page.get_by_role("status")).to_contain_text("Complete the previous skill")
+            page.get_by_role("button", name="Dismiss notification").click()
+            assert page.request.post(url + "/api/lessons/4/start", headers=action).status == 403
             page.get_by_role("button", name="Course guide").click()
             page.get_by_role("button", name="UNIT 2 Around the piazza").click()
             expect(page.get_by_role("heading", name="Around the piazza")).to_be_visible()
@@ -88,18 +103,25 @@ def run():
                 if remaining:
                     page.get_by_role("button", name="Try again").click()
             expect(page.get_by_role("dialog", name="Out of hearts")).to_be_visible()
-            assert page.request.post(url + "/api/lessons/3/start").status == 409
+            assert page.request.post(url + "/api/lessons/3/start", headers=action).status == 409
             page.get_by_role("button", name="Refill hearts", exact=True).click()
             expect(page.get_by_role("button", name="5 hearts", exact=True)).to_be_visible()
             print("PASS locks, five wrong answers, empty state, and refill")
             page.get_by_role("button", name="Start lesson").click()
             page.get_by_role("button", name="A coffee").click()
             check_and_continue(page)
+            page.get_by_role("button", name="Leave lesson").click()
+            page.get_by_role("button", name="Keep learning").click()
             page.reload()
             expect(page.get_by_role("heading", name="Translate this sentence")).to_be_visible()
+            page.get_by_role("button", name="green", exact=True).click()
+            page.locator(".word-slot").get_by_role("button", name="green", exact=True).click()
             for word in ["A", "tea", "please"]:
                 page.get_by_role("button", name=word, exact=True).click()
             check_and_continue(page)
+            page.get_by_role("button", name="Latte", exact=True).click()
+            page.get_by_role("button", name="Milk", exact=True).click()
+            page.get_by_role("button", name="Reset pairs").click()
             for a, b in [("Latte", "Milk"), ("Acqua", "Water"), ("Zucchero", "Sugar")]:
                 page.get_by_role("button", name=a, exact=True).click()
                 page.get_by_role("button", name=b, exact=True).click()
@@ -112,7 +134,9 @@ def run():
             expect(page.get_by_text("+15 XP", exact=True)).to_be_visible()
             key = page.url.split("lesson/")[1]
             assert (
-                page.request.post(url + "/api/sessions/" + key + "/complete").json()["awarded"]
+                page.request.post(
+                    url + "/api/sessions/" + key + "/complete", headers=action
+                ).json()["awarded"]
                 == 15
             )
             page.get_by_role("button", name="Back to learning path").click()
@@ -134,7 +158,7 @@ def run():
             print(
                 "PASS all exercise controls, resume after refresh, XP retries, unlock, goal, profile, leaderboard"
             )
-        with server(port, path):
+        with nullcontext() if hosted_url else server(port, path):
             page.goto(url)
             expect(
                 page.get_by_role("button", name="Everyday essentials, available")
@@ -146,10 +170,16 @@ def run():
             page.get_by_role("button", name="Start lesson").click()
             expect(page.get_by_role("heading", name="Choose the correct meaning")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            print("PASS backend restart, persistent SQLite state, mobile path and player")
+            print("PASS persisted SQLite state, mobile path and player")
+            if not hosted_url:
+                print("PASS backend restart")
         browser.close()
         assert not errors, errors
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--url", help="Test a deployed Lingovia instance using a fresh browser learner"
+    )
+    run(parser.parse_args().url)

@@ -152,7 +152,7 @@ export function Player({
             </>
           ) : (
             <div className="wrap-up">
-              <img src="/art/pip.png" alt="Pip celebrating" />
+              <img src="/art/pip.webp" alt="Pip celebrating" />
               <h1>All five, ben fatto!</h1>
               <p>Finish your lesson to save your progress.</p>
             </div>
@@ -216,7 +216,7 @@ export function Player({
           <div className="confetti" aria-hidden="true">
             ✦　✧　✦
           </div>
-          <img className="reward-fox" src="/art/pip.png" alt="" />
+          <img className="reward-fox" src="/art/pip.webp" alt="" />
           <p>
             You finished <b>{session.title}</b>.
           </p>

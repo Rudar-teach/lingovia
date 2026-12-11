@@ -40,7 +40,11 @@ export function LearningPath({
     .join(" ");
   return (
     <section className="path-column" aria-label="Course units">
-      <div className="banner">
+      <div className={index===0?"banner":"banner later-unit"}>
+        <div className="balloon" aria-hidden="true">
+          <i />
+          <b />
+        </div>
         <div className="banner-content">
           <span className="unit-pill">
             <MapPin size={13} fill="currentColor" /> Unit {unit.id}
@@ -91,11 +95,22 @@ export function LearningPath({
         <div className="north" aria-hidden="true">
           N<Compass size={25} strokeWidth={1.3} />
         </div>
-        <img className="scenery ruins" src="/art/ruins.png" alt="" />
-        <img className="scenery grove" src="/art/grove.png" alt="" />
+        <img className="scenery ruins" src="/art/ruins.webp" alt="" />
+        <img
+          className="scenery grove"
+          loading="lazy"
+          src="/art/grove.webp"
+          alt=""
+        />
         <div className="pip-stop">
           <span lang="it">Andiamo!</span>
-          <img src="/art/pip.png" alt="Pip the traveling fox" />
+          <img
+            src="/art/pip.webp"
+            width="124"
+            height="124"
+            decoding="async"
+            alt="Pip the traveling fox"
+          />
         </div>
         <svg
           className="trail-line"

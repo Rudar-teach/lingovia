@@ -86,7 +86,7 @@ export function Sidebar({
           </span>
           <div className="stamp" aria-hidden="true">
             <span>ITALIA</span>
-            <img src="/art/ruins.png" alt="" />
+            <img loading="lazy" src="/art/ruins.webp" alt="" />
           </div>
         </div>
         <p lang="it">“{data.phrase.italian}”</p>

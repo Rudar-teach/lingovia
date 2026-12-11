@@ -4,9 +4,11 @@ An Italian learning trail built with Next.js, TypeScript, FastAPI, and SQLite. F
 
 ![Lingovia’s Italian learning path, with its hillside town, skill trail, fox guide, and daily goal](docs/learning-path.png)
 
+[Open the live Vercel demo](https://lingovia-ten.vercel.app) · [Verification and security report](docs/verification.md)
+
 ## Try the learning loop
 
-On a fresh seed, Alex has completed two skills, earned 120 XP, and used 15 of today’s 30-XP goal. Open **At the café**, work through its five exercises, and return to the trail. A first completion awards 15 XP, finishes the daily goal, and unlocks **Everyday essentials**. Open **Profile** to see the saved totals.
+On a fresh seed, Alex has completed two skills, earned 120 XP, and used 15 of today’s 30-XP goal. Choose **Cookie choices** to enable saved learning, or explore the path in preview mode. Open **At the café**, work through its five exercises, and return to the trail. A first completion awards 15 XP, finishes the daily goal, and unlocks **Everyday essentials**. Open **Profile** to see the saved totals.
 
 ## Run the production build locally
 
@@ -60,7 +62,7 @@ The default file is `backend/data/lingovia.sqlite3`. Startup also runs the seed.
 | `frontend/components/Player.tsx` | Submits answers and drives feedback, continuation, completion, and empty-heart dialogs. |
 | `frontend/components/Exercises.tsx` | Collects choices, word-bank sequences, pairs, cloze selections, and typed responses. |
 | `frontend/components/Chrome.tsx`, `Sidebar.tsx` | Render the navigation, accessible native dialogs, daily goal, rankings, and phrase card. |
-| `artwork/draw.py` | Generates the checked-in landscape, terrain, landmarks, and mascot with Pillow and aggdraw. The running app uses the PNGs. |
+| `artwork/draw.py` | Generates the checked-in landscape, terrain, landmarks, and mascot with Pillow and aggdraw. The app serves WebP assets. The first-unit banner is an AI-generated 3D diorama. |
 
 ## Database relationships
 
@@ -110,7 +112,33 @@ The smoke test uses installed Microsoft Edge on Windows and Playwright Chromium 
 
 **Verified locally** with a production Next.js export served by FastAPI and an actual Edge browser. The run checked locked lessons, five heart deductions, depletion and refill, the five exercise interactions, refresh during a lesson, completion retries, XP, unlocking, daily goal, profile, settings, leaderboard, and persistence after stopping and restarting the backend. The mobile checks used a 390 × 844 viewport. TypeScript checking and the production build also passed.
 
-## Hosting
+## Vercel deployment
+
+Production uses a static Next.js export on Vercel’s CDN and a FastAPI function in iad1. The anonymous course preview sets no learner cookie. After an adult visitor accepts the terms, the API creates a private SQLite database for that browser. Each request opens a SQLite transaction against the current snapshot. Writes use the previous blob ETag as a condition, so a conflicting write cannot overwrite newer progress. SQLite remains the database engine. Vercel Blob provides durable file storage.
+
+The project is deployed via the Vercel CLI. Set up a project at the repository root, create a **private** Blob store in iad1, and connect it to Production. Vercel supplies `BLOB_READ_WRITE_TOKEN`. Set `LINGOVIA_BLOB_STORE_ID` to the store ID without the `store_` prefix. Deploy with `vercel deploy --prod`. The root requirements file mirrors the backend pins for the Vercel Python builder.
+
+| File | Hosted responsibility |
+| --- | --- |
+| `vercel.json`, `api/index.py` | Configure the static build, route requests, and load FastAPI. |
+| `backend/hosted_db.py` | Read private uncached SQLite snapshots, commit conditionally, apply expiration, and delete a learner’s file. |
+| `backend/security.py` | Authenticate the read-only owner inventory, verify password hashes, and throttle credential checks. |
+| `backend/preview_cache.py` | Cache only the public seeded preview by date. A configured Upstash REST endpoint enables shared Redis caching. |
+| `backend/telemetry.py` | Emit slow OpenTelemetry spans with normalized route names and duration. |
+| `frontend/components/Privacy.tsx`, `frontend/app/policies/page.tsx` | Handle adult eligibility, recorded consent, optional timing, export, deletion, and published policies. |
+
+### Configure the owner account
+
+The owner requested personal control of these credentials. In the backend environment, run `python -m backend.security` and enter a new passphrase at the masked prompt. In Vercel Project Settings → Environment Variables, set **LINGOVIA_ADMIN_USERNAME** and **LINGOVIA_ADMIN_PASSWORD_HASH** for Production. Use a simple ASCII username and paste the generated salted hash into the second variable. Redeploy to activate the values. Open **/admin** over HTTPS and enter the username and original passphrase in the browser sign-in prompt.
+
+The route returns 404 when configuration is absent. A configured route checks credentials on every request and shows a paginated course inventory. The browser manages HTTP Basic credentials. Use a private window and close it after administration. Password rotation uses a new verifier and redeployment.
+
+### Privacy and API changes
+
+POST requests require `X-Lingovia-Action: 1`. The public preview is read-only. `POST /api/privacy/accept` records adult eligibility affirmation by accepting only an affirmative request, the policy version, timestamp, and optional measurement choice. `GET /api/privacy/export` downloads the browser learner’s records. `POST /api/privacy/delete` deletes the hosted snapshot and expires its cookie. The local shared demo clears learner history and totals. The hosted retention period is 30 days after the most recent save. Accepted metrics add one navigation duration to a learner’s aggregate when starting a lesson.
+
+### Container alternative
+
 
 The Dockerfile builds the frontend with Node and copies its output into a Python runtime image. Run one app instance with a writable persistent disk mounted at `/data`. The container uses `DATABASE_PATH=/data/lingovia.sqlite3` and listens on `PORT`, defaulting to 8000.
 
@@ -120,11 +148,11 @@ docker volume create lingovia-data
 docker run --name lingovia-demo -p 8000:8000 -v lingovia-data:/data lingovia
 ```
 
-The named volume retains the learner when replacing the container. A managed host must attach its own persistent disk at the same path across deployments and grant the app user write access. Public hosting, container execution, and persistence on a hosting provider remain unverified.
+The named volume retains the learner when replacing the container. A managed host must attach its own persistent disk at the same path across deployments and grant the app user write access. The Docker recipe is an alternative for volume-based hosting. The verified deployment uses Vercel.
 
 ## Scope and trade-offs
 
-- One default learner is shared by visitors to an instance. This keeps the take-home focused on the learning loop. Concurrent visitors can affect the same lesson.
+- Local and Docker runs use one shared demo learner. Vercel isolates copies of that seeded learner by browser. Clearing a cookie loses access to that browser’s copy.
 - SQLite write transactions use `BEGIN IMMEDIATE` to serialize grading and rewards. This fits a single-instance demo with a durable local disk.
 - One lesson per skill makes the prerequisite graph straightforward. Completed lessons support practice with zero additional XP.
 - Typed answers support listed variants, Unicode normalization, case and whitespace differences, and common sentence punctuation. Alternatives outside the seed answer list receive a correction.

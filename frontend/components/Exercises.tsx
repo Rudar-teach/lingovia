@@ -34,7 +34,7 @@ export function Exercises({
       <legend className="sr-only">{item.prompt}</legend>
       {item.text && (
         <div className="prompt-row">
-          <img src="/art/pip.png" alt="Pip" />
+          <img src="/art/pip.webp" alt="Pip" />
           <div className="speech">{item.text}</div>
         </div>
       )}
@@ -57,6 +57,7 @@ export function Exercises({
       {item.kind === "typed" && (
         <textarea
           autoFocus
+          maxLength={512}
           aria-label="Your answer in Italian"
           placeholder="Type in Italian…"
           value={choice}
