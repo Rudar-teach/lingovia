@@ -17,3 +17,17 @@
 
 [Public demo](https://lingovia-ten.vercel.app/) · [Detailed verification](verification.md)
 
+
+## Course-aware Passport update
+
+**5 of 5 milestones complete** · `██████████`
+
+| Milestone | Verification |
+| --- | --- |
+| Keep Passport behind sign-in | The public login screen has no Passport invitation. Opening a mission while signed out opens login. |
+| Open the enrolled course after authentication | Signup opened Japanese Passport. A later password login reopened the saved Korean course. |
+| Localize Passport activities | The browser opened all seven course catalogs. The local grader completed all 142 course-specific missions and unit finals. |
+| Check the complete learning interaction | In English and Japanese, the browser opened the lab, neighborhood, journal and market pack, used a hint, completed the café dialogue and checked separate stamps after refresh. |
+| Publish and verify | The production build and mobile-width Edge tests passed on the public Vercel alias. The test deleted its disposable account. |
+
+The remaining five courses received catalog and grading checks. Their individual activities and recordings have not had a native-speaker review. The Chitkara submission belongs to the applicant.
