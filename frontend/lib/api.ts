@@ -1,0 +1,82 @@
+export type Skill = {
+  id: number;
+  lesson_id: number;
+  title: string;
+  status: "completed" | "available" | "locked";
+  xp: number;
+};
+export type Unit = {
+  id: number;
+  title: string;
+  description: string;
+  skills: Skill[];
+};
+export type Learner = {
+  id: number;
+  name: string;
+  xp: number;
+  hearts: number;
+  streak: number;
+  gems: number;
+  goal: number;
+  daily_xp: number;
+};
+export type Rival = { name: string; xp: number; me: boolean };
+export type Dashboard = {
+  course: { name: string; level: string };
+  learner: Learner;
+  units: Unit[];
+  board: Rival[];
+  badges: { id: number; title: string; description: string }[];
+  phrase: { italian: string; english: string };
+};
+export type Exercise = {
+  id: number;
+  kind: "choice" | "bank" | "match" | "blank" | "typed";
+  prompt: string;
+  text?: string;
+  options?: string[];
+  words?: string[];
+  left?: string[];
+  right?: string[];
+};
+export type Session = {
+  id: string;
+  lesson_id: number;
+  position: number;
+  status: "active" | "completed" | "empty" | "closed";
+  awarded: number;
+  title: string;
+  total: number;
+  exercise: Exercise | null;
+  hearts: number;
+};
+export type Value = string | Record<string, string>;
+export type Feedback = { correct: boolean; solution: string; session: Session };
+
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<T> {
+  const origin =
+    process.env.NEXT_PUBLIC_API_ORIGIN ??
+    (process.env.NODE_ENV === "development"
+      ? `http://${location.hostname}:8000`
+      : "");
+  const response = await fetch(`${origin}/api${path}`, {
+    method,
+    cache: "no-store",
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(
+      typeof error.detail === "string"
+        ? error.detail
+        : "Could not load your lesson. Please try again.",
+    );
+  }
+  return response.json() as Promise<T>;
+}

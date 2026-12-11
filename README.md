@@ -1,0 +1,134 @@
+# Lingovia
+
+An Italian learning trail built with Next.js, TypeScript, FastAPI, and SQLite. Follow Pip through three units, eleven skills, and fifty-five exercises. All illustrations and course material were created for this project.
+
+![Lingovia’s Italian learning path, with its hillside town, skill trail, fox guide, and daily goal](docs/learning-path.png)
+
+## Try the learning loop
+
+On a fresh seed, Alex has completed two skills, earned 120 XP, and used 15 of today’s 30-XP goal. Open **At the café**, work through its five exercises, and return to the trail. A first completion awards 15 XP, finishes the daily goal, and unlocks **Everyday essentials**. Open **Profile** to see the saved totals.
+
+## Run the production build locally
+
+Use Python 3.12 and Node.js 20.16 or 22 with npm. Run the following commands from the repository root.
+
+```sh
+cd frontend
+npm ci
+npm run build
+cd ..
+python -m venv backend/.venv
+```
+
+Activate the virtual environment in PowerShell with `backend\.venv\Scripts\Activate.ps1`. On macOS or Linux use `source backend/.venv/bin/activate`. Then run:
+
+```sh
+python -m pip install -r backend/requirements.txt
+python -m backend.seed
+python -m uvicorn backend.main:app --port 8000
+```
+
+Open [the local demo](http://127.0.0.1:8000). FastAPI serves the exported Next.js frontend and the API from the same origin. Build the frontend before starting this server so it can mount the export.
+
+For frontend development, keep FastAPI running on port 8000 and run `npm run dev` in `frontend/`. Open [the development frontend](http://localhost:3000). The development client calls port 8000. Set `NEXT_PUBLIC_API_ORIGIN` at build time if you need a different API origin and configure its allowed frontend origin in `backend/main.py`.
+
+### Seed and storage
+
+The default file is `backend/data/lingovia.sqlite3`. Startup also runs the seed. Repeating the seed preserves all learner progress. For a fresh demo, point `DATABASE_PATH` to a new file before starting the server. For example, set `$env:DATABASE_PATH = "backend/data/second-demo.sqlite3"` in PowerShell.
+
+## How a lesson works
+
+1. The path reads the course and learner together from `GET /api/dashboard`. Each skill has a prerequisite. FastAPI checks it again when the learner starts a lesson.
+2. Starting a skill creates a session or resumes its active session. Its ID appears in the URL fragment so reloads reopen the right exercise. Starting a different skill closes the previous active session.
+3. The player sends the current exercise ID, the learner’s answer, and a request UUID. The server validates against its private answer key, advances on success, or deducts a heart on a mistake. It records the response so a network retry with the same UUID has the same effect as one submission.
+4. After the final exercise, completion saves the skill, XP, and daily activity together. A unique learner–skill key makes the first completion the only one that earns XP. The saved attempt also remembers its original award for completion retries.
+5. One activity row per learner and IST date records practice and daily XP. The streak counts uninterrupted dates through today, or through yesterday while today is still available. The rules receive the date as an argument so midnight and missed days can be tested directly.
+
+## Key files
+
+| File | Responsibility |
+| --- | --- |
+| `backend/schema.sql` | Declares relational keys, prerequisites, uniqueness constraints, and the one-active-session index. |
+| `backend/content.py` | Holds the original seed manuscript. Each entry supplies the vocabulary and answers for one lesson. |
+| `backend/seed.py` | Builds the database, materializes exercises, and creates the learner’s starting history. Seeded shuffling gives reproducible choices. |
+| `backend/db.py` | Opens SQLite connections, enables foreign keys, and commits or rolls back each operation. |
+| `backend/rules.py` | Builds the path and implements starting, grading, retry handling, streaks, and completion. |
+| `backend/main.py` | Validates HTTP inputs, supplies transactions and dates to the rules, and serves the production frontend. |
+| `frontend/lib/api.ts` | Defines the response types and shared fetch/error handling. |
+| `frontend/app/page.tsx` | Loads the dashboard, restores lesson URLs, and coordinates navigation, profile, refill, and settings. |
+| `frontend/components/Path.tsx` | Draws the unit banner, trail, and nodes using server-provided skill states. |
+| `frontend/components/Player.tsx` | Submits answers and drives feedback, continuation, completion, and empty-heart dialogs. |
+| `frontend/components/Exercises.tsx` | Collects choices, word-bank sequences, pairs, cloze selections, and typed responses. |
+| `frontend/components/Chrome.tsx`, `Sidebar.tsx` | Render the navigation, accessible native dialogs, daily goal, rankings, and phrase card. |
+| `artwork/draw.py` | Generates the checked-in landscape, terrain, landmarks, and mascot with Pillow and aggdraw. The running app uses the PNGs. |
+
+## Database relationships
+
+| Tables | Relationship and purpose |
+| --- | --- |
+| `courses → units → skills` | Ordered course hierarchy. A skill’s nullable `prerequisite` references another skill. |
+| `skills → lessons → exercises` | Each skill has one lesson with ordered exercises. JSON columns hold type-specific prompt data and accepted answers. |
+| `courses → phrases` | Bilingual notebook phrases rotate by date. |
+| `learners → attempts → submissions` | Learners own their sessions. A session tracks exercise position, status, and XP awarded. Each answer request has a saved response. |
+| `learners → completions ← skills` | One recorded completion per learner and skill. |
+| `learners → activity` | One row per learning day supports daily XP and streak calculations. |
+| `learners → learner_achievements ← achievements` | Seeded profile badge awards. |
+| `rivals` | Seeded competitors. The leaderboard inserts the learner’s current XP into their ranking. |
+
+## API
+
+Interactive request and response schemas are available in the [local API explorer](http://127.0.0.1:8000/docs).
+
+| Method and path | Result |
+| --- | --- |
+| `GET /api/dashboard` | Course, ordered units and skills, learner totals, daily goal, leaderboard, achievements, and today’s phrase. |
+| `POST /api/lessons/{lesson_id}/start` | Create or resume an unlocked lesson. Locked lessons return 403 and empty hearts return 409. |
+| `GET /api/sessions/{id}` | Return the current exercise, position, status, and heart count. |
+| `POST /api/sessions/{id}/answers` | Accept `exercise_id`, `request_id` (UUID), and `value` (text or a mapping of pairs). Return correctness, correction, and updated session. |
+| `POST /api/sessions/{id}/complete` | Finish a fully answered lesson and return the saved award. Early completion returns 409. |
+| `POST /api/hearts/refill` | Restore five hearts for free. A depleted lesson can then be restarted. |
+
+## Verification
+
+From the repository root with the backend environment active:
+
+```sh
+python -m unittest discover -s backend/tests -v
+```
+
+The five rule tests cover all eleven seeded lessons, all five exercise types, replay XP, repeated completion, repeated wrong-answer requests, locks, seed idempotence, and streaks across consecutive and missed days.
+
+For the end-to-end checks, build the frontend first. Install Playwright in the Python environment used to run the browser test:
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser_smoke.py
+```
+
+The smoke test uses installed Microsoft Edge on Windows and Playwright Chromium elsewhere. To use the downloaded browser on Windows, set `$env:BROWSER_CHANNEL = "chromium"`. The test starts its own FastAPI process and temporary SQLite database and preserves the working demo. Set `BACKEND_PYTHON` if the backend interpreter lives outside `backend/.venv`.
+
+**Verified locally** with a production Next.js export served by FastAPI and an actual Edge browser. The run checked locked lessons, five heart deductions, depletion and refill, the five exercise interactions, refresh during a lesson, completion retries, XP, unlocking, daily goal, profile, settings, leaderboard, and persistence after stopping and restarting the backend. The mobile checks used a 390 × 844 viewport. TypeScript checking and the production build also passed.
+
+## Hosting
+
+The Dockerfile builds the frontend with Node and copies its output into a Python runtime image. Run one app instance with a writable persistent disk mounted at `/data`. The container uses `DATABASE_PATH=/data/lingovia.sqlite3` and listens on `PORT`, defaulting to 8000.
+
+```sh
+docker build -t lingovia .
+docker volume create lingovia-data
+docker run --name lingovia-demo -p 8000:8000 -v lingovia-data:/data lingovia
+```
+
+The named volume retains the learner when replacing the container. A managed host must attach its own persistent disk at the same path across deployments and grant the app user write access. Public hosting, container execution, and persistence on a hosting provider remain unverified.
+
+## Scope and trade-offs
+
+- One default learner is shared by visitors to an instance. This keeps the take-home focused on the learning loop. Concurrent visitors can affect the same lesson.
+- SQLite write transactions use `BEGIN IMMEDIATE` to serialize grading and rewards. This fits a single-instance demo with a durable local disk.
+- One lesson per skill makes the prerequisite graph straightforward. Completed lessons support practice with zero additional XP.
+- Typed answers support listed variants, Unicode normalization, case and whitespace differences, and common sentence punctuation. Alternatives outside the seed answer list receive a correction.
+- The refill is free and immediate. Gems, competitors, and achievements are seeded. Settings are placeholders.
+- The production frontend is a static Next.js export. FastAPI owns the changing state, which allows a single deployment and same-origin requests.
+
+Nunito is self-hosted under the SIL Open Font License. Lucide icons include ISC and MIT notices. Both licenses ship in [frontend/public/licenses](frontend/public/licenses). The mascot, map, scenery, and wordmark are original.

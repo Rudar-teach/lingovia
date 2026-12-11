@@ -1,0 +1,199 @@
+"""Learning rules. Route handlers supply one transaction per operation."""
+
+import json
+import re
+import unicodedata
+from datetime import timedelta
+from uuid import uuid4
+
+from fastapi import HTTPException
+
+LEARNER = 1
+
+
+def streak(days, day):
+    dates = set(days)
+    if day.isoformat() not in dates:
+        day -= timedelta(days=1)
+    count = 0
+    while day.isoformat() in dates:
+        count += 1
+        day -= timedelta(days=1)
+    return count
+
+
+def dashboard(db, day):
+    learner = dict(db.execute("SELECT * FROM learners WHERE id=?", (LEARNER,)).fetchone())
+    activity = dict(db.execute("SELECT day,xp FROM activity WHERE learner_id=?", (LEARNER,)))
+    learner.update(streak=streak(activity, day), daily_xp=activity.get(day.isoformat(), 0))
+    done = {
+        r[0] for r in db.execute("SELECT skill_id FROM completions WHERE learner_id=?", (LEARNER,))
+    }
+    course = dict(db.execute("SELECT * FROM courses WHERE id=1").fetchone())
+    units = []
+    for unit in db.execute("SELECT * FROM units WHERE course_id=? ORDER BY id", (course["id"],)):
+        skills = []
+        for row in db.execute(
+            """SELECT s.*, l.id AS lesson_id, l.xp FROM skills s JOIN lessons l
+                                 ON s.id=l.skill_id WHERE unit_id=? ORDER BY s.id""",
+            (unit["id"],),
+        ):
+            status = (
+                "available"
+                if row["prerequisite"] is None or row["prerequisite"] in done
+                else "locked"
+            )
+            skills.append({**row, "status": "completed" if row["id"] in done else status})
+        units.append({**unit, "skills": skills})
+    rivals = [dict(r, me=False) for r in db.execute("SELECT name,xp FROM rivals ORDER BY id")]
+    rivals.append({"name": learner["name"], "xp": learner["xp"], "me": True})
+    badges = [
+        dict(r)
+        for r in db.execute(
+            """SELECT a.* FROM achievements a JOIN learner_achievements la
+                                             ON a.id=la.achievement_id WHERE la.learner_id=?""",
+            (LEARNER,),
+        )
+    ]
+    phrases = db.execute(
+        "SELECT italian,english FROM phrases WHERE course_id=? ORDER BY id", (course["id"],)
+    ).fetchall()
+    phrase = dict(phrases[day.toordinal() % len(phrases)])
+    return {
+        "learner": learner,
+        "course": course,
+        "units": units,
+        "board": sorted(rivals, key=lambda p: -p["xp"]),
+        "badges": badges,
+        "phrase": phrase,
+    }
+
+
+def attempt(db, attempt_id):
+    row = db.execute(
+        "SELECT * FROM attempts WHERE id=? AND learner_id=?", (attempt_id, LEARNER)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(404, "Lesson session not found.")
+    return row
+
+
+def state(db, attempt_id):
+    row = attempt(db, attempt_id)
+    lesson = db.execute(
+        "SELECT s.title,l.xp FROM skills s JOIN lessons l ON l.skill_id=s.id WHERE l.id=?",
+        (row["lesson_id"],),
+    ).fetchone()
+    exercises = db.execute(
+        "SELECT id,kind,prompt,body FROM exercises WHERE lesson_id=? ORDER BY position",
+        (row["lesson_id"],),
+    ).fetchall()
+    pos = row["position"]
+    current = None
+    if pos < len(exercises) and row["status"] == "active":
+        item = exercises[pos]
+        current = {
+            "id": item["id"],
+            "kind": item["kind"],
+            "prompt": item["prompt"],
+            **json.loads(item["body"]),
+        }
+    hearts = db.execute("SELECT hearts FROM learners WHERE id=?", (LEARNER,)).fetchone()[0]
+    return {
+        **row,
+        "title": lesson["title"],
+        "total": len(exercises),
+        "exercise": current,
+        "hearts": hearts,
+    }
+
+
+def start(db, lesson_id):
+    skill = db.execute(
+        "SELECT s.prerequisite FROM skills s JOIN lessons l ON s.id=l.skill_id WHERE l.id=?",
+        (lesson_id,),
+    ).fetchone()
+    if skill is None:
+        raise HTTPException(404, "Lesson not found.")
+    if (
+        skill[0]
+        and not db.execute(
+            "SELECT 1 FROM completions WHERE learner_id=? AND skill_id=?", (LEARNER, skill[0])
+        ).fetchone()
+    ):
+        raise HTTPException(403, "Complete the previous skill first.")
+    if db.execute("SELECT hearts FROM learners WHERE id=?", (LEARNER,)).fetchone()[0] == 0:
+        raise HTTPException(409, "Refill your hearts to start a lesson.")
+    active = db.execute(
+        "SELECT * FROM attempts WHERE learner_id=? AND status='active'", (LEARNER,)
+    ).fetchone()
+    if active and active["lesson_id"] == lesson_id:
+        return state(db, active["id"])
+    if active:
+        db.execute("UPDATE attempts SET status='closed' WHERE id=?", (active["id"],))
+    key = str(uuid4())
+    db.execute(
+        "INSERT INTO attempts(id,learner_id,lesson_id) VALUES (?,?,?)", (key, LEARNER, lesson_id)
+    )
+    return state(db, key)
+
+
+def normalize(value):
+    text = unicodedata.normalize("NFC", value).casefold().replace("’", "'")
+    return " ".join(re.sub(r"[.,!?]", "", text).split())
+
+
+def submit(db, key, exercise_id, value, request_id, day):
+    row = attempt(db, key)
+    cached = db.execute(
+        "SELECT response FROM submissions WHERE attempt_id=? AND request_id=?", (key, request_id)
+    ).fetchone()
+    if cached:
+        return json.loads(cached[0])
+    item = db.execute(
+        "SELECT * FROM exercises WHERE lesson_id=? AND position=?",
+        (row["lesson_id"], row["position"]),
+    ).fetchone()
+    if row["status"] != "active" or item is None or item["id"] != exercise_id:
+        raise HTTPException(409, "This lesson has changed. Reload to continue.")
+    answers = json.loads(item["answers"])
+    if item["kind"] == "match":
+        correct = value == answers
+        solution = " · ".join(f"{a} = {b}" for a, b in answers.items())
+    else:
+        correct = isinstance(value, str) and normalize(value) in {normalize(a) for a in answers}
+        solution = answers[0]
+    db.execute("INSERT OR IGNORE INTO activity VALUES (?,?,0)", (LEARNER, day.isoformat()))
+    if correct:
+        db.execute("UPDATE attempts SET position=position+1 WHERE id=?", (key,))
+    else:
+        db.execute("UPDATE learners SET hearts=hearts-1 WHERE id=?", (LEARNER,))
+        if db.execute("SELECT hearts FROM learners WHERE id=?", (LEARNER,)).fetchone()[0] == 0:
+            db.execute("UPDATE attempts SET status='empty' WHERE id=?", (key,))
+    result = {"correct": correct, "solution": solution, "session": state(db, key)}
+    db.execute("INSERT INTO submissions VALUES (?,?,?)", (key, request_id, json.dumps(result)))
+    return result
+
+
+def complete(db, key, day):
+    session = state(db, key)
+    if session["status"] == "completed":
+        return session
+    if session["status"] != "active" or session["position"] != session["total"]:
+        raise HTTPException(409, "Finish each exercise before completing this lesson.")
+    lesson = db.execute(
+        "SELECT skill_id,xp FROM lessons WHERE id=?", (session["lesson_id"],)
+    ).fetchone()
+    first = db.execute(
+        "INSERT OR IGNORE INTO completions VALUES (?,?,?)",
+        (LEARNER, lesson["skill_id"], day.isoformat()),
+    ).rowcount
+    reward = lesson["xp"] if first else 0
+    db.execute("UPDATE learners SET xp=xp+? WHERE id=?", (reward, LEARNER))
+    db.execute(
+        """INSERT INTO activity VALUES (?,?,?) ON CONFLICT(learner_id,day)
+                  DO UPDATE SET xp=activity.xp+excluded.xp""",
+        (LEARNER, day.isoformat(), reward),
+    )
+    db.execute("UPDATE attempts SET status='completed', awarded=? WHERE id=?", (reward, key))
+    return state(db, key)

@@ -1,0 +1,268 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  CircleCheck,
+  Heart,
+  PartyPopper,
+  RotateCcw,
+  X,
+  Zap,
+} from "lucide-react";
+import { api, type Session, type Value, type Feedback } from "../lib/api";
+import { Brand, Modal } from "./Chrome";
+import { Exercises } from "./Exercises";
+
+const kinds = {
+  choice: "Multiple choice",
+  bank: "Word bank",
+  match: "Match pairs",
+  blank: "Fill in the blank",
+  typed: "Typed answer",
+};
+
+export function Player({
+  initial,
+  exit,
+}: {
+  initial: Session;
+  exit: () => void;
+}) {
+  const [session, setSession] = useState(initial);
+  const [value, setValue] = useState<Value | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [leave, setLeave] = useState(false);
+  const [reset, setReset] = useState(0);
+  const retryId = useRef("");
+  const inFlight = useRef(false);
+  const shown = feedback?.session ?? session;
+  const item = session.exercise;
+
+  async function act() {
+    if (inFlight.current) return;
+    setError("");
+    const readyToFinish = shown.position === shown.total;
+    if (feedback && !readyToFinish) {
+      setSession(feedback.session);
+      setFeedback(null);
+      setValue(null);
+      setReset((n) => n + 1);
+      retryId.current = "";
+      return;
+    }
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      if (readyToFinish) {
+        setSession(
+          await api<Session>(`/sessions/${session.id}/complete`, "POST"),
+        );
+        setFeedback(null);
+      } else if (item && value !== null) {
+        retryId.current ||= crypto.randomUUID();
+        const result = await api<Feedback>(
+          `/sessions/${session.id}/answers`,
+          "POST",
+          { exercise_id: item.id, value, request_id: retryId.current },
+        );
+        setFeedback(result);
+      }
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+  async function refill() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await api("/hearts/refill", "POST");
+      exit();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+  const finished = session.status === "completed";
+  const empty = shown.status === "empty";
+  return (
+    <div className="player">
+      <header className="lesson-header">
+        <button onClick={() => setLeave(true)} className="brand-button">
+          <Brand />
+        </button>
+        <span>Italian course</span>
+      </header>
+      <main className="lesson-main">
+        <div className="lesson-progress">
+          <button
+            onClick={() => setLeave(true)}
+            className="icon-button"
+            aria-label="Leave lesson"
+          >
+            <X />
+          </button>
+          <div
+            className="lesson-meter"
+            role="progressbar"
+            aria-label="Lesson progress"
+            aria-valuemin={0}
+            aria-valuemax={session.total}
+            aria-valuenow={shown.position}
+          >
+            <i
+              style={{ width: (shown.position / session.total) * 100 + "%" }}
+            />
+          </div>
+          <span className="stat heart">
+            <Heart />
+            {shown.hearts}
+          </span>
+        </div>
+        <section className="question">
+          <div className="eyebrow">
+            {session.title} <span> / </span>{" "}
+            {item
+              ? `Exercise ${session.position + 1} of ${session.total}`
+              : "Lesson review"}
+          </div>
+          {item ? (
+            <>
+              <h1>{item.prompt}</h1>
+              <span className="kind">{kinds[item.kind]}</span>
+              <Exercises
+                key={item.id + "-" + reset}
+                item={item}
+                disabled={busy || !!feedback}
+                change={(v) => {
+                  setValue(v);
+                  retryId.current = "";
+                }}
+              />
+            </>
+          ) : (
+            <div className="wrap-up">
+              <img src="/art/pip.png" alt="Pip celebrating" />
+              <h1>All five, ben fatto!</h1>
+              <p>Finish your lesson to save your progress.</p>
+            </div>
+          )}
+        </section>
+      </main>
+      <footer
+        className={
+          "feedback " +
+          (feedback ? (feedback.correct ? "correct" : "incorrect") : "")
+        }
+      >
+        <div aria-live="polite">
+          <div>
+            {error ? (
+              <p role="alert">{error}</p>
+            ) : feedback ? (
+              <>
+                <h3>
+                  {feedback.correct ? <CircleCheck /> : <RotateCcw />}
+                  {feedback.correct ? "Nicely done!" : "Let’s try that again"}
+                </h3>
+                <p>
+                  {feedback.correct
+                    ? "That’s correct."
+                    : "Correct answer: " + feedback.solution}
+                </p>
+              </>
+            ) : (
+              <span className="footer-hint">
+                {item
+                  ? "Choose your answer, then check it."
+                  : "Ready to finish?"}
+              </span>
+            )}
+          </div>
+          <button
+            className="primary"
+            disabled={busy || (!feedback && !!item && value === null)}
+            onClick={act}
+          >
+            {busy
+              ? "Saving…"
+              : feedback
+                ? feedback.correct
+                  ? "Continue"
+                  : "Try again"
+                : item
+                  ? "Check answer"
+                  : "Finish lesson"}
+            <ArrowRight size={17} />
+          </button>
+        </div>
+      </footer>
+      {finished && (
+        <Modal
+          title="Lesson complete!"
+          close={exit}
+          icon={<PartyPopper size={32} />}
+        >
+          <div className="confetti" aria-hidden="true">
+            ✦　✧　✦
+          </div>
+          <img className="reward-fox" src="/art/pip.png" alt="" />
+          <p>
+            You finished <b>{session.title}</b>.
+          </p>
+          <div className="reward">
+            <Zap size={20} fill="currentColor" />
+            {session.awarded ? `+${session.awarded} XP` : "Practice complete"}
+          </div>
+          <button className="primary wide" onClick={exit}>
+            Back to learning path <ArrowRight size={17} />
+          </button>
+        </Modal>
+      )}
+      {empty && (
+        <Modal
+          title="Out of hearts"
+          close={exit}
+          icon={<Heart fill="#ee667c" stroke="#dc5268" />}
+        >
+          <p>
+            Refill your five hearts for free, then give the lesson another try.
+          </p>
+          {error && <p role="alert">{error}</p>}
+          <button disabled={busy} className="primary wide" onClick={refill}>
+            Refill hearts
+          </button>
+        </Modal>
+      )}
+      {session.status === "closed" && (
+        <Modal title="Lesson closed" close={exit}>
+          <p>Another lesson was started for this learner.</p>
+          <button className="primary wide" onClick={exit}>
+            Back to path
+          </button>
+        </Modal>
+      )}
+      {leave && !finished && !empty && (
+        <Modal title="Back to the trail?" close={() => setLeave(false)}>
+          <p>You can resume this lesson from its skill on the path.</p>
+          <button className="primary wide" onClick={() => setLeave(false)}>
+            Keep learning
+          </button>
+          <button className="secondary wide" onClick={exit}>
+            Leave lesson
+          </button>
+        </Modal>
+      )}
+    </div>
+  );
+}
