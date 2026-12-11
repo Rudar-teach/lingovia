@@ -5,13 +5,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useHearts } from "../../lib/hearts";
 import dynamic from "next/dynamic";
 import {
+  ArrowRight,
   Award,
   BookOpen,
+  Check,
   ChevronRight,
   Flame,
   Gem,
   Heart,
+  LockKeyhole,
   Map,
+  Play,
   Settings,
   Shield,
   Trophy,
@@ -19,6 +23,7 @@ import {
   Zap,
 } from "lucide-react";
 import { api, type Dashboard, type Session, type Skill } from "../../lib/api";
+import { AccountForm, type AuthMode } from "../../components/AccountForm";
 import {
   Avatar,
   Brand,
@@ -42,11 +47,11 @@ export default function Home() {
   const [unit, setUnit] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
   const [modal, setModal] = useState("");
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
-  const [previewOnly, setPreviewOnly] = useState(false);
   const pendingSkill = useRef<Skill | null>(null);
   const started = useRef<Session | null>(null);
   const measured = useRef(false);
@@ -115,6 +120,10 @@ export default function Home() {
   const meter = useHearts(data?.learner.hearts, data?.learner.next_heart_at);
   async function start(s: Skill, accepted = false) {
     if (busy) return;
+    if (!data?.username) {
+      setAuthMode("signup");
+      return;
+    }
     if (s.status === "locked") {
       setToast("Complete the previous skill to unlock " + s.title + ".");
       return;
@@ -190,6 +199,71 @@ export default function Home() {
         </div>
       </main>
     );
+  if (!data.username)
+    return (
+      <div className="welcome">
+        <header className="welcome-nav">
+          <div>
+            <a aria-label="Lingovia home" href="/">
+              <Brand />
+            </a>
+            <nav aria-label="Account">
+              <button
+                className="secondary"
+                onClick={() => setAuthMode("login")}
+              >
+                Log in
+              </button>
+              <button
+                className="primary"
+                onClick={() => setAuthMode("signup")}
+              >
+                Sign up
+              </button>
+            </nav>
+          </div>
+        </header>
+        <main className="shell">
+          <section className="panel auth-gate">
+            <div className="course-label">
+              <img
+                className="tiny-flag"
+                src={"/flags/" + data.course.flag + ".webp"}
+                alt=""
+              />
+              {data.course.name} course
+            </div>
+            <h1>Sign in first to start learning</h1>
+            <p>
+              Choose the language you want to learn, then sign in with Google or
+              your Lingovia account to unlock lessons and save your progress.
+            </p>
+            <div className="auth-gate-actions">
+              <button
+                className="primary"
+                onClick={() => setAuthMode("signup")}
+              >
+                Sign in or create account <ArrowRight size={17} />
+              </button>
+              <a className="secondary" href="/">
+                Choose a language
+              </a>
+            </div>
+          </section>
+        </main>
+        {authMode && (
+          <AccountForm
+            key={authMode}
+            mode={authMode}
+            setMode={setAuthMode}
+            courseId={data.course.id}
+            courseName={data.course.name}
+            notice={`Sign in first to start learning ${data.course.name}.`}
+            close={() => setAuthMode(null)}
+          />
+        )}
+      </div>
+    );
   if (session)
     return (
       <Player key={session.id} initial={session} exit={() => go("learn")} />
@@ -220,9 +294,9 @@ export default function Home() {
             <PathHeading course={data.course.name} flag={data.course.flag}>
               <GuideButton onClick={() => setModal("guide")} />
             </PathHeading>
-            {data.username && <a href="/field/" className="secondary">
+            <a href="/field/" className="secondary">
               🧭 {adventureNames[data.course.id]} →
-            </a>}
+            </a>
             <div className="dashboard-grid">
               <LearningPath
                 course={data.course.name}
@@ -335,25 +409,12 @@ export default function Home() {
         )}
         <footer className="site-footer">
           <a href="/">Change language</a>
+          <a href="/guides/">Video &amp; audio guides</a>
           <a href="/policies/">Privacy & terms</a>
           <button onClick={() => setModal("privacy")}>Privacy settings</button>
           <button onClick={() => setModal("settings")}>Settings</button>
         </footer>
       </main>
-      {!data.consented && !previewOnly && !modal && (
-        <aside className="cookie-banner" aria-label="Cookie choices">
-          <div>
-            <b>Your progress, your choice</b>
-            <p>Enable an essential cookie to save lessons on this device.</p>
-          </div>
-          <button className="secondary" onClick={() => setPreviewOnly(true)}>
-            Preview only
-          </button>
-          <button className="primary" onClick={() => setModal("privacy")}>
-            Cookie choices
-          </button>
-        </aside>
-      )}
       {modal === "privacy" && (
         <Privacy
           data={data}
@@ -404,19 +465,59 @@ export default function Home() {
                 (u.title + " " + u.skills.map((s) => s.title).join(" "))
                   .toLocaleLowerCase()
                   .includes(query) && (
-                  <button
-                    key={u.id}
-                    onClick={() => {
-                      setUnit(i);
-                      setModal("");
-                    }}
-                  >
-                    <span>
-                      <small>UNIT {i + 1}</small>
-                      <b>{u.title}</b>
-                    </span>
-                    <ChevronRight />
-                  </button>
+                  <div className="guide-unit" key={u.id}>
+                    <button
+                      onClick={() => {
+                        if (i !== unit) {
+                          setUnit(i);
+                          setModal("");
+                          return;
+                        }
+                        const target =
+                          u.skills.find((s) => s.status === "available") ??
+                          u.skills.find((s) => s.status === "completed") ??
+                          u.skills[0];
+                        setModal("");
+                        if (target) void start(target);
+                      }}
+                    >
+                      <span>
+                        <small>UNIT {i + 1}</small>
+                        <b>{u.title}</b>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                    <div className="guide-skills">
+                      {u.skills.map((s) => (
+                        <button
+                          key={s.id}
+                          className={"guide-skill " + s.status}
+                          onClick={() => {
+                            setUnit(i);
+                            setModal("");
+                            void start(s);
+                          }}
+                        >
+                          <span>{s.title}</span>
+                          <small>
+                            {s.status === "completed" ? (
+                              <>
+                                <Check size={13} /> Done
+                              </>
+                            ) : s.status === "available" ? (
+                              <>
+                                <Play size={13} fill="currentColor" /> Start
+                              </>
+                            ) : (
+                              <>
+                                <LockKeyhole size={13} /> Locked
+                              </>
+                            )}
+                          </small>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ),
             )}
             {query &&

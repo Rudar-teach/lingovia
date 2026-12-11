@@ -2,9 +2,9 @@ const by = (id) => document.getElementById(id),
   note = (text) => {
     by("status").textContent = text;
   };
-let cards,keys,ownerKey,queueKey,passport;
-const cacheKey="lingovia-offline-passport";
-const t=key=>passport.labels[key]||key;
+let cards, keys, ownerKey, queueKey, passport;
+const cacheKey = "lingovia-offline-passport";
+const t = (key) => passport.labels[key] || key;
 let pos = 0,
   entries = [],
   busy = false;
@@ -39,7 +39,11 @@ function render() {
       note(t("Correct"));
       if (pos === 5 && localStorage.getItem(ownerKey)) {
         const q = queue();
-        q.push({ id: crypto.randomUUID(), key: "p"+passport.course.id+"-shelf", entries });
+        q.push({
+          id: crypto.randomUUID(),
+          key: "p" + passport.course.id + "-shelf",
+          entries,
+        });
         localStorage.setItem(queueKey, JSON.stringify(q));
         note(t("Saved"));
       }
@@ -68,12 +72,10 @@ by("install").onclick = async () => {
     await navigator.serviceWorker.register("/pack/sw.js", { scope: "/pack/" });
     await navigator.serviceWorker.ready;
     localStorage.setItem(ownerKey, username);
-    localStorage.setItem(cacheKey,JSON.stringify(passport));
+    localStorage.setItem(cacheKey, JSON.stringify(passport));
     note(t("Ready offline"));
   } catch {
-    note(
-      t("Please try again."),
-    );
+    note(t("Please try again."));
   }
 };
 async function sync() {
@@ -126,29 +128,41 @@ by("erase").onclick = async () => {
   render();
   note(t("Done"));
 };
-async function start(){
+async function start() {
   try {
-    const response=await fetch("/api/passport",{cache:"no-store"});
-    if(response.status===401){localStorage.removeItem(cacheKey);location.replace("/?auth=login");return}
-    if(!response.ok) throw Error("Unavailable");
-    const {username,course,words,labels}=await response.json();
-    passport={username,course,words,labels};
+    const response = await fetch("/api/passport", { cache: "no-store" });
+    if (response.status === 401) {
+      localStorage.removeItem(cacheKey);
+      location.replace("/?auth=login");
+      return;
+    }
+    if (!response.ok) throw Error("Unavailable");
+    const { username, course, words, labels } = await response.json();
+    passport = { username, course, words, labels };
   } catch {
-    passport=JSON.parse(localStorage.getItem(cacheKey)||"null");
-    if(!passport){location.replace("/field/");return}
+    passport = JSON.parse(localStorage.getItem(cacheKey) || "null");
+    if (!passport) {
+      location.replace("/field/");
+      return;
+    }
   }
-  const id=passport.username+"-"+passport.course.id;
-  ownerKey="lingovia-pack-owner-"+id;
-  queueKey="lingovia-pack-queue-"+id;
-  keys=passport.words.slice(0,5).map(w=>w.text);
-  cards=keys.map((k,i)=>[passport.words[i].icon,...[k,keys[(i+1)%5],keys[(i+2)%5]].sort()]);
-  document.documentElement.lang=passport.course.locale;
-  document.title=t("Market pack")+" · Lingovia";
-  document.querySelector("h1").textContent=t("Market pack");
-  by("back").textContent="← "+t("Passport adventures");
-  ["install","sync","erase"].forEach((id,i)=>by(id).textContent=t(["Download","Sync","Remove"][i]));
-  document.body.hidden=false;
+  const id = passport.username + "-" + passport.course.id;
+  ownerKey = "lingovia-pack-owner-" + id;
+  queueKey = "lingovia-pack-queue-" + id;
+  keys = passport.words.slice(0, 5).map((w) => w.text);
+  cards = keys.map((k, i) => [
+    passport.words[i].icon,
+    ...[k, keys[(i + 1) % 5], keys[(i + 2) % 5]].sort(),
+  ]);
+  document.documentElement.lang = passport.course.locale;
+  document.title = t("Market pack") + " · Lingovia";
+  document.querySelector("h1").textContent = t("Market pack");
+  by("back").textContent = "← " + t("Passport adventures");
+  ["install", "sync", "erase"].forEach(
+    (id, i) => (by(id).textContent = t(["Download", "Sync", "Remove"][i])),
+  );
+  document.body.hidden = false;
   render();
-  if(navigator.onLine && queue().length)void sync();
+  if (navigator.onLine && queue().length) void sync();
 }
 void start();

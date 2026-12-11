@@ -1,18 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { speak } from "../lib/field";
-import {usePassport} from "../lib/passport";
+import { usePassport } from "../lib/passport";
 const glyphs: Record<string, string[]> = {
-  A:["M15 80 L48 15 L85 80","M30 54 L68 54"],
-  L:["M24 15 L24 80 L80 80"],
+  A: ["M15 80 L48 15 L85 80", "M30 54 L68 54"],
+  L: ["M24 15 L24 80 L80 80"],
   ニ: ["M20 32 L78 32", "M12 71 L87 71"],
   い: ["M25 20 Q19 65 34 74 L40 63", "M65 29 Q78 42 80 60"],
   ㄱ: ["M18 25 L78 25 L78 78"],
   ㄴ: ["M20 25 L20 76 L80 76"],
 };
 export function FieldLab() {
-  const {course,words,t}=usePassport();
- const characters=course.id===6?["ㄱ","ㄴ"]:course.id===7?["ニ","い"]:["A","L"];
- const [glyph,G]=useState(characters[0]),
+  const { course, words, t } = usePassport();
+  const characters =
+    course.id === 6
+      ? ["ㄱ", "ㄴ"]
+      : course.id === 7
+        ? ["ニ", "い"]
+        : ["A", "L"];
+  const [glyph, G] = useState(characters[0]),
     [version, J] = useState(0),
     [roman, R] = useState(1),
     [trace, T] = useState<string[]>([]),
@@ -75,9 +80,7 @@ export function FieldLab() {
       }, 30000);
     } catch {
       stream.current?.getTracks().forEach((t) => t.stop());
-      M(
-        t("Allow microphone access to record."),
-      );
+      M(t("Allow microphone access to record."));
     }
   }
   return (
@@ -87,13 +90,11 @@ export function FieldLab() {
         <p>{t("Greetings from the square!")}</p>
         <audio
           controls
-          src={"/audio/passport/"+course.id+"/postcard.wav"}
+          src={"/audio/passport/" + course.id + "/postcard.wav"}
           aria-label={t("Listen")}
         />
         <p>{t("Record up to 30 seconds. Your recording stays in this tab.")}</p>
-        <button onClick={record}>
-          {recording ? t("Stop") : t("Record")}
-        </button>
+        <button onClick={record}>{recording ? t("Stop") : t("Record")}</button>
         {voice && (
           <>
             <audio controls src={voice} aria-label={t("Record")} />
@@ -179,11 +180,14 @@ export function FieldLab() {
             onChange={(e) => R(+e.target.value)}
           />
         </label>
-        {words.slice(0,4).map(w=>[w.text,w.text,w.icon]).map(([w,r,m]) => (
-          <p key={w}>
-            <b>{w}</b> {roman === 2 ? r : roman === 1 ? r[0] + "…" : ""} · {m}
-          </p>
-        ))}
+        {words
+          .slice(0, 4)
+          .map((w) => [w.text, w.text, w.icon])
+          .map(([w, r, m]) => (
+            <p key={w}>
+              <b>{w}</b> {roman === 2 ? r : roman === 1 ? r[0] + "…" : ""} · {m}
+            </p>
+          ))}
       </section>
       <section className="field-panel">
         <h2>{t("Pronunciation")}</h2>
@@ -192,7 +196,7 @@ export function FieldLab() {
           className="mouth"
           viewBox="0 0 150 82"
           role="img"
-          aria-label={t("Pronunciation")+" "+mouth}
+          aria-label={t("Pronunciation") + " " + mouth}
         >
           <path
             d="M8 5 Q95 1 118 27 L137 34 L116 38 Q79 26 38 39"
@@ -224,7 +228,7 @@ export function FieldLab() {
             key={v}
             onClick={() => {
               U(v);
-              speak(v,course.locale);
+              speak(v, course.locale);
             }}
           >
             {v}
@@ -241,7 +245,8 @@ export function FieldLab() {
       <section className="field-panel">
         <h2>{t("Photo hunt")}</h2>
         <p>
-          {t("Choose a photo and label the item.")} {words[[0,7,8][target]].text}
+          {t("Choose a photo and label the item.")}{" "}
+          {words[[0, 7, 8][target]].text}
         </p>
         <input
           aria-label={t("Choose photo")}
@@ -278,19 +283,15 @@ export function FieldLab() {
         />
         {photo && (
           <>
-            <img
-              className="hunt-photo"
-              src={photo}
-              alt={t("Photo hunt")}
-            />
-            {[words[0], words[7], words[8]].map(({text:term}, i) => (
+            <img className="hunt-photo" src={photo} alt={t("Photo hunt")} />
+            {[words[0], words[7], words[8]].map(({ text: term }, i) => (
               <button
                 key={term}
                 onClick={() => {
                   if (i === target) {
                     P("");
                     Q((i + 1) % 3);
-                    M(t("Correct")+" · " +term);
+                    M(t("Correct") + " · " + term);
                   } else M(t("Try again"));
                 }}
               >

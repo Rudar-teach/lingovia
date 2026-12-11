@@ -1,3 +1,5 @@
+import { speakText } from "./speech";
+
 export type Scene = {
   key: string;
   title: string;
@@ -64,11 +66,5 @@ export const vocabulary = [
   ["lámpara", "lamp", "💡"],
 ];
 export function speak(line: string, lang = "es-ES", rate = 0.85) {
-  if (!("speechSynthesis" in window)) return false;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(line);
-  u.lang = lang;
-  u.rate = rate;
-  speechSynthesis.speak(u);
-  return true;
+  return speakText(line, lang, rate);
 }

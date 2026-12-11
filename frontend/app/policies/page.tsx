@@ -18,10 +18,11 @@ export default function Policies() {
       <p>
         Anyone can browse courses or try sample questions without registering.
         Saved learning is for adults aged 18 or older. Guests can enable an
-        essential cookie to keep progress on one browser. An optional account
-        uses a nickname and password to resume across devices. We store a salted
-        password hash, hashed session tokens, and a count of recent failed
-        sign-ins. A sign-in cookie lasts up to 30 days.
+        essential cookie to keep progress on one browser. Optional accounts use
+        either Google Sign-In (verified through Firebase Authentication) or a
+        nickname and password to resume across devices. For password accounts,
+        we store a salted password hash, hashed session tokens, and a count of
+        recent failed sign-ins. A sign-in cookie lasts up to 30 days.
       </p>
       <p>
         We record the policy version and acceptance time, selected course,
@@ -75,6 +76,13 @@ export default function Policies() {
         Contact the project maintainer for privacy or copyright questions. The
         issue tracker is public, so exclude personal details, passwords and
         cookie values. Data export and deletion are private in-app actions.
+      </p>
+      <p>
+        Original AI-generated audio and mini-lesson videos in{" "}
+        <a href="/guides/">Video &amp; audio guides</a> are produced by Lingovia
+        with Pillow and eSpeak NG. External YouTube video recommendations open on
+        the respective creators’ official channels with full source attribution;
+        Lingovia does not re-host third-party video files.
       </p>
       <p>
         <a href="https://github.com/Rudar-teach/lingovia/issues">

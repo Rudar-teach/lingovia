@@ -21,7 +21,7 @@ async function secure(directory) {
         );
       }
       const policy =
-        "script-src 'self' " +
+        "script-src 'self' https://apis.google.com https://www.gstatic.com " +
         Array.from(hashes).join(" ") +
         "; object-src 'none'; base-uri 'none'";
       await writeFile(

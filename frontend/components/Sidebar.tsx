@@ -1,5 +1,6 @@
-import { ArrowRight, BookOpen, Gem, Trophy, Zap } from "lucide-react";
+import { ArrowRight, BookOpen, Gem, Trophy, Volume2, Zap } from "lucide-react";
 import type { Dashboard, Rival } from "../lib/api";
+import { speakText } from "../lib/speech";
 import { Avatar } from "./Chrome";
 
 export function BoardRows({ rows }: { rows: Rival[] }) {
@@ -97,6 +98,15 @@ export function Sidebar({
         </div>
         <p lang={data.course.locale}>“{data.phrase.italian}”</p>
         <small>{data.phrase.english}</small>
+        <button
+          type="button"
+          className="text-link"
+          onClick={() =>
+            speakText(data.phrase.italian, data.course.locale, 0.85)
+          }
+        >
+          <Volume2 size={14} /> Listen to phrase
+        </button>
       </section>
     </aside>
   );

@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, StrictBool
 
 from .catalog import COURSES
 from .db import ROOT, database
+from .firebase_auth import verify_firebase_token
 from .hosted_db import delete_learner, hosted_database
 from .security import allow_request, password_digest
 from .seed import populate, today
@@ -88,6 +89,13 @@ class Registration(Credentials):
     accepted: StrictBool
 
 
+class GoogleAuth(BaseModel):
+    id_token: str = Field(min_length=10, max_length=4096)
+    course_id: int | None = None
+    adult: StrictBool = False
+    accepted: StrictBool = False
+
+
 def set_session(db, key, response):
     token = secrets.token_hex(32)
     now = int(time.time())
@@ -96,6 +104,16 @@ def set_session(db, key, response):
     response.set_cookie(
         COOKIE, key + "." + token, max_age=LIFETIME, httponly=True, samesite="strict", secure=HOSTED
     )
+
+
+def _initialize_learner(db, display_name, salt, digest, course_id):
+    db.execute("INSERT INTO account VALUES (1,?,?,?)", (display_name, salt, digest))
+    # Sample history belongs only to the guest demo.
+    for table in ("completions", "activity", "learner_achievements"):
+        db.execute(f"DELETE FROM {table}")
+    db.execute("UPDATE learners SET name=?,xp=0 WHERE id=1", (display_name,))
+    db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (course_id,))
+    db.execute("INSERT INTO consent VALUES(1,?,?,0)", (POLICY, datetime.now(UTC).isoformat()))
 
 
 @router.post("/signup", status_code=201)
@@ -109,18 +127,39 @@ def signup(body: Registration, response: Response, request: Request):
         if db.execute("SELECT 1 FROM account").fetchone():
             raise HTTPException(409, "Choose another username or log in.")
         salt = secrets.token_bytes(16)
-        db.execute(
-            "INSERT INTO account VALUES (1,?,?,?)",
-            (body.username, salt, password_digest(body.password, salt)),
+        _initialize_learner(
+            db, body.username, salt, password_digest(body.password, salt), body.course_id
         )
-        # Sample history belongs only to the guest demo.
-        for table in ("completions", "activity", "learner_achievements"):
-            db.execute(f"DELETE FROM {table}")
-        db.execute("UPDATE learners SET name=?,xp=0 WHERE id=1", (body.username,))
-        db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (body.course_id,))
-        db.execute("INSERT INTO consent VALUES(1,?,?,0)", (POLICY, datetime.now(UTC).isoformat()))
         set_session(db, key, response)
     return {"username": body.username}
+
+
+@router.post("/google")
+def google_auth(body: GoogleAuth, request: Request, response: Response):
+    if not allow_request("google:" + request.state.client_key, 24, 300):
+        raise HTTPException(429, "Too many sign-in attempts. Try again later.")
+    user = verify_firebase_token(body.id_token)
+    key = fingerprint("firebase:" + user["uid"])
+    try:
+        with account_db(key, True) as db:
+            row = db.execute("SELECT username FROM account WHERE id=1").fetchone()
+            if row:
+                set_session(db, key, response)
+                return {"username": row["username"], "needs_consent": False}
+    except HTTPException as exc:
+        if exc.status_code != 401:
+            raise
+    if not body.adult or not body.accepted:
+        return {"username": None, "needs_consent": True, "display_name": user["name"]}
+    course_id = body.course_id or 2
+    if course_id not in COURSES:
+        raise HTTPException(400, "Select a valid course.")
+    with account_db(key, True, True) as db:
+        if not db.execute("SELECT 1 FROM account").fetchone():
+            _initialize_learner(db, user["name"], b"", b"", course_id)
+        row = db.execute("SELECT username FROM account WHERE id=1").fetchone()
+        set_session(db, key, response)
+    return {"username": row["username"], "needs_consent": False}
 
 
 @router.post("/login")
@@ -132,7 +171,7 @@ def login(body: Credentials, request: Request, response: Response):
     try:
         with account_db(key, True) as db:
             row = db.execute("SELECT username,salt,digest FROM account WHERE id=1").fetchone()
-            if not row:
+            if not row or not row["salt"] or not row["digest"]:
                 raise invalid
             minute = int(time.time()) // 300
             limit = db.execute("SELECT bucket, failures FROM login_limit WHERE id=1").fetchone()

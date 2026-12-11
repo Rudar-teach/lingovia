@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { HintButton } from "./HintButton";
 import { type Term, arrayNote } from "../lib/field";
-import {usePassport,type TripActions} from "../lib/passport";
-export function FieldJournal({ journal:j,play,save }: TripActions) {
- const {scenes,words,labels,t,course}=usePassport();
- const vocabulary=words.map(w=>[w.text,w.icon]);
+import { usePassport, type TripActions } from "../lib/passport";
+export function FieldJournal({ journal: j, play, save }: TripActions) {
+  const { scenes, words, labels, t, course } = usePassport();
+  const vocabulary = words.map((w) => [w.text, w.icon]);
   const [quiz, Z] = useState<Term[]>([]),
     [index, I] = useState(0),
     [answer, A] = useState(""),
@@ -14,7 +14,7 @@ export function FieldJournal({ journal:j,play,save }: TripActions) {
     [compare, B] = useState(""),
     [share, L] = useState("");
   const title = (k: string) =>
-    scenes.find((s) => (s.key===k||s.slug===k))?.title ||
+    scenes.find((s) => s.key === k || s.slug === k)?.title ||
     (k.startsWith("share-") ? "A friend’s market challenge" : k);
   const shelf = arrayNote(j.notes, "shelf"),
     pins = arrayNote(j.notes, "pins");
@@ -22,9 +22,7 @@ export function FieldJournal({ journal:j,play,save }: TripActions) {
   const terms = j.runs.flatMap((r) => r.learned),
     review = [
       ...new Map(
-        [...j.runs.flatMap((r) => r.mistakes), ].map(
-          (t) => [t.term, t],
-        ),
+        [...j.runs.flatMap((r) => r.mistakes)].map((t) => [t.term, t]),
       ).values(),
     ];
   const week = j.runs.filter((r) => r.day >= j.week_start),
@@ -72,12 +70,14 @@ export function FieldJournal({ journal:j,play,save }: TripActions) {
     <>
       <section className="field-panel">
         <h2>{t("Skills passport")}</h2>
-        <p>
-          {t("Finish a mission to earn a stamp.")}
-        </p>
+        <p>{t("Finish a mission to earn a stamp.")}</p>
         {stamps.map((k) => (
-          <button className="stamp-btn" key={k} onClick={() => play(k.replace(/^p[1-7]-/,""))}>
-            {scenes.find((s) => (s.key===k||s.slug===k))?.icon} {title(k)}
+          <button
+            className="stamp-btn"
+            key={k}
+            onClick={() => play(k.replace(/^p[1-7]-/, ""))}
+          >
+            {scenes.find((s) => s.key === k || s.slug === k)?.icon} {title(k)}
             <small>{j.runs.find((r) => r.scene === k)?.day}</small>
           </button>
         ))}
@@ -144,7 +144,13 @@ export function FieldJournal({ journal:j,play,save }: TripActions) {
                   : card.term.split(" ").reverse().join(" · ")}
             </p>
             {level === 2 &&
-              [...new Set([...card.term.split(" "), words[3].text, words[4].text])]
+              [
+                ...new Set([
+                  ...card.term.split(" "),
+                  words[3].text,
+                  words[4].text,
+                ]),
+              ]
                 .sort()
                 .map((w) => (
                   <button key={w} onClick={() => A((answer + " " + w).trim())}>
@@ -153,8 +159,17 @@ export function FieldJournal({ journal:j,play,save }: TripActions) {
                 ))}
             <HintButton
               key={reviewRun + ":" + index}
-              path={"/hints/journal/" + reviewRun + "/" + index+"?scene=p"+course.id+"-shelf"}
-              term={card.term} labels={labels}
+              path={
+                "/hints/journal/" +
+                reviewRun +
+                "/" +
+                index +
+                "?scene=p" +
+                course.id +
+                "-shelf"
+              }
+              term={card.term}
+              labels={labels}
             />
             <input
               aria-label={t("Your answer")}
@@ -213,13 +228,13 @@ export function FieldJournal({ journal:j,play,save }: TripActions) {
       </section>
       <section className="field-panel">
         <h2>{t("Postcards from Pip")}</h2>
-        {!units.length && (
-          <p>{t("Locked")}</p>
-        )}
+        {!units.length && <p>{t("Locked")}</p>}
         {units.map((u) => (
           <article key={u.unit_id} className="village">
             <img src="/art/pip.webp" width="65" alt="Pip" />
-            <b>{t("Unit")} {units.indexOf(u)+1} · {t("Done")}</b>
+            <b>
+              {t("Unit")} {units.indexOf(u) + 1} · {t("Done")}
+            </b>
             <button onClick={() => play("unit-" + u.unit_id)}>
               {t("Final mission")}
             </button>
@@ -232,11 +247,14 @@ export function FieldJournal({ journal:j,play,save }: TripActions) {
           ["Plaza", "🌷🐇", "Garden hare"],
         ].map(([place, icon, name]) => {
           const count = stamps.filter(
-            (k) => scenes.find((s) => (s.key===k||s.slug===k))?.place_key === (place==="Plaza"?"Square":place),
+            (k) =>
+              scenes.find((s) => s.key === k || s.slug === k)?.place_key ===
+              (place === "Plaza" ? "Square" : place),
           ).length;
           return (
             <p key={place}>
-              {count>=2?icon:"🔒"} {t(place==="Plaza"?"Square":place)} · {Math.min(count,2)}/2
+              {count >= 2 ? icon : "🔒"}{" "}
+              {t(place === "Plaza" ? "Square" : place)} · {Math.min(count, 2)}/2
             </p>
           );
         })}
@@ -244,7 +262,7 @@ export function FieldJournal({ journal:j,play,save }: TripActions) {
         <div className="constellation">
           {["Greetings", "Food and drinks", "Travel"].map((group, i) => (
             <section key={group}>
-              <b>✦ {t(["Everyday conversation","Café","Travel"][i])}</b>
+              <b>✦ {t(["Everyday conversation", "Café", "Travel"][i])}</b>
               {j.skills
                 .filter((s) =>
                   [
@@ -254,9 +272,7 @@ export function FieldJournal({ journal:j,play,save }: TripActions) {
                   ][i].test(s.title),
                 )
                 .map((s) => (
-                  <small key={s.id}>
-                    └ ✦ {s.id}
-                  </small>
+                  <small key={s.id}>└ ✦ {s.id}</small>
                 ))}
             </section>
           ))}
@@ -264,7 +280,11 @@ export function FieldJournal({ journal:j,play,save }: TripActions) {
       </section>
       <section className="field-panel">
         <h2>{t("Sentence time capsule")}</h2>
-        {earlier && <p>{t("Sentence time capsule")} · {earlier.text}</p>}
+        {earlier && (
+          <p>
+            {t("Sentence time capsule")} · {earlier.text}
+          </p>
+        )}
         <textarea
           aria-label={t("Sentence time capsule")}
           maxLength={240}
@@ -298,24 +318,22 @@ export function FieldJournal({ journal:j,play,save }: TripActions) {
           />{" "}
           {t("Reading support")}
         </label>
-        {[...new Set([...pins, ...terms.map((t) => t.term)])].map((w) => (
+        {[
+          ...new Set([...pins.map((w) => t(w)), ...terms.map((t) => t.term)]),
+        ].map((w) => (
           <p key={w}>
             {w}
             {guides && pronunciation[w] && <small> · {pronunciation[w]}</small>}
           </p>
         ))}
         {!pins.length && !terms.length && (
-          <p>
-            {t("Finish a mission to earn a stamp.")}
-          </p>
+          <p>{t("Finish a mission to earn a stamp.")}</p>
         )}
         <button onClick={() => window.print()}>{t("Print travel card")}</button>
       </section>
       <section className="field-panel">
         <h2>{t("Share challenge")}</h2>
-        <p>
-          {t("Market vocabulary")} · 5
-        </p>
+        <p>{t("Market vocabulary")} · 5</p>
         <button
           onClick={() => {
             const link =

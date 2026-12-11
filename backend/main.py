@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,11 +15,11 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool, field_validator
 
-from . import accounts, fieldwork, hints, passport, rules
+from . import accounts, fieldwork, hints, rules, passport
 from .accounts import POLICY
 from .catalog import COURSES, catalog
 from .db import ROOT, database
-from .hosted_db import delete_learner, hosted_database
+from .hosted_db import delete_learner
 from .preview_cache import cached_preview
 from .security import allow_request, router
 from .seed import populate, seed, today
@@ -45,7 +45,9 @@ app.include_router(router)
 app.include_router(accounts.router)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[] if on_vercel else ["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=[]
+    if on_vercel
+    else ["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "X-Lingovia-Action"],
     allow_credentials=True,
@@ -59,11 +61,18 @@ async def identify_learner(request: Request, call_next):
         return await call_next(request)
     if request.method == "POST":
         origin = request.headers.get("origin")
-        local = not on_vercel and origin in ("http://localhost:3000", "http://127.0.0.1:3000")
+        local = not on_vercel and origin in (
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        )
         if request.headers.get("sec-fetch-site") == "cross-site" or (
-            origin and urlsplit(origin).netloc != request.headers.get("host") and not local
+            origin
+            and urlsplit(origin).netloc != request.headers.get("host")
+            and not local
         ):
-            return JSONResponse({"detail": "Cross-origin action rejected."}, status_code=403)
+            return JSONResponse(
+                {"detail": "Cross-origin action rejected."}, status_code=403
+            )
         # A custom request header also rejects cross-site forms and simple browser requests.
         if request.headers.get("x-lingovia-action") != "1":
             return JSONResponse({"detail": "Action header required."}, status_code=403)
@@ -92,16 +101,15 @@ async def identify_learner(request: Request, call_next):
 
 @contextmanager
 def learner_database(request, write=False):
-    if accounts.identity(request):
-        connection = accounts.signed_in(request, write)
-    elif on_vercel:
-        if not request.state.visitor:
-            raise HTTPException(403, "Accept the terms to save progress.")
-        connection = hosted_database(request.state.visitor, write)
-    else:
-        connection = database(write)
-    with connection as db:
-        if write and not db.execute("SELECT 1 FROM consent WHERE version=?", (POLICY,)).fetchone():
+    if not accounts.identity(request):
+        raise HTTPException(401, "Sign in first to start learning.")
+    with accounts.signed_in(request, write) as db:
+        if (
+            write
+            and not db.execute(
+                "SELECT 1 FROM consent WHERE version=?", (POLICY,)
+            ).fetchone()
+        ):
             raise HTTPException(403, "Accept the current terms to save progress.")
         yield db
 
@@ -226,32 +234,19 @@ class Preferences(BaseModel):
 def accept(body: Preferences, request: Request, response: Response):
     if not body.adult or not body.accepted:
         raise HTTPException(400, "Adult eligibility and acceptance are required.")
-    visitor = request.state.visitor or uuid4()
+    if not accounts.identity(request):
+        raise HTTPException(401, "Sign in first to save preferences.")
     if body.course_id is not None and body.course_id not in COURSES:
         raise HTTPException(400, "Unknown course.")
-    signed = accounts.identity(request)
-    connection = (
-        accounts.signed_in(request, True)
-        if signed
-        else hosted_database(visitor, write=True, create=True)
-        if on_vercel
-        else database(True)
-    )
-    with connection as db:
+    with accounts.signed_in(request, True) as db:
         if body.course_id:
-            db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (body.course_id,))
+            db.execute(
+                "UPDATE enrollment SET course_id=? WHERE learner_id=1",
+                (body.course_id,),
+            )
         db.execute(
             "INSERT OR REPLACE INTO consent VALUES (1,?,?,?)",
             (POLICY, datetime.now(UTC).isoformat(), int(body.metrics)),
-        )
-    if on_vercel and not signed:
-        response.set_cookie(
-            "lingovia_learner",
-            str(visitor),
-            max_age=30 * 86400,
-            httponly=True,
-            secure=True,
-            samesite="strict",
         )
     return {"accepted": True}
 
@@ -277,7 +272,8 @@ def export_data(request: Request):
     )
     with learner_database(request) as db:
         return {
-            table: [dict(row) for row in db.execute(f"SELECT * FROM {table}")] for table in tables
+            table: [dict(row) for row in db.execute(f"SELECT * FROM {table}")]
+            for table in tables
         }
 
 
@@ -307,7 +303,9 @@ def erase(request: Request, response: Response):
             ):
                 db.execute(f"DELETE FROM {table}")
             db.execute("UPDATE learners SET xp=0,hearts=5 WHERE id=1")
-    response.delete_cookie("lingovia_learner", secure=on_vercel, httponly=True, samesite="strict")
+    response.delete_cookie(
+        "lingovia_learner", secure=on_vercel, httponly=True, samesite="strict"
+    )
     return {"deleted": True}
 
 
@@ -319,7 +317,10 @@ class Timing(BaseModel):
 def start(lesson_id: int, request: Request, timing: Timing | None = None):
     with learner_database(request, write=True) as db:
         result = rules.start(db, lesson_id)
-        if timing and db.execute("SELECT 1 FROM consent WHERE speed_metrics=1").fetchone():
+        if (
+            timing
+            and db.execute("SELECT 1 FROM consent WHERE speed_metrics=1").fetchone()
+        ):
             db.execute(
                 "INSERT INTO page_speed VALUES(1,1,?) ON CONFLICT(id) DO UPDATE SET samples=samples+1,total_ms=total_ms+excluded.total_ms",
                 (timing.duration_ms,),
@@ -346,7 +347,10 @@ def complete(key: UUID, request: Request):
     with learner_database(request, write=True) as db:
         result = rules.complete(db, str(key), today())
         xp = db.execute("SELECT xp FROM learners WHERE id=1").fetchone()[0]
-        rank = 1 + db.execute("SELECT COUNT(*) FROM rivals WHERE xp>=?", (xp,)).fetchone()[0]
+        rank = (
+            1
+            + db.execute("SELECT COUNT(*) FROM rivals WHERE xp>=?", (xp,)).fetchone()[0]
+        )
         return {**result, "total_xp": xp, "rank": rank}
 
 
@@ -357,34 +361,46 @@ def refill(request: Request):
 
 
 def active_course(db):
-    return db.execute("SELECT course_id FROM enrollment WHERE learner_id=1").fetchone()[0]
+    return db.execute("SELECT course_id FROM enrollment WHERE learner_id=1").fetchone()[
+        0
+    ]
 
 
-def check_passport_course(db,key):
-    course=passport.course_of(key)
-    if course and course!=active_course(db):
-        raise HTTPException(409,"Course changed. Reopen Passport adventures.")
+def check_passport_course(db, key):
+    course = passport.course_of(key)
+    if course and course != active_course(db):
+        raise HTTPException(409, "Course changed. Reopen Passport adventures.")
 
 
 @app.get("/api/passport")
-def current_passport(request:Request):
+def current_passport(request: Request):
     with accounts.signed_in(request) as db:
-        cid=active_course(db)
-        name,native,locale,flag=COURSES[cid]
-        return {"course":{"id":cid,"name":native,"locale":locale,"flag":flag},"username":db.execute("SELECT username FROM account").fetchone()[0],
-                "labels":passport.labels(cid),"scenes":[{k:v for k,v in r.items() if k!="steps"} for r in passport.catalog(cid).values()],
-                "words":[{"key":k,"text":passport.labels(cid)[k],"icon":icon} for k,icon in zip(passport.WORDS,passport.ICONS)]}
+        cid = active_course(db)
+        name, native, locale, flag = COURSES[cid]
+        return {
+            "course": {"id": cid, "name": native, "locale": locale, "flag": flag},
+            "username": db.execute("SELECT username FROM account").fetchone()[0],
+            "labels": passport.labels(cid),
+            "scenes": [
+                {k: v for k, v in r.items() if k != "steps"}
+                for r in passport.catalog(cid).values()
+            ],
+            "words": [
+                {"key": k, "text": passport.labels(cid)[k], "icon": icon}
+                for k, icon in zip(passport.WORDS, passport.ICONS)
+            ],
+        }
 
 
 @app.get("/api/field/catalog")
-def field_catalog(request:Request):
+def field_catalog(request: Request):
     return current_passport(request)["scenes"]
 
 
 @app.post("/api/field/play")
-def field_play(body: fieldwork.Run,request:Request):
+def field_play(body: fieldwork.Run, request: Request):
     with accounts.signed_in(request) as db:
-        check_passport_course(db,body.key)
+        check_passport_course(db, body.key)
         return fieldwork.evaluate(body)[0]
 
 
@@ -393,10 +409,12 @@ def field_finish(body: fieldwork.Run, request: Request):
     result, mistakes, learned = fieldwork.evaluate(body)
     if not result["done"]:
         raise HTTPException(409, "Finish the mission first.")
-    with accounts.signed_in(request, True) as db:
-        check_passport_course(db,body.key)
-        unit_key=body.key[3:] if passport.course_of(body.key) else body.key
-        first = not db.execute("SELECT 1 FROM field_runs WHERE scene IN (?,?)", (body.key,unit_key)).fetchone()
+    with learner_database(request, True) as db:
+        check_passport_course(db, body.key)
+        unit_key = body.key[3:] if passport.course_of(body.key) else body.key
+        first = not db.execute(
+            "SELECT 1 FROM field_runs WHERE scene IN (?,?)", (body.key, unit_key)
+        ).fetchone()
         if unit_key.startswith("unit-"):
             unit = int(unit_key[5:])
             if db.execute(
@@ -415,7 +433,9 @@ def field_finish(body: fieldwork.Run, request: Request):
                 json.dumps(learned),
             ),
         )
-        award = 15 if inserted.rowcount and first and unit_key.startswith("unit-") else 0
+        award = (
+            15 if inserted.rowcount and first and unit_key.startswith("unit-") else 0
+        )
         if award:
             db.execute("UPDATE learners SET xp=xp+? WHERE id=1", (award,))
             db.execute(
@@ -428,8 +448,8 @@ def field_finish(body: fieldwork.Run, request: Request):
 @app.post("/api/field/turn")
 def field_turn(body: fieldwork.Run, request: Request):
     result = fieldwork.evaluate(body)[0]
-    with accounts.signed_in(request, True) as db:
-        check_passport_course(db,body.key)
+    with learner_database(request, True) as db:
+        check_passport_course(db, body.key)
         turn = len(body.entries)
         if turn:
             payload = json.dumps([e.model_dump() for e in body.entries])
@@ -439,7 +459,8 @@ def field_turn(body: fieldwork.Run, request: Request):
             ).fetchone()
             previous = rows[0] if rows else 0
             if rows and (
-                rows[1] != body.key or json.loads(rows[2]) != json.loads(payload)[:previous]
+                rows[1] != body.key
+                or json.loads(rows[2]) != json.loads(payload)[:previous]
             ):
                 raise HTTPException(409, "This attempt changed. Start a new mission.")
             if turn != previous:
@@ -451,18 +472,27 @@ def field_turn(body: fieldwork.Run, request: Request):
                     "INSERT INTO field_turns VALUES(?,?,?,?)",
                     (str(body.id), turn, body.key, payload),
                 )
-                db.execute("INSERT OR IGNORE INTO activity VALUES(1,?,0)", (today().isoformat(),))
+                db.execute(
+                    "INSERT OR IGNORE INTO activity VALUES(1,?,0)",
+                    (today().isoformat(),),
+                )
         return {
             **result,
             **rules.heart_state(db),
             "streak": rules.streak(
-                [r[0] for r in db.execute("SELECT day FROM activity WHERE learner_id=1")], today()
+                [
+                    r[0]
+                    for r in db.execute("SELECT day FROM activity WHERE learner_id=1")
+                ],
+                today(),
             ),
         }
 
 
 class FieldNote(BaseModel):
-    name: str = Field(pattern=r"^(itinerary|tomorrow|shelf|capsule|room|pins|review|goal)$")
+    name: str = Field(
+        pattern=r"^(itinerary|tomorrow|shelf|capsule|room|pins|review|goal)$"
+    )
     value: str = Field(max_length=5000)
 
     @field_validator("value")
@@ -499,18 +529,21 @@ class FieldNote(BaseModel):
 
 
 @app.post("/api/field/note")
-def field_note(body: FieldNote, request: Request, course:int|None=None):
-    with accounts.signed_in(request, True) as db:
-        name=body.name
+def field_note(body: FieldNote, request: Request, course: int | None = None):
+    with learner_database(request, True) as db:
+        name = body.name
         if course is not None:
-            if course!=active_course(db): raise HTTPException(409,"Course changed.")
-            name=f"p{course}/{name}"
-        db.execute("INSERT OR REPLACE INTO field_notes VALUES(1,?,?)",(name,body.value))
+            if course != active_course(db):
+                raise HTTPException(409, "Course changed.")
+            name = f"p{course}/{name}"
+        db.execute(
+            "INSERT OR REPLACE INTO field_notes VALUES(1,?,?)", (name, body.value)
+        )
     return {"saved": True}
 
 
 @app.get("/api/field/journal")
-def field_journal(request: Request, course:int|None=None):
+def field_journal(request: Request, course: int | None = None):
     with accounts.signed_in(request) as db:
         runs = [
             dict(r)
@@ -527,20 +560,29 @@ def field_journal(request: Request, course:int|None=None):
             (SELECT count(*) FROM skills WHERE unit_id=u.id) unit_size,co.day
             FROM completions co JOIN skills s ON co.skill_id=s.id JOIN units u ON s.unit_id=u.id JOIN courses c ON u.course_id=c.id WHERE co.learner_id=1""")
         ]
-        notes=dict(db.execute("SELECT name,value FROM field_notes WHERE learner_id=1"))
+        notes = dict(
+            db.execute("SELECT name,value FROM field_notes WHERE learner_id=1")
+        )
         if course is not None:
-            if course!=active_course(db): raise HTTPException(409,"Course changed.")
-            prefix=f"p{course}/"
-            legacy_notes={k:v for k,v in notes.items() if "/" not in k and course==3}
-            notes={k[len(prefix):]:v for k,v in notes.items() if k.startswith(prefix)}
-            notes={**legacy_notes,**notes}
+            if course != active_course(db):
+                raise HTTPException(409, "Course changed.")
+            prefix = f"p{course}/"
+            legacy_notes = {
+                k: v for k, v in notes.items() if "/" not in k and course == 3
+            }
+            notes = {
+                k[len(prefix) :]: v for k, v in notes.items() if k.startswith(prefix)
+            }
+            notes = {**legacy_notes, **notes}
             for r in runs:
-                if course==3 and r["scene"] in fieldwork.SCENES:
-                    r["scene"]=passport.key_for(course,r["scene"])
-            runs=[r for r in runs if passport.course_of(r["scene"])==course]
-            skills=[s for s in skills if s["course"]==COURSES[course][0]]
+                if course == 3 and r["scene"] in fieldwork.SCENES:
+                    r["scene"] = passport.key_for(course, r["scene"])
+            runs = [r for r in runs if passport.course_of(r["scene"]) == course]
+            skills = [s for s in skills if s["course"] == COURSES[course][0]]
         lesson_review = []
-        for row in db.execute("SELECT response FROM submissions ORDER BY rowid DESC LIMIT 150"):
+        for row in db.execute(
+            "SELECT response FROM submissions ORDER BY rowid DESC LIMIT 150"
+        ):
             graded = json.loads(row[0])
             if not graded["correct"]:
                 item = graded["session"].get("exercise")
@@ -575,12 +617,18 @@ def question_hint(
     body: JournalHint | None = None,
 ):
     spend = request.method == "POST"
-    if position < 0 or len(scene) > 64 or (spend and activity == "journal" and not body):
+    if (
+        position < 0
+        or len(scene) > 64
+        or (spend and activity == "journal" and not body)
+    ):
         raise HTTPException(400, "Invalid hint request.")
     scope = f"{activity}/{run}/{scene}/{position}"
     with learner_database(request, write=spend) as db:
         clue = (
-            hints.current_clue(db, activity, str(run), position, scene, body.term if body else "")
+            hints.current_clue(
+                db, activity, str(run), position, scene, body.term if body else ""
+            )
             if spend
             else None
         )

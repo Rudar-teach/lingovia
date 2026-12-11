@@ -1,0 +1,187 @@
+"use client";
+import { useRef, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
+import { speakText } from "../lib/speech";
+
+type VideoLesson = {
+  id: string;
+  language: string;
+  flag: string;
+  locale: string;
+  title: string;
+  description: string;
+  video: string;
+  audio: string;
+  phrases: { text: string; meaning: string }[];
+};
+
+const AI_VIDEOS: VideoLesson[] = [
+  {
+    id: "it",
+    language: "Italian",
+    flag: "it",
+    locale: "it-IT",
+    title: "Italian Essentials · Café & Greetings",
+    description:
+      "Learn polite daytime greetings, how to order an espresso at an Italian bar, and how to thank the barista.",
+    video: "/media/italian-essentials.webm",
+    audio: "/audio/guide-italian.wav",
+    phrases: [
+      { text: "Buongiorno!", meaning: "Good morning! / Hello!" },
+      { text: "Un caffè, per favore.", meaning: "A coffee, please." },
+      { text: "Grazie mille!", meaning: "Thank you very much!" },
+    ],
+  },
+  {
+    id: "es",
+    language: "Spanish",
+    flag: "es",
+    locale: "es-ES",
+    title: "Spanish Essentials · Madrid Café",
+    description:
+      "Practise morning greetings, ordering drinks with 'por favor', and asking for the bill at a café.",
+    video: "/media/spanish-essentials.webm",
+    audio: "/audio/guide-spanish.wav",
+    phrases: [
+      { text: "Buenos días.", meaning: "Good morning." },
+      { text: "Un café, por favor.", meaning: "A coffee, please." },
+      { text: "La cuenta, por favor.", meaning: "The bill, please." },
+    ],
+  },
+  {
+    id: "fr",
+    language: "French",
+    flag: "fr",
+    locale: "fr-FR",
+    title: "French Essentials · At the Bakery",
+    description:
+      "Master essential French bakery etiquette: greeting the baker first, requesting a baguette politely, and saying goodbye.",
+    video: "/media/french-essentials.webm",
+    audio: "/audio/guide-french.wav",
+    phrases: [
+      { text: "Bonjour!", meaning: "Hello / Good day!" },
+      { text: "Une baguette, s'il vous plaît.", meaning: "A baguette, please." },
+      { text: "Merci beaucoup!", meaning: "Thank you very much!" },
+    ],
+  },
+  {
+    id: "jp-kr",
+    language: "Japanese & Korean",
+    flag: "jp",
+    locale: "ja-JP",
+    title: "Japanese & Korean · Polite Greetings",
+    description:
+      "Hear polite beginner greetings and thank-you expressions in both Japanese and Korean with romanized cues.",
+    video: "/media/japanese-korean-greetings.webm",
+    audio: "/audio/guide-greetings.wav",
+    phrases: [
+      { text: "おはようございます", meaning: "Ohayou gozaimasu · Good morning (Japanese)" },
+      { text: "ありがとうございます", meaning: "Arigatou gozaimasu · Thank you (Japanese)" },
+      { text: "안녕하세요", meaning: "Annyeonghaseyo · Hello (Korean)" },
+    ],
+  },
+];
+
+function AiVideoCard({ item }: { item: VideoLesson }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [muted, setMuted] = useState(false);
+
+  function syncPlay() {
+    const v = videoRef.current;
+    const a = audioRef.current;
+    if (!v || !a || muted) return;
+    a.currentTime = v.currentTime;
+    void a.play().catch(() => {});
+  }
+
+  function syncPause() {
+    audioRef.current?.pause();
+  }
+
+  function syncSeek() {
+    const v = videoRef.current;
+    const a = audioRef.current;
+    if (v && a) a.currentTime = v.currentTime;
+  }
+
+  return (
+    <article className="guide-video-card">
+      <div className="guide-video-head">
+        <img
+          className="tiny-flag"
+          src={`/flags/${item.flag}.webp`}
+          alt=""
+        />
+        <span>{item.language}</span>
+      </div>
+      <h3>{item.title}</h3>
+      <p>{item.description}</p>
+      <video
+        ref={videoRef}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label={item.title}
+        onPlay={syncPlay}
+        onPause={syncPause}
+        onSeeked={syncSeek}
+        onEnded={syncPause}
+      >
+        <source src={item.video} type="video/webm" />
+      </video>
+      <audio ref={audioRef} src={item.audio} preload="metadata" />
+      <div className="guide-video-controls">
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            const next = !muted;
+            setMuted(next);
+            if (next) audioRef.current?.pause();
+            else if (videoRef.current && !videoRef.current.paused) syncPlay();
+          }}
+        >
+          {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}{" "}
+          {muted ? "Narration muted" : "AI narration on"}
+        </button>
+        <small>
+          Original Lingovia AI video (Pillow visuals + eSpeak NG narration)
+        </small>
+      </div>
+      <details>
+        <summary>Practise phrases from this video</summary>
+        <ul className="guide-phrase-list">
+          {item.phrases.map((p) => (
+            <li key={p.text}>
+              <button
+                type="button"
+                className="text-link"
+                onClick={() =>
+                  speakText(
+                    p.text,
+                    p.meaning.includes("Korean") ? "ko-KR" : item.locale,
+                    0.85,
+                  )
+                }
+              >
+                <Volume2 size={14} /> {p.text}
+              </button>{" "}
+              <span>— {p.meaning}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </article>
+  );
+}
+
+export function GuideVideos() {
+  return (
+    <div className="guide-video-grid">
+      {AI_VIDEOS.map((item) => (
+        <AiVideoCard key={item.id} item={item} />
+      ))}
+    </div>
+  );
+}

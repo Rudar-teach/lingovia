@@ -12,7 +12,9 @@ INTERVAL = 300
 
 
 def balance(db, now):
-    row = db.execute("SELECT remaining,next_at FROM hint_wallet WHERE learner_id=1").fetchone()
+    row = db.execute(
+        "SELECT remaining,next_at FROM hint_wallet WHERE learner_id=1"
+    ).fetchone()
     if not row:
         return CAPACITY, None
     count, deadline = row
@@ -36,7 +38,9 @@ def wallet(db, scope, clue=None, now=None):
             raise HTTPException(409, "Your next hint is recharging.")
         count -= 1
         deadline = deadline or now + INTERVAL
-        db.execute("INSERT OR REPLACE INTO hint_wallet VALUES (1,?,?)", (count, deadline))
+        db.execute(
+            "INSERT OR REPLACE INTO hint_wallet VALUES (1,?,?)", (count, deadline)
+        )
         db.execute("INSERT INTO hint_receipts VALUES (1,?,?)", (scope, clue))
     return {"remaining": count, "next_at": deadline, "server_time": now, "clue": clue}
 
@@ -47,7 +51,9 @@ def clue_for(kind, answers, options):
         return f"Start with this pair: {left} → {right}."
     word = answers[0]
     if kind in ("bank", "order"):
-        return f"Build a {len(word.split())}-word answer. Start with “{word.split()[0]}”."
+        return (
+            f"Build a {len(word.split())}-word answer. Start with “{word.split()[0]}”."
+        )
     if kind == "choice":
         wrong = next((v for v in options if v not in answers), None)
         if wrong:
@@ -63,14 +69,24 @@ def current_clue(db, activity, run, position, scene, term):
             (attempt["lesson_id"], attempt["position"]),
         ).fetchone()
         if attempt["status"] != "active" or not item or item["id"] != position:
-            raise HTTPException(409, "This exercise has changed. Return to the current question.")
+            raise HTTPException(
+                409, "This exercise has changed. Return to the current question."
+            )
         return clue_for(
-            item["kind"], json.loads(item["answers"]), json.loads(item["body"]).get("options", [])
+            item["kind"],
+            json.loads(item["answers"]),
+            json.loads(item["body"]).get("options", []),
         )
     if activity == "journal":
+        from . import passport
+
+        cid = passport.course_of(scene)
+        if cid:
+            return passport.labels(cid)["Starts with"] + " · " + term[:1]
         return clue_for("typed", [term], [])
     latest = db.execute(
-        "SELECT scene,transcript FROM field_turns WHERE run_id=? ORDER BY turn DESC LIMIT 1", (run,)
+        "SELECT scene,transcript FROM field_turns WHERE run_id=? ORDER BY turn DESC LIMIT 1",
+        (run,),
     ).fetchone()
     if latest and latest["scene"] != scene:
         raise HTTPException(409, "This mission has changed.")
@@ -82,10 +98,12 @@ def current_clue(db, activity, run, position, scene, term):
         raise HTTPException(409, "This mission has moved to another question.")
     item = fieldwork.mission(scene)["steps"][position]
     from . import passport
-    cid=passport.course_of(scene)
+
+    cid = passport.course_of(scene)
     if cid:
-        text=passport.labels(cid)
-        wrong=next((v for v in item["options"] if v not in item["answers"]),None)
-        if item["kind"]=="choice" and wrong: return text["Rule out"]+" · "+wrong
-        return text["Starts with"]+" · "+item["answers"][0][:1]
+        text = passport.labels(cid)
+        wrong = next((v for v in item["options"] if v not in item["answers"]), None)
+        if item["kind"] == "choice" and wrong:
+            return text["Rule out"] + " · " + wrong
+        return text["Starts with"] + " · " + item["answers"][0][:1]
     return clue_for(item["kind"], item["answers"], item["options"])

@@ -50,18 +50,29 @@ def run():
             client.post("/api/hearts/refill", headers={"Origin": "https://example.org"}).status_code
             == 403
         )
-        assert client.post("/api/lessons/3/start").status_code == 403
+        assert client.post("/api/lessons/3/start").status_code == 401
         assert (
             client.post("/api/privacy/accept", json={"adult": False, "accepted": True}).status_code
             == 400
         )
         assert (
-            client.post(
-                "/api/privacy/accept", json={"adult": True, "accepted": True, "metrics": False}
-            ).status_code
-            == 200
+            client.post("/api/privacy/accept", json={"adult": True, "accepted": True}).status_code
+            == 401
         )
-        assert client.post("/api/lessons/3/start", json={"duration_ms": 500}).status_code == 200
+        assert (
+            client.post(
+                "/api/auth/signup",
+                json={
+                    "username": "sec_" + secrets.token_hex(6),
+                    "password": secrets.token_urlsafe(24),
+                    "course_id": 1,
+                    "adult": True,
+                    "accepted": True,
+                },
+            ).status_code
+            == 201
+        )
+        assert client.post("/api/lessons/1/start", json={"duration_ms": 500}).status_code == 200
         assert client.get("/api/privacy/export").json()["page_speed"] == []
         assert (
             client.post(
@@ -69,7 +80,7 @@ def run():
             ).status_code
             == 200
         )
-        client.post("/api/lessons/3/start", json={"duration_ms": 500}).raise_for_status()
+        client.post("/api/lessons/1/start", json={"duration_ms": 500}).raise_for_status()
         assert client.get("/api/privacy/export").json()["page_speed"][0]["total_ms"] == 500
         assert client.post("/api/privacy/delete").status_code == 200
         assert not client.get("/api/dashboard").json()["consented"]

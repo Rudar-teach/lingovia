@@ -5,11 +5,20 @@ import {
   Heart,
   PartyPopper,
   RotateCcw,
+  Volume2,
+  VolumeX,
   X,
   Zap,
 } from "lucide-react";
 import { api, type Session, type Value, type Feedback } from "../lib/api";
 import { useHearts } from "../lib/hearts";
+import {
+  hasSpeech,
+  localeForLanguage,
+  speakSequence,
+  speakText,
+  stopSpeaking,
+} from "../lib/speech";
 import { Brand, Modal } from "./Chrome";
 import { Exercises } from "./Exercises";
 import { HintButton } from "./HintButton";
@@ -37,10 +46,52 @@ export function Player({
   const [planned, setPlanned] = useState("");
   const [leave, setLeave] = useState(false);
   const [reset, setReset] = useState(0);
+  const [audioOn, setAudioOn] = useState(() =>
+    typeof window !== "undefined"
+      ? localStorage.getItem("lingovia-audio") !== "off"
+      : true,
+  );
+  const [speaking, setSpeaking] = useState(false);
   const retryId = useRef("");
   const inFlight = useRef(false);
   const shown = feedback?.session ?? session;
   const item = session.exercise;
+  const targetLocale = localeForLanguage(session.language);
+
+  function readPrompt(rate = 0.92) {
+    if (!item || !hasSpeech()) return;
+    setSpeaking(true);
+    const parts = [{ text: item.prompt, lang: "en-US", rate: 0.95 }];
+    if (item.text) {
+      parts.push({
+        text: item.text,
+        lang: item.kind === "typed" ? "en-US" : targetLocale,
+        rate,
+      });
+    }
+    if (!speakSequence(parts, () => setSpeaking(false))) setSpeaking(false);
+  }
+
+  function readSlow() {
+    if (!item || !hasSpeech()) return;
+    setSpeaking(true);
+    const line = item.text || item.prompt;
+    const lang = item.text && item.kind !== "typed" ? targetLocale : "en-US";
+    if (!speakText(line, lang, 0.72, () => setSpeaking(false)))
+      setSpeaking(false);
+  }
+
+  function toggleAudio() {
+    const next = !audioOn;
+    setAudioOn(next);
+    try {
+      localStorage.setItem("lingovia-audio", next ? "on" : "off");
+    } catch {}
+    if (!next) {
+      stopSpeaking();
+      setSpeaking(false);
+    }
+  }
 
   async function act() {
     if (inFlight.current) return;
@@ -81,7 +132,13 @@ export function Player({
   const meter = useHearts(shown.hearts, shown.next_heart_at);
   useEffect(() => {
     window.scrollTo(0, 0);
+    return () => stopSpeaking();
   }, []);
+  useEffect(() => {
+    if (!audioOn || !item) return;
+    readPrompt();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.id, audioOn]);
   const finished = session.status === "completed";
   const empty = shown.status === "empty";
   return (
@@ -121,6 +178,20 @@ export function Player({
             <Heart />
             {meter.hearts}
           </span>
+          <button
+            type="button"
+            className="icon-button audio-toggle"
+            aria-pressed={audioOn}
+            aria-label={
+              audioOn ? "Mute audio instructions" : "Enable audio instructions"
+            }
+            title={
+              audioOn ? "Audio instructions on" : "Audio instructions muted"
+            }
+            onClick={toggleAudio}
+          >
+            {audioOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
+          </button>
         </div>
         <section className="question">
           <div className="eyebrow">
@@ -132,13 +203,37 @@ export function Player({
           {item ? (
             <>
               <h1>{item.prompt}</h1>
-              {!feedback && (
-                <HintButton
-                  key={item.id}
-                  path={"/hints/lesson/" + session.id + "/" + item.id}
-                  disabled={busy}
-                />
-              )}
+              <div className="question-tools">
+                <button
+                  type="button"
+                  className="secondary audio-btn"
+                  onClick={() => {
+                    if (speaking) {
+                      stopSpeaking();
+                      setSpeaking(false);
+                    } else {
+                      readPrompt();
+                    }
+                  }}
+                >
+                  <Volume2 size={16} />{" "}
+                  {speaking ? "Stop audio" : "Listen to instruction"}
+                </button>
+                <button
+                  type="button"
+                  className="secondary audio-btn"
+                  onClick={readSlow}
+                >
+                  Slow (0.7×)
+                </button>
+                {!feedback && (
+                  <HintButton
+                    key={item.id}
+                    path={"/hints/lesson/" + session.id + "/" + item.id}
+                    disabled={busy}
+                  />
+                )}
+              </div>
               <span className="kind">{kinds[item.kind]}</span>
               <Exercises
                 language={session.language}
@@ -179,7 +274,22 @@ export function Player({
                 <p>
                   {feedback.correct
                     ? "That’s correct."
-                    : "Correct answer: " + feedback.solution}
+                    : "Correct answer: " + feedback.solution}{" "}
+                  <button
+                    type="button"
+                    className="text-link inline-audio"
+                    onClick={() =>
+                      speakText(
+                        feedback.solution,
+                        item && (item.kind === "blank" || item.kind === "typed")
+                          ? targetLocale
+                          : "en-US",
+                        0.85,
+                      )
+                    }
+                  >
+                    <Volume2 size={14} /> Hear answer
+                  </button>
                 </p>
               </>
             ) : (

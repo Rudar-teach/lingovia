@@ -32,19 +32,19 @@ Saved learners share three hints across course lessons, online field missions an
 
 ## Passport adventures
 
-Open **Explore Passport adventures** on the home page or **Passport adventures** on the learning path. The Spanish field guide adds 19 standalone activities and a typed final for each of the nine course units. Finish the café mission, open the neighborhood café, pin a phrase, and reopen the dated stamp in the travel journal. Use an account or a consented guest profile to save. Field missions award stamps. Saved online answers share the course heart meter. First-time unit finals award 15 additional XP after the unit’s skills are complete.
+After signing in, open Passport from the home page or the learning path. Each course has 19 missions and a final for each unit. Completing a café mission unlocks its neighborhood café and adds a dated stamp to the journal. Saved online answers share the course heart meter. First-time unit finals award 15 additional XP after the unit’s skills are complete.
 
 | Area | Implemented activities |
 | --- | --- |
 | Missions | Branching café orders, departure-board tickets, luggage descriptions, dinner texts, formal and familiar requests, conversation rescue, US and UK takeaway, suitcase clues, audio with adjustable background sound, and free-text endings. Also includes a menu budget, a festival visit, similar words, sentence ordering and a two-player bakery dialogue. |
 | Neighborhood | Unlockable places, a bakery display, a daylight slider, homestay furniture, a directional scavenger hunt, a three-stop itinerary, and pinned phrases. |
-| Language lab | Bundled Spanish audio, slow playback, tappable captions, local voice postcards, animated vowel diagrams, character tracing, adjustable reading guides, and a photo-and-label activity. Camera labels use learner self-check. Audio tracks use offline-generated eSpeak NG voices. |
+| Language lab | Bundled course-language audio, slow playback, tappable captions, local voice postcards, animated vowel diagrams, character tracing, adjustable reading guides, and a photo-and-label activity. Camera labels use learner self-check. Audio tracks use offline-generated eSpeak NG voices. |
 | Travel journal | Mistake and low-confidence review, contextual explanations, fading word hints, five-question shelf practice, goal-based mission suggestions, weekly recap, stamps, unit postcards and finals, first/latest comparisons, tomorrow’s mission, collectible creatures, cross-course skill groups, shareable challenges, sentence capsules and printable phrase cards. |
 | Market pack | A scoped service worker caches five questions on explicit download. Signed-in learners can practise offline. A queue syncs finished attempts back to the downloading account and the server validates the answers. Remove pack clears the local copy. |
 
-`backend/fieldwork.py` defines the scene manuscript, materializes it in SQLite and grades each dialogue transcript. `field_scenes` holds content, `field_runs` records validated completions under unique attempt IDs, and `field_notes` stores each learner’s preferences. The field endpoints in `backend/main.py` expose the catalog, play, finish, journal and note operations. `frontend/app/field/` hosts the guide. The four Field components render missions, the neighborhood, media and the journal. The standalone pack is in `frontend/public/pack/`.
+`backend/fieldwork.py` defines the scene manuscript, materializes it in SQLite and grades each dialogue transcript. `field_scenes` holds content, `field_runs` records validated completions under unique attempt IDs, and `field_notes` stores each learner’s preferences. The field endpoints in `backend/main.py` expose the catalog, play, finish, journal and note operations. `frontend/app/field/` hosts the guide. The four Field components render missions, the neighborhood, media and the journal. After signup or login the learner lands on Passport. The signed-in enrollment selects the language for the 19 missions, lab, neighborhood, journal and offline pack. Course-scoped keys keep progress separate. The translations live in `backend/passport_text.json` and scenario definitions in `backend/passport.py`. Run `python tests/passport_smoke.py --url <demo-url>` with Playwright installed to exercise the published flow using a disposable account. The standalone pack is in `frontend/public/pack/`.
 
-The field guide centres on Spanish with a regional English activity and Japanese/Korean script exercises. Unit finals use each course’s own vocabulary. The voice recorder needs microphone permission. Recordings and photos stay in the open tab. Completed online missions sync across devices. Only the market pack supports offline practice. Shared challenge links contain a random activity seed and can be played by anyone holding the link.
+The voice recorder needs microphone permission. Recordings and photos stay in the open tab. Completed online missions sync across devices. Only the market pack supports offline practice. Shared challenge links contain a random activity seed and open in the signed-in learner’s selected language.
 
 ## Run the production build locally
 
@@ -197,7 +197,7 @@ The named volume retains the learner when replacing the container. A managed hos
 
 ## Scope and trade-offs
 
-- Local and Docker runs use one shared guest learner. Vercel isolates guests by browser. Registered accounts get their own SQLite file in both environments. A case-insensitive nickname locates the account, and only a verified password or an active server-validated session grants access.
+- Course previews are public. Learning and Passport require an account. Registered accounts get their own SQLite file in both environments. A case-insensitive nickname locates the account, and only a verified password or an active server-validated session grants access.
 - Learner passwords use a random salt and PBKDF2-HMAC-SHA256 with 600,000 iterations. The server stores only the digest of each high-entropy session token. Sessions expire after 30 days. Hosted account files expire 30 days after their latest save. Email, recovery and guest-to-account data migration are outside the demo.
 - SQLite write transactions use `BEGIN IMMEDIATE` to serialize grading and rewards. This fits a single-instance demo with a durable local disk.
 - One lesson per skill makes the prerequisite graph straightforward. Completed lessons support practice with zero additional XP.

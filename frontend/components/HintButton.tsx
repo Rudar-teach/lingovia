@@ -16,7 +16,8 @@ export function HintButton({
 }: {
   path: string;
   term?: string;
-  disabled?: boolean; labels?:Record<string,string>;
+  disabled?: boolean;
+  labels?: Record<string, string>;
 }) {
   const [wallet, setWallet] = useState<Wallet | null>(null),
     [busy, setBusy] = useState(false),
@@ -77,7 +78,7 @@ export function HintButton({
   const seconds =
     deadline && remaining < 3 ? Math.max(0, deadline + earned * 300 - now) : 0;
   return (
-    <aside className="hint-box" aria-label={labels?.Hints||"Question hint"}>
+    <aside className="hint-box" aria-label={labels?.Hints || "Question hint"}>
       <button
         type="button"
         className="secondary"
@@ -87,12 +88,20 @@ export function HintButton({
         onClick={() => void load(true)}
       >
         <Lightbulb size={17} />
-        {busy ? (labels?.["Loading…"]||"Opening hint…") : wallet?.clue ? (labels?.["Hint revealed"]||"Hint revealed") : (labels?.["Use a hint"]||"Use a hint")}
+        {busy
+          ? labels?.["Loading…"] || "Opening hint…"
+          : wallet?.clue
+            ? labels?.["Hint revealed"] || "Hint revealed"
+            : labels?.["Use a hint"] || "Use a hint"}
       </button>
       <small>
-        {wallet ? remaining + " / 3 "+(labels?.Hints||"hints") : (labels?.["Loading…"]||"Loading hints…")}
+        {wallet
+          ? remaining + " / 3 " + (labels?.Hints || "hints")
+          : labels?.["Loading…"] || "Loading hints…"}
         {seconds > 0 &&
-          " · "+(labels?.["Next hint"]||"Next hint in")+" " +
+          " · " +
+            (labels?.["Next hint"] || "Next hint in") +
+            " " +
             Math.floor(seconds / 60) +
             ":" +
             String(seconds % 60).padStart(2, "0")}
@@ -100,7 +109,10 @@ export function HintButton({
       {wallet?.clue && <p role="status">{wallet.clue}</p>}
       {error && (
         <p role="alert">
-          {labels?.["Please try again."]||error} <button onClick={() => void load()}>{labels?.["Try again"]||"Refresh hints"}</button>
+          {labels?.["Please try again."] || error}{" "}
+          <button onClick={() => void load()}>
+            {labels?.["Try again"] || "Refresh hints"}
+          </button>
         </p>
       )}
     </aside>

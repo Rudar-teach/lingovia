@@ -4,9 +4,23 @@ import { api, type Dashboard } from "../lib/api";
 import { findTopic, topics, type Topic } from "../lib/help";
 type Message = { user?: boolean; text: string; topic?: Topic };
 export function HelpChat() {
-  const [labels,setLabels]=useState<Record<string,string>|null>(null);
-  const t=(v:string)=>labels?.[v]||v;
-  useEffect(()=>{const ready=(event:Event)=>{const dict=(event as CustomEvent<Record<string,string>>).detail;setLabels(dict);M([{text:dict["Choose a mission to begin. Your journal keeps your stamps and vocabulary."]}])};window.addEventListener("passport-ready",ready);return()=>window.removeEventListener("passport-ready",ready)},[]);
+  const [labels, setLabels] = useState<Record<string, string> | null>(null);
+  const t = (v: string) => labels?.[v] || v;
+  useEffect(() => {
+    const ready = (event: Event) => {
+      const dict = (event as CustomEvent<Record<string, string>>).detail;
+      setLabels(dict);
+      M([
+        {
+          text: dict[
+            "Choose a mission to begin. Your journal keeps your stamps and vocabulary."
+          ],
+        },
+      ]);
+    };
+    window.addEventListener("passport-ready", ready);
+    return () => window.removeEventListener("passport-ready", ready);
+  }, []);
   const [open, O] = useState(false),
     [input, I] = useState(""),
     [busy, B] = useState(false);
@@ -30,11 +44,22 @@ export function HelpChat() {
     I("");
     B(true);
     M((m) => [...m.slice(-30), { user: true, text }]);
-    if(labels){
-      const lower=text.toLocaleLowerCase();
-      const topic=["Hearts","Hints"].find(v=>lower.includes(t(v).toLocaleLowerCase())||lower.includes(v.toLowerCase()));
-      const reply=topic==="Hearts"?"Each wrong answer costs one heart. One heart returns every five minutes.":topic==="Hints"?"You have three hints. One hint returns every five minutes.":"Choose a mission to begin. Your journal keeps your stamps and vocabulary.";
-      M(m=>[...m,{text:t(reply)}]);B(false);return
+    if (labels) {
+      const lower = text.toLocaleLowerCase();
+      const topic = ["Hearts", "Hints"].find(
+        (v) =>
+          lower.includes(t(v).toLocaleLowerCase()) ||
+          lower.includes(v.toLowerCase()),
+      );
+      const reply =
+        topic === "Hearts"
+          ? "Each wrong answer costs one heart. One heart returns every five minutes."
+          : topic === "Hints"
+            ? "You have three hints. One hint returns every five minutes."
+            : "Choose a mission to begin. Your journal keeps your stamps and vocabulary.";
+      M((m) => [...m, { text: t(reply) }]);
+      B(false);
+      return;
     }
     let topic = findTopic(text, last.current);
     let reply =
@@ -98,8 +123,13 @@ export function HelpChat() {
           }}
         >
           <header>
-            <strong>Pip · {labels?t("Passport adventures"):"Website guide"}</strong>
-            <button onClick={close} aria-label={labels?t("Back"):"Close chat"}>
+            <strong>
+              Pip · {labels ? t("Passport adventures") : "Website guide"}
+            </strong>
+            <button
+              onClick={close}
+              aria-label={labels ? t("Back") : "Close chat"}
+            >
               ×
             </button>
           </header>
@@ -113,12 +143,15 @@ export function HelpChat() {
             <div ref={end} />
           </div>
           <div className="pip-chips">
-            {(labels?["Start","Hearts","Hints"].map(t):[
-              "Getting started",
-              "Your hearts",
-              "XP and leaderboard",
-              "Video tour",
-            ]).map((q) => (
+            {(labels
+              ? ["Start", "Hearts", "Hints"].map(t)
+              : [
+                  "Getting started",
+                  "Your hearts",
+                  "XP and leaderboard",
+                  "Video tour",
+                ]
+            ).map((q) => (
               <button key={q} disabled={busy} onClick={() => ask(q)}>
                 {q}
               </button>
@@ -136,7 +169,7 @@ export function HelpChat() {
               maxLength={300}
               value={input}
               onChange={(e) => I(e.target.value)}
-              placeholder={labels?t("Ask Pip"):"Ask about Lingovia…"}
+              placeholder={labels ? t("Ask Pip") : "Ask about Lingovia…"}
             />
             <button disabled={busy || !input.trim()}>
               {busy ? "…" : t("Send")}

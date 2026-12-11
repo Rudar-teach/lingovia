@@ -1,19 +1,20 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {adventureNames} from "../lib/passport";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
   Check,
-  Compass,
-  Eye,
-  EyeOff,
   Flag,
   Globe2,
   MapPin,
   Play,
+  Volume2,
 } from "lucide-react";
 import { api, type Dashboard } from "../lib/api";
-import { Brand, Modal } from "./Chrome";
+import { speakSequence } from "../lib/speech";
+import { AccountForm, type AuthMode } from "./AccountForm";
+import { Brand } from "./Chrome";
 
 type Course = {
   id: number;
@@ -25,139 +26,7 @@ type Course = {
   exercises: number;
   goals: string[];
 };
-type Mode = "login" | "signup";
 type Sample = { prompt: string; text: string; options: string[] };
-
-function AccountForm({
-  mode,
-  setMode,
-  course,
-  close,
-}: {
-  mode: Mode;
-  setMode: (m: Mode) => void;
-  course: Course;
-  close: () => void;
-}) {
-  const [username, setUsername] = useState(""),
-    [password, setPassword] = useState("");
-  const [visible, setVisible] = useState(false),
-    [agree, setAgree] = useState(false);
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  const signup = mode === "signup";
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await api("/auth/" + mode, "POST", {
-        username: username.trim(),
-        password,
-        ...(signup
-          ? { course_id: course.id, adult: agree, accepted: agree }
-          : {}),
-      });
-      location.assign("/field/");
-    } catch (err) {
-      setError((err as Error).message);
-      setBusy(false);
-    }
-  }
-  return (
-    <Modal
-      title={signup ? "Create your account" : "Welcome back"}
-      close={close}
-      icon={<Compass />}
-    >
-      <p>
-        {signup
-          ? `Start your own ${course.name} path at 0 XP and save progress across devices. Guest progress stays with the demo.`
-          : "Log in to continue your learning path."}
-      </p>
-      <form className="account-form" onSubmit={submit}>
-        <label>
-          Username
-          <input
-            required
-            autoComplete="username"
-            minLength={3}
-            maxLength={32}
-            pattern="[A-Za-z0-9_]{3,32}"
-            title="3–32 letters, numbers or underscores"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-        </label>
-        {signup && (
-          <small>
-            Use a nickname with 3–32 letters, numbers or underscores.
-          </small>
-        )}
-        <label>
-          Password
-          <span className="password-box">
-            <input
-              required
-              type={visible ? "text" : "password"}
-              minLength={signup ? 12 : 1}
-              maxLength={128}
-              autoComplete={signup ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <button
-              type="button"
-              aria-label={visible ? "Hide password" : "Show password"}
-              onClick={() => setVisible(!visible)}
-            >
-              {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </span>
-        </label>
-        {signup && (
-          <>
-            <small>
-              Use at least 12 characters. Keep your password somewhere safe.
-              This demo has no email recovery.
-            </small>
-            <label className="agree">
-              <input
-                required
-                type="checkbox"
-                checked={agree}
-                onChange={(e) => setAgree(e.target.checked)}
-              />
-              <span>
-                I’m 18 or older and accept the{" "}
-                <a href="/policies/" target="_blank" rel="noreferrer">
-                  privacy policy and terms
-                </a>
-                .
-              </span>
-            </label>
-          </>
-        )}
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="primary wide" disabled={busy}>
-          {busy ? "Please wait…" : signup ? "Create account" : "Log in"}{" "}
-          <ArrowRight size={16} />
-        </button>
-      </form>
-      <button
-        className="mode-switch"
-        onClick={() => setMode(signup ? "login" : "signup")}
-      >
-        {signup ? "Already registered? Log in" : "New to Lingovia? Sign up"}
-      </button>
-    </Modal>
-  );
-}
 
 function TryQuestion({ course }: { course: Course }) {
   const [sample, setSample] = useState<Sample | null>(null),
@@ -185,7 +54,21 @@ function TryQuestion({ course }: { course: Course }) {
     <div className="sample-box">
       {sample ? (
         <>
-          <p>{sample.prompt}</p>
+          <p>
+            {sample.prompt}{" "}
+            <button
+              type="button"
+              className="text-link inline-audio"
+              onClick={() =>
+                speakSequence([
+                  { text: sample.prompt, lang: "en-US", rate: 0.95 },
+                  { text: sample.text, lang: course.locale, rate: 0.85 },
+                ])
+              }
+            >
+              <Volume2 size={14} /> Listen
+            </button>
+          </p>
           <h3 lang={course.locale}>{sample.text}</h3>
           <div className="sample-options">
             {sample.options.map((v) => (
@@ -226,7 +109,8 @@ export function Welcome() {
   const [courses, setCourses] = useState<Course[]>([]),
     [id, setId] = useState(2),
     [account, setAccount] = useState<Dashboard | null>(null);
-  const [mode, setMode] = useState<Mode | null>(null),
+  const [mode, setMode] = useState<AuthMode | null>(null),
+    [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
@@ -267,8 +151,15 @@ export function Welcome() {
               : 2,
         );
         const form = params.get("auth");
-        if (!current.username && (form === "login" || form === "signup"))
-          setMode(form);
+        if (!current.username && (form === "login" || form === "signup" || form === "required")) {
+          if (form === "required") {
+            setNotice("Sign in first to start learning.");
+            setMode("signup");
+          } else {
+            setNotice("");
+            setMode(form);
+          }
+        }
       })
       .catch((e) => active && setError(e.message));
     return () => {
@@ -278,10 +169,15 @@ export function Welcome() {
   const course = courses.find((c) => c.id === id);
   async function enter() {
     if (!course || busy) return;
+    if (!account?.username) {
+      setNotice(`Sign in first to start learning ${course.name}.`);
+      setMode("signup");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
-      if (account?.consented) await api("/courses/" + id + "/select", "POST");
+      await api("/courses/" + id + "/select", "POST");
       location.assign("/learn/?course=" + id);
     } catch (e) {
       setError((e as Error).message);
@@ -305,14 +201,20 @@ export function Welcome() {
                 <button
                   className="secondary"
                   disabled={!course}
-                  onClick={() => setMode("login")}
+                  onClick={() => {
+                    setNotice("");
+                    setMode("login");
+                  }}
                 >
                   Log in
                 </button>
                 <button
                   className="primary"
                   disabled={!course}
-                  onClick={() => setMode("signup")}
+                  onClick={() => {
+                    setNotice("");
+                    setMode("signup");
+                  }}
                 >
                   Sign up
                 </button>
@@ -331,9 +233,9 @@ export function Welcome() {
             Pick a course, see what you’ll learn, and try your first question.
           </p>
           {account?.username && <a className="field-invite" href="/field/">
-            🧭 Explore Passport adventures <span>→</span>
+            🧭 {adventureNames[account.course.id]} <span>→</span>
           </a>}
-          <a className="tour-entry" href="/guides/">Watch the tour</a>
+          <a className="tour-entry" href="/guides/">Video &amp; audio guides</a>
         </div>
         {error && (
           <p className="form-error" role="alert">
@@ -409,15 +311,18 @@ export function Welcome() {
                     ? "Opening…"
                     : account?.username
                       ? "Open course"
-                      : "Explore as a guest"}{" "}
+                      : "Start learning"}{" "}
                   <ArrowRight size={17} />
                 </button>
                 {!account?.username && (
                   <button
                     className="mode-switch"
-                    onClick={() => setMode("signup")}
+                    onClick={() => {
+                      setNotice("");
+                      setMode("login");
+                    }}
                   >
-                    Create an account to save across devices
+                    Already have an account? Log in
                   </button>
                 )}
               </div>
@@ -441,8 +346,13 @@ export function Welcome() {
           key={mode}
           mode={mode}
           setMode={setMode}
-          course={course}
-          close={() => setMode(null)}
+          courseId={course.id}
+          courseName={course.name}
+          notice={notice}
+          close={() => {
+            setMode(null);
+            setNotice("");
+          }}
         />
       )}
     </div>

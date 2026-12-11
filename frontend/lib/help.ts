@@ -29,8 +29,8 @@ export const topics: Topic[] = [
   {
     title: "Login and accounts",
     keywords:
-      "login log sign signup register password account nickname recovery credentials device logout",
-    text: "Sign up with a nickname and a password of at least 12 characters. Log in from another browser to resume. Log out from Profile. There is no email recovery in this demo.",
+      "login log sign signup register password account nickname recovery credentials device logout google",
+    text: "Sign up with Google or a nickname and a password of at least 12 characters. Log in from another browser to resume. Log out from Profile. Password accounts have no email recovery in this demo.",
     href: "/?auth=login",
   },
   {

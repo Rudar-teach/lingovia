@@ -440,7 +440,9 @@ class Run(BaseModel):
 
 def seed_scenes(db):
     for key, item in SCENES.items():
-        db.execute("INSERT OR REPLACE INTO field_scenes VALUES (?,?)", (key, json.dumps(item)))
+        db.execute(
+            "INSERT OR REPLACE INTO field_scenes VALUES (?,?)", (key, json.dumps(item))
+        )
     units = db.execute(
         "SELECT u.id,u.title,d.locale FROM units u JOIN course_details d ON d.course_id=u.course_id"
     )
@@ -471,7 +473,9 @@ def seed_scenes(db):
             "language": locale,
             "steps": steps,
         }
-        db.execute("INSERT OR REPLACE INTO field_scenes VALUES (?,?)", (key, json.dumps(data)))
+        db.execute(
+            "INSERT OR REPLACE INTO field_scenes VALUES (?,?)", (key, json.dumps(data))
+        )
 
 
 @lru_cache(maxsize=1)
@@ -481,24 +485,35 @@ def library():
     with closing(sqlite3.connect(":memory:")) as db:
         populate(db, today())
         return {
-            key: json.loads(data) for key, data in db.execute("SELECT key,data FROM field_scenes")
+            key: json.loads(data)
+            for key, data in db.execute("SELECT key,data FROM field_scenes")
         }
 
 
 def mission(key):
     from . import passport
-    course=passport.course_of(key)
+
+    course = passport.course_of(key)
     if course:
-        catalog=passport.catalog(course)
-        slug=key[3:]
-        if re.fullmatch(r"share-[0-9a-f]{24}",slug):
-            base=catalog[passport.key_for(course,"shelf")]
-            return {**base,"key":key,"steps":random.Random(key).sample(base["steps"],5)}
+        catalog = passport.catalog(course)
+        slug = key[3:]
+        if re.fullmatch(r"share-[0-9a-f]{24}", slug):
+            base = catalog[passport.key_for(course, "shelf")]
+            return {
+                **base,
+                "key": key,
+                "steps": random.Random(key).sample(base["steps"], 5),
+            }
         return catalog.get(key)
     if re.fullmatch(r"share-[0-9a-f]{24}", key):
         base = library()["shelf"]
         steps = random.Random(key).sample(base["steps"], 5)
-        return {**base, "key": key, "title": "A friend’s market challenge", "steps": steps}
+        return {
+            **base,
+            "key": key,
+            "title": "A friend’s market challenge",
+            "steps": steps,
+        }
     return library().get(key)
 
 
@@ -514,14 +529,22 @@ def evaluate(run):
         if index >= len(scene["steps"]):
             raise HTTPException(400, "Mission already finished.")
         item = scene["steps"][index]
-        match = next((a for a in item["answers"] if normalize(a) == normalize(entry.value)), None)
+        match = next(
+            (a for a in item["answers"] if normalize(a) == normalize(entry.value)), None
+        )
         last = {"correct": bool(match), "reason": item["reason"]}
         if not match or entry.guessed:
             mistakes.append(
-                {"term": item["answers"][0], "clue": item["prompt"], "reason": item["reason"]}
+                {
+                    "term": item["answers"][0],
+                    "clue": item["prompt"],
+                    "reason": item["reason"],
+                }
             )
         if match:
-            learned.append({"term": match, "clue": item["prompt"], "reason": item["reason"]})
+            learned.append(
+                {"term": match, "clue": item["prompt"], "reason": item["reason"]}
+            )
             index = item["branches"].get(match, index + 1)
     done = index == len(scene["steps"])
     question = (
@@ -533,4 +556,8 @@ def evaluate(run):
             if k in ("prompt", "options", "kind", "speech")
         }
     )
-    return {"done": done, "question": question, "last": last, "position": index}, mistakes, learned
+    return (
+        {"done": done, "question": question, "last": last, "position": index},
+        mistakes,
+        learned,
+    )
