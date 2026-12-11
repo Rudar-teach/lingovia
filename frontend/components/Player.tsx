@@ -12,6 +12,7 @@ import { api, type Session, type Value, type Feedback } from "../lib/api";
 import { useHearts } from "../lib/hearts";
 import { Brand, Modal } from "./Chrome";
 import { Exercises } from "./Exercises";
+import { HintButton } from "./HintButton";
 
 const kinds = {
   choice: "Multiple choice",
@@ -131,6 +132,13 @@ export function Player({
           {item ? (
             <>
               <h1>{item.prompt}</h1>
+              {!feedback && (
+                <HintButton
+                  key={item.id}
+                  path={"/hints/lesson/" + session.id + "/" + item.id}
+                  disabled={busy}
+                />
+              )}
               <span className="kind">{kinds[item.kind]}</span>
               <Exercises
                 language={session.language}

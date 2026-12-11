@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HintButton } from "./HintButton";
 import { type Actions, type Term, arrayNote, vocabulary } from "../lib/field";
 export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
   const [quiz, Z] = useState<Term[]>([]),
@@ -30,6 +31,7 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
         a.filter((v) => v.unit_id === s.unit_id).length >= s.unit_size,
     );
   const card = quiz[index];
+  const [reviewRun, setReviewRun] = useState("");
   const [guides, showGuides] = useState(false);
   const pronunciation: Record<string, string> = {
     水: "mizu",
@@ -51,6 +53,7 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
     .filter(([w]) => shelf.includes(w))
     .map(([term, clue]) => ({ term, clue, reason: "Spanish vocabulary" }));
   function begin(list: Term[]) {
+    setReviewRun(crypto.randomUUID());
     Z(Array.from({ length: 5 }, (_, i) => list[i % list.length]));
     I(0);
     A("");
@@ -146,9 +149,11 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
                     {w}
                   </button>
                 ))}
-            <button onClick={() => H(Math.min(level + 1, 2))}>
-              Reveal hint
-            </button>
+            <HintButton
+              key={reviewRun + ":" + index}
+              path={"/hints/journal/" + reviewRun + "/" + index}
+              term={card.term}
+            />
             <input
               aria-label="Recall answer"
               value={answer}

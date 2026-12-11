@@ -524,8 +524,4 @@ def evaluate(run):
             if k in ("prompt", "options", "kind", "speech")
         }
     )
-    if question and question["kind"] == "typed":
-        question["hint"] = (
-            "Try starting with “" + scene["steps"][index]["answers"][0].split()[0][:2] + "…”"
-        )
     return {"done": done, "question": question, "last": last, "position": index}, mistakes, learned

@@ -14,6 +14,12 @@ export const topics: Topic[] = [
     href: "/",
   },
   {
+    title: "Using hints",
+    keywords: "hint hints stuck clue clues lightbulb recharge",
+    text: "Use a hint on the current question in a saved lesson, field mission or journal review. You share three hints across these activities. One returns every five minutes until all three are available. Rereading an unlocked clue is free, and hints leave your hearts and XP unchanged.",
+    href: "/learn/",
+  },
+  {
     title: "Choose a language",
     keywords:
       "course languages english british american spanish korean french japanese italian select switch change",

@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS learner_achievements (
 );
 CREATE INDEX IF NOT EXISTS skills_by_unit ON skills(unit_id, id);
 CREATE TABLE IF NOT EXISTS heart_clock(learner_id INTEGER PRIMARY KEY REFERENCES learners,next_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS hint_wallet(learner_id INTEGER PRIMARY KEY REFERENCES learners,remaining INTEGER NOT NULL CHECK(remaining BETWEEN 0 AND 3),next_at INTEGER);
+CREATE TABLE IF NOT EXISTS hint_receipts(learner_id INTEGER NOT NULL REFERENCES learners,scope TEXT NOT NULL,clue TEXT NOT NULL,PRIMARY KEY(learner_id,scope));
 CREATE TABLE IF NOT EXISTS field_turns(run_id TEXT NOT NULL, turn INTEGER NOT NULL, scene TEXT NOT NULL, transcript TEXT NOT NULL, PRIMARY KEY(run_id,turn));
 CREATE TABLE IF NOT EXISTS field_runs (
     id TEXT PRIMARY KEY, learner_id INTEGER NOT NULL REFERENCES learners, scene TEXT NOT NULL,

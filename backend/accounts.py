@@ -54,7 +54,7 @@ def account_db(key, write=False, create=False):
     with database(write, path) as db:
         if (
             create
-            or not db.execute("SELECT 1 FROM sqlite_master WHERE name='heart_clock'").fetchone()
+            or not db.execute("SELECT 1 FROM sqlite_master WHERE name='hint_wallet'").fetchone()
         ):
             populate(db, today())
         yield db

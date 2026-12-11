@@ -16,6 +16,27 @@ DAY = date(2026, 12, 12)
 
 
 class LearningLoop(unittest.TestCase):
+    def test_shared_hint_refill_and_receipts(self):
+        from backend.hints import wallet
+
+        with database(True) as db:
+            self.assertEqual(wallet(db, "lesson/1", now=1000)["remaining"], 3)
+            self.assertEqual(wallet(db, "lesson/1", "A clue", 1000)["remaining"], 2)
+            self.assertEqual(wallet(db, "lesson/1", "Retry", 1001)["clue"], "A clue")
+            self.assertEqual(wallet(db, "field/1", "Field clue", 1020)["remaining"], 1)
+            self.assertEqual(wallet(db, "journal/1", "Review clue", 1040)["remaining"], 0)
+            with self.assertRaises(HTTPException):
+                wallet(db, "lesson/2", "Next clue", 1299)
+        with database(True) as db:
+            self.assertEqual(wallet(db, "new", now=1300)["remaining"], 1)
+            self.assertEqual(wallet(db, "lesson/2", "Next clue", 1310)["next_at"], 1600)
+            self.assertEqual(wallet(db, "new", now=1600)["remaining"], 1)
+            self.assertEqual(wallet(db, "new", now=2500)["remaining"], 3)
+            self.assertIsNone(wallet(db, "new", now=2500)["next_at"])
+            self.assertEqual(
+                db.execute("SELECT xp,hearts FROM learners WHERE id=1").fetchone()[:], (120, 5)
+            )
+
     def test_five_minute_recovery(self):
         from backend.rules import heart_state, lose_heart
 

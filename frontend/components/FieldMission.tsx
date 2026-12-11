@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { api } from "../lib/api";
 import { type Scene, type Entry, speak } from "../lib/field";
 import { useHearts } from "../lib/hearts";
+import { HintButton } from "./HintButton";
 type State = {
   hearts?: number;
   next_heart_at?: number | null;
@@ -13,7 +14,6 @@ type State = {
     options: string[];
     speech: string;
     kind: string;
-    hint?: string;
   };
   last: null | { correct: boolean; reason: string };
 };
@@ -37,7 +37,6 @@ export function FieldMission({
     [error, E] = useState(""),
     [value, V] = useState(""),
     [guess, G] = useState(false),
-    [hint, H] = useState(false),
     [caption, C] = useState(false),
     [words, W] = useState<string[]>([]),
     [saved, D] = useState(false),
@@ -98,7 +97,6 @@ export function FieldMission({
         V("");
         W([]);
         C(false);
-        H(false);
         G(false);
         audio.current?.pause();
         A("");
@@ -280,8 +278,25 @@ export function FieldMission({
             />{" "}
             I’m guessing · review this later
           </label>
-          {q.hint && <button onClick={() => H(!hint)}>Hint</button>}
-          {hint && <p>{q.hint}</p>}
+          {saving && state ? (
+            <HintButton
+              key={state.position}
+              path={
+                "/hints/field/" +
+                id +
+                "/" +
+                state.position +
+                "?scene=" +
+                encodeURIComponent(scene.key)
+              }
+              disabled={busy}
+            />
+          ) : (
+            <p>
+              <a href="/learn/">Enable saved learning</a> to use your three
+              rechargeable hints.
+            </p>
+          )}
         </>
       )}
       {state?.last && (

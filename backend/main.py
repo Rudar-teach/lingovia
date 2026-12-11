@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager, closing, contextmanager
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
@@ -14,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool, field_validator
 
-from . import accounts, fieldwork, rules
+from . import accounts, fieldwork, hints, rules
 from .accounts import POLICY
 from .catalog import COURSES, catalog
 from .db import ROOT, database
@@ -270,6 +271,8 @@ def export_data(request: Request):
         "field_runs",
         "field_notes",
         "heart_clock",
+        "hint_wallet",
+        "hint_receipts",
         "field_turns",
     )
     with learner_database(request) as db:
@@ -292,6 +295,8 @@ def erase(request: Request, response: Response):
                 "field_runs",
                 "field_notes",
                 "heart_clock",
+                "hint_wallet",
+                "hint_receipts",
                 "field_turns",
                 "attempts",
                 "activity",
@@ -515,6 +520,32 @@ def field_journal(request: Request):
             "notes": dict(db.execute("SELECT name,value FROM field_notes WHERE learner_id=1")),
             "week_start": (today() - timedelta(days=6)).isoformat(),
         }
+
+
+class JournalHint(BaseModel):
+    term: str = Field(min_length=1, max_length=256)
+
+
+@app.api_route("/api/hints/{activity}/{run}/{position}", methods=["GET", "POST"])
+def question_hint(
+    activity: Literal["lesson", "field", "journal"],
+    run: UUID,
+    position: int,
+    request: Request,
+    scene: str = "",
+    body: JournalHint | None = None,
+):
+    spend = request.method == "POST"
+    if position < 0 or len(scene) > 64 or (spend and activity == "journal" and not body):
+        raise HTTPException(400, "Invalid hint request.")
+    scope = f"{activity}/{run}/{scene}/{position}"
+    with learner_database(request, write=spend) as db:
+        clue = (
+            hints.current_clue(db, activity, str(run), position, scene, body.term if body else "")
+            if spend
+            else None
+        )
+        return hints.wallet(db, scope, clue)
 
 
 site = Path(os.environ.get("FRONTEND_DIST", ROOT.parent / "frontend" / "out"))

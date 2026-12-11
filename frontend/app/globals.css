@@ -2805,3 +2805,28 @@ body:has(.cookie-banner) .pip-help {
     display: none;
   }
 }
+.hint-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 10px 0 16px;
+  color: #315d44;
+}
+.hint-box .secondary {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 12px;
+}
+.hint-box small {
+  font-weight: 750;
+}
+.hint-box p {
+  flex-basis: 100%;
+  margin: 0;
+  background: #f1f6e7;
+  border-left: 3px solid #669552;
+  padding: 9px 12px;
+  border-radius: 6px;
+}

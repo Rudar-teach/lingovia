@@ -26,6 +26,8 @@ A language-learning demo built with Next.js, TypeScript, FastAPI, and SQLite. Ch
 
 ## Ask Pip and visual guides
 
+Saved learners share three hints across course lessons, online field missions and journal review. One hint returns every five minutes until the balance reaches three. SQLite stores a refill deadline and one receipt per revealed clue, so retries and refreshes preserve the balance. The Hint button shows the remaining count and next refill time. Using a hint does not spend hearts or change XP.
+
 **Ask Pip** is available on the welcome screen, path, player, journal and guide. It matches questions to an app-specific help library and can read the current learner’s XP, rank, streak and hearts. Conversations stay in the tab. It uses no external model or API key. **Watch the tour** opens an original walkthrough, text transcript and two attributed links to Easy Spanish on YouTube.
 
 ## Passport adventures
