@@ -26,12 +26,15 @@ def seed(day=None):
 
 
 def populate(db, day):
+    from .fieldwork import seed_scenes
+
     for statement in (ROOT / "schema.sql").read_text().split(";"):
         if statement.strip():
             db.execute(statement)
     if db.execute("SELECT 1 FROM courses").fetchone():
         seed_phrases(db)
         seed_catalog(db)
+        seed_scenes(db)
         return
     db.execute("INSERT INTO courses VALUES (1, 'Italian', 'Beginner')")
     seed_phrases(db)
@@ -118,6 +121,7 @@ def populate(db, day):
     )
     db.executemany("INSERT INTO learner_achievements VALUES (1,?)", [(1,), (2,)])
     seed_catalog(db)
+    seed_scenes(db)
 
 
 def seed_phrases(db):

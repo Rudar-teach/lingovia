@@ -63,9 +63,9 @@ def hosted_database(visitor: UUID | str, write=False, create=False, namespace="l
             if not create:
                 raise HTTPException(401, "Your learning session expired. Refresh to begin again.")
             populate(db, today())
-        elif db.execute("PRAGMA user_version").fetchone()[0] < 2:
+        elif db.execute("PRAGMA user_version").fetchone()[0] < 3:
             populate(db, today())
-        db.execute("PRAGMA user_version = 2")
+        db.execute("PRAGMA user_version = 3")
         yield db
         db.commit()
         if snapshot is None or (write and db.total_changes):

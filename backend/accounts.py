@@ -52,7 +52,10 @@ def account_db(key, write=False, create=False):
     if not create and not path.exists():
         raise HTTPException(401, "Sign in again.")
     with database(write, path) as db:
-        if create:
+        if (
+            create
+            or not db.execute("SELECT 1 FROM sqlite_master WHERE name='field_runs'").fetchone()
+        ):
             populate(db, today())
         yield db
 

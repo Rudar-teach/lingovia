@@ -233,6 +233,9 @@ export default function Home() {
             <PathHeading course={data.course.name} flag={data.course.flag}>
               <GuideButton onClick={() => setModal("guide")} />
             </PathHeading>
+            <a href="/field/" className="secondary">
+              🧭 Passport adventures →
+            </a>
             <div className="dashboard-grid">
               <LearningPath
                 course={data.course.name}

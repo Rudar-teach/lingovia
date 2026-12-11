@@ -2,7 +2,7 @@ import json
 import os
 import sqlite3
 from contextlib import asynccontextmanager, closing, contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool, field_validator
 
-from . import accounts, rules
+from . import accounts, fieldwork, rules
 from .accounts import POLICY
 from .catalog import COURSES, catalog
 from .db import ROOT, database
@@ -267,6 +267,8 @@ def export_data(request: Request):
         "consent",
         "page_speed",
         "enrollment",
+        "field_runs",
+        "field_notes",
     )
     with learner_database(request) as db:
         return {
@@ -285,6 +287,8 @@ def erase(request: Request, response: Response):
         with database(True) as db:
             for table in (
                 "submissions",
+                "field_runs",
+                "field_notes",
                 "attempts",
                 "activity",
                 "completions",
@@ -339,6 +343,122 @@ def refill(request: Request):
     with learner_database(request, write=True) as db:
         db.execute("UPDATE learners SET hearts=5 WHERE id=?", (rules.LEARNER,))
         return {"hearts": 5}
+
+
+@app.get("/api/field/catalog")
+def field_catalog():
+    return [
+        {k: v for k, v in scene.items() if k != "steps"} for scene in fieldwork.library().values()
+    ]
+
+
+@app.post("/api/field/play")
+def field_play(body: fieldwork.Run):
+    return fieldwork.evaluate(body)[0]
+
+
+@app.post("/api/field/finish")
+def field_finish(body: fieldwork.Run, request: Request):
+    result, mistakes, learned = fieldwork.evaluate(body)
+    if not result["done"]:
+        raise HTTPException(409, "Finish the mission first.")
+    with learner_database(request, True) as db:
+        db.execute(
+            "INSERT OR IGNORE INTO field_runs VALUES (?,1,?,?,?,?,?)",
+            (
+                str(body.id),
+                body.key,
+                today().isoformat(),
+                json.dumps([x.model_dump() for x in body.entries]),
+                json.dumps(mistakes),
+                json.dumps(learned),
+            ),
+        )
+    return {"saved": True}
+
+
+class FieldNote(BaseModel):
+    name: str = Field(pattern=r"^(itinerary|tomorrow|shelf|capsule|room|pins|review|goal)$")
+    value: str = Field(max_length=5000)
+
+    @field_validator("value")
+    @classmethod
+    def valid_note(cls, value, info):
+        name = info.data.get("name")
+        if name in {"itinerary", "shelf", "pins", "room", "review", "capsule"}:
+            try:
+                data = json.loads(value)
+            except ValueError:
+                raise ValueError("Invalid notebook entry.") from None
+            if name == "capsule":
+                if not (
+                    isinstance(data, dict)
+                    and isinstance(data.get("text"), str)
+                    and 0 < len(data["text"]) <= 240
+                    and type(data.get("count")) is int
+                    and data["count"] >= 0
+                ):
+                    raise ValueError("Invalid capsule.")
+            elif (
+                not isinstance(data, list)
+                or len(data) > 64
+                or not all(isinstance(s, str) and len(s) <= 256 for s in data)
+            ):
+                raise ValueError("Invalid list.")
+            elif name == "itinerary" and (
+                len(data) != 3 or any(k not in fieldwork.SCENES for k in data)
+            ):
+                raise ValueError("Unknown itinerary.")
+        if name == "tomorrow" and value not in fieldwork.SCENES:
+            raise ValueError("Unknown mission.")
+        return value
+
+
+@app.post("/api/field/note")
+def field_note(body: FieldNote, request: Request):
+    with learner_database(request, True) as db:
+        db.execute("INSERT OR REPLACE INTO field_notes VALUES(1,?,?)", (body.name, body.value))
+    return {"saved": True}
+
+
+@app.get("/api/field/journal")
+def field_journal(request: Request):
+    with learner_database(request) as db:
+        runs = [
+            dict(r)
+            for r in db.execute(
+                "SELECT id,scene,day,entries,mistakes,learned FROM field_runs WHERE learner_id=1 ORDER BY rowid"
+            )
+        ]
+        for r in runs:
+            for k in ("entries", "mistakes", "learned"):
+                r[k] = json.loads(r[k])
+        skills = [
+            dict(r)
+            for r in db.execute("""SELECT s.id,s.title,c.name course,u.title unit,u.id unit_id,
+            (SELECT count(*) FROM skills WHERE unit_id=u.id) unit_size,co.day
+            FROM completions co JOIN skills s ON co.skill_id=s.id JOIN units u ON s.unit_id=u.id JOIN courses c ON u.course_id=c.id WHERE co.learner_id=1""")
+        ]
+        lesson_review = []
+        for row in db.execute("SELECT response FROM submissions ORDER BY rowid DESC LIMIT 150"):
+            graded = json.loads(row[0])
+            if not graded["correct"]:
+                item = graded["session"].get("exercise")
+                if item and item["kind"] != "match":
+                    lesson_review.append(
+                        {
+                            "clue": item.get("text", item["prompt"]),
+                            "term": graded["solution"],
+                            "reason": item["prompt"],
+                        }
+                    )
+        return {
+            "runs": runs,
+            "skills": skills,
+            "lesson_review": lesson_review,
+            "notes": dict(db.execute("SELECT name,value FROM field_notes WHERE learner_id=1")),
+            "week_start": (today() - timedelta(days=6)).isoformat(),
+        }
 
 
 site = Path(os.environ.get("FRONTEND_DIST", ROOT.parent / "frontend" / "out"))

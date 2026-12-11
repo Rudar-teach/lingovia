@@ -32,6 +32,7 @@ export function Player({
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [planned, setPlanned] = useState("");
   const [leave, setLeave] = useState(false);
   const [reset, setReset] = useState(0);
   const retryId = useRef("");
@@ -218,6 +219,33 @@ export function Player({
             ✦　✧　✦
           </div>
           <img className="reward-fox" src="/art/pip.webp" alt="" />
+          <p>Choose tomorrow’s field mission</p>
+          {["rail", "cafe"].map((k) => (
+            <button
+              className="secondary"
+              aria-pressed={planned === k}
+              key={k}
+              onClick={async () => {
+                try {
+                  await api("/field/note", "POST", {
+                    name: "tomorrow",
+                    value: k,
+                  });
+                  setPlanned(k);
+                } catch (e) {
+                  setError((e as Error).message);
+                }
+              }}
+            >
+              {k === "rail" ? "Train station" : "Café conversation"}
+            </button>
+          ))}
+          {planned && (
+            <p role="status">
+              Saved in your <a href="/field/">travel journal</a>.
+            </p>
+          )}
+          {error && <p role="alert">{error}</p>}
           <p>
             You finished <b>{session.title}</b>.
           </p>

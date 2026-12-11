@@ -330,6 +330,9 @@ export function Welcome() {
           <p>
             Pick a course, see what you’ll learn, and try your first question.
           </p>
+          <a className="field-invite" href="/field/">
+            🧭 Explore Passport adventures <span>→</span>
+          </a>
         </div>
         {error && (
           <p className="form-error" role="alert">

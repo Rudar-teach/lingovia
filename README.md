@@ -24,6 +24,22 @@ A language-learning demo built with Next.js, TypeScript, FastAPI, and SQLite. Ch
 
 ![Lingovia’s Italian learning path, with its hillside town, skill trail, fox guide, and daily goal](docs/learning-path.png)
 
+## Passport adventures
+
+Open **Explore Passport adventures** on the home page or **Passport adventures** on the learning path. The Spanish field guide adds 19 standalone activities and a typed final for each of the nine course units. Finish the café mission, open the neighborhood café, pin a phrase, and reopen the dated stamp in the travel journal. Use an account or a consented guest profile to save. Field missions award stamps independently of the course XP and hearts.
+
+| Area | Implemented activities |
+| --- | --- |
+| Missions | Branching café orders, departure-board tickets, luggage descriptions, dinner texts, formal and familiar requests, conversation rescue, US and UK takeaway, suitcase clues, audio with adjustable background sound, and free-text endings. Also includes a menu budget, a festival visit, similar words, sentence ordering and a two-player bakery dialogue. |
+| Neighborhood | Unlockable places, a bakery display, a daylight slider, homestay furniture, a directional scavenger hunt, a three-stop itinerary, and pinned phrases. |
+| Language lab | Bundled Spanish audio, slow playback, tappable captions, local voice postcards, animated vowel diagrams, character tracing, adjustable reading guides, and a photo-and-label activity. Camera labels use learner self-check. Audio tracks use offline-generated eSpeak NG voices. |
+| Travel journal | Mistake and low-confidence review, contextual explanations, fading word hints, five-question shelf practice, goal-based mission suggestions, weekly recap, stamps, unit postcards and finals, first/latest comparisons, tomorrow’s mission, collectible creatures, cross-course skill groups, shareable challenges, sentence capsules and printable phrase cards. |
+| Market pack | A scoped service worker caches five questions on explicit download. Signed-in learners can practise offline. A queue syncs finished attempts back to the downloading account and the server validates the answers. Remove pack clears the local copy. |
+
+`backend/fieldwork.py` defines the scene manuscript, materializes it in SQLite and grades each dialogue transcript. `field_scenes` holds content, `field_runs` records validated completions under unique attempt IDs, and `field_notes` stores each learner’s preferences. The field endpoints in `backend/main.py` expose the catalog, play, finish, journal and note operations. `frontend/app/field/` hosts the guide. The four Field components render missions, the neighborhood, media and the journal. The standalone pack is in `frontend/public/pack/`.
+
+The field guide centres on Spanish with a regional English activity and Japanese/Korean script exercises. Unit finals use each course’s own vocabulary. The voice recorder needs microphone permission. Recordings and photos stay in the open tab. Completed online missions sync across devices. Only the market pack supports offline practice. Shared challenge links contain a random activity seed and can be played by anyone holding the link.
+
 ## Run the production build locally
 
 Use Python 3.12 and Node.js 20.16 or 22 with npm. Run the following commands from the repository root.

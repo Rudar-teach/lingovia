@@ -33,6 +33,7 @@ export default function Policies() {
         email collection or password recovery.
       </p>
       <h2>Providers and measurement</h2>
+      <p>Passport adventures save completed mission answers, guesses, study notes, and stamps with your learner profile. The camera and microphone activities keep media in the open tab. The optional offline pack saves its questions and pending attempts on this device. Use Remove pack in the pack screen to clear them.</p>
       <p>
         Vercel hosts the site, private database files, and operational logs.
         Infrastructure requests can include an IP address, time, and browser

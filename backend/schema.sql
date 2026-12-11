@@ -50,6 +50,16 @@ CREATE TABLE IF NOT EXISTS learner_achievements (
     PRIMARY KEY(learner_id, achievement_id)
 );
 CREATE INDEX IF NOT EXISTS skills_by_unit ON skills(unit_id, id);
+CREATE TABLE IF NOT EXISTS field_runs (
+    id TEXT PRIMARY KEY, learner_id INTEGER NOT NULL REFERENCES learners, scene TEXT NOT NULL,
+    day TEXT NOT NULL, entries TEXT NOT NULL, mistakes TEXT NOT NULL, learned TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS field_history ON field_runs(learner_id,day);
+CREATE TABLE IF NOT EXISTS field_scenes(key TEXT PRIMARY KEY,data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS field_notes (
+    learner_id INTEGER NOT NULL REFERENCES learners, name TEXT NOT NULL, value TEXT NOT NULL,
+    PRIMARY KEY(learner_id,name)
+);
 CREATE INDEX IF NOT EXISTS units_by_course ON units(course_id, id);
 CREATE TABLE IF NOT EXISTS consent (
     id INTEGER PRIMARY KEY CHECK(id=1), version TEXT NOT NULL, accepted_at TEXT NOT NULL,

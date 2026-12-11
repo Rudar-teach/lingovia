@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Market travel pack · Lingovia</title>
+    <style>
+      body {
+        font: 18px system-ui;
+        color: #214b39;
+        background: #f6f5e9;
+        max-width: 44rem;
+        margin: 6vh auto;
+        padding: 20px;
+      }
+      main {
+        background: white;
+        padding: 24px;
+        border: 1px solid #c6d6bd;
+        border-radius: 20px;
+      }
+      button {
+        background: #eff7e6;
+        color: #204732;
+        padding: 10px 16px;
+        border: 1px solid #abc2a1;
+        border-radius: 10px;
+        cursor: pointer;
+        margin: 4px;
+        font: inherit;
+      }
+      a {
+        color: #285d43;
+      }
+    </style>
+  </head>
+  <body>
+    <a href="/field/">← Passport adventures</a>
+    <main>
+      <h1>Market travel pack</h1>
+      <p>
+        Five Spanish shopping words. Download while signed in to save offline
+        results to this account later.
+      </p>
+      <button id="install">Download pack</button
+      ><button id="sync">Sync completed trips</button
+      ><button id="erase">Remove pack</button>
+      <p id="status" role="status"></p>
+      <h2 id="question"></h2>
+      <div id="choices"></div>
+    </main>
+    <script src="/pack/market.js"></script>
+  </body>
+</html>

@@ -1,0 +1,282 @@
+.field {
+  background: #f5f5e9;
+  color: #1d4234;
+  min-height: 100vh;
+}
+.field main,
+.field footer,
+.field-nav {
+  max-width: 1080px;
+  margin: auto;
+  padding: 18px 28px;
+}
+.field-nav,
+.field-nav nav,
+.field-hero,
+.field-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.field-nav a,
+.field footer a {
+  color: #245b43;
+  text-decoration: none;
+  font-weight: 800;
+}
+.field-hero {
+  border-radius: 24px;
+  background:
+    linear-gradient(100deg, #194a39 30%, #315d42aa),
+    url("/art/tuscan-diorama.webp") center/cover;
+  padding: 28px 35px;
+  color: #fffbed;
+  box-shadow: 0 6px 0 #b2c1a6;
+}
+.field-hero h1 {
+  font-size: clamp(30px, 5vw, 52px);
+  margin: 6px 0;
+}
+.field-hero img {
+  width: clamp(65px, 16vw, 140px);
+}
+.field-hero small,
+.mission-grid small {
+  letter-spacing: 0.08em;
+  font-weight: 800;
+}
+.field-tabs {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 24px 0;
+}
+.field button,
+.field select,
+.field input:not([type="checkbox"]):not([type="range"]),
+.field textarea {
+  border: 1px solid #adbeaa;
+  border-radius: 10px;
+  background: white;
+  color: #214d3b;
+  font: inherit;
+  padding: 8px 13px;
+  max-width: 100%;
+}
+.field button {
+  font-weight: 750;
+  box-shadow: 0 2px 0 #bdd0b8;
+  margin: 3px;
+  cursor: pointer;
+}
+.field button:hover,
+.field button[aria-pressed="true"],
+.field .selected {
+  background: #daf1c5;
+}
+.field button:active {
+  transform: translateY(2px);
+}
+.field button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.field-panel {
+  background: #fffef8;
+  border: 1px solid #cfdbc4;
+  border-radius: 18px;
+  padding: clamp(16px, 3vw, 30px);
+  margin: 18px 0;
+  box-shadow: 0 4px 0 #dde3d2;
+}
+.field-panel :is(h2, h3, h4, p) {
+  margin: 8px 0 12px;
+}
+.field-panel label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 9px;
+  flex-wrap: wrap;
+}
+.field-panel select,
+.field-panel textarea,
+.field audio {
+  max-width: 100%;
+}
+.field-options,
+.field-audio {
+  margin: 15px 0;
+}
+.field-prompt {
+  font-size: 1.25rem;
+  white-space: pre-line;
+}
+.field-feedback,
+.field-message {
+  background: #eaf2dc;
+  border-left: 4px solid #609857;
+  padding: 12px;
+}
+.mission-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 12px;
+}
+.mission-grid button {
+  display: grid;
+  text-align: left;
+  gap: 4px;
+  padding: 18px;
+  background: #fffdf5;
+}
+.mission-grid span {
+  font-size: 28px;
+}
+.mission-grid small {
+  font-size: 11px;
+}
+.village {
+  background:
+    linear-gradient(#cee6d6aa, #fbefca99),
+    url("/art/tuscany.webp") center/cover;
+  min-height: 155px;
+  border-radius: 18px;
+  display: grid;
+  align-content: space-between;
+  padding: 16px;
+  margin: 12px 0;
+}
+.village.night {
+  background:
+    linear-gradient(#172e50cf, #2c375777),
+    url("/art/tuscany.webp") center/cover;
+  color: white;
+}
+.field-room,
+.street {
+  background: #edf1dc;
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 30px;
+}
+.street {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 220px;
+  text-align: center;
+}
+.street span {
+  border: 1px dashed #93aa89;
+}
+.tracepad,
+.mouth {
+  display: block;
+  max-width: 200px;
+  width: 100%;
+  background: #f3eedf;
+  border-radius: 12px;
+}
+.tracepad {
+  touch-action: none;
+}
+.stroke-guide {
+  stroke: #599268;
+  stroke-width: 5;
+  stroke-linecap: round;
+  fill: none;
+  stroke-dasharray: 1;
+  animation: draw 0.8s both;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.hunt-photo {
+  display: block;
+  max-width: min(300px, 100%);
+  max-height: 220px;
+}
+.stamp-btn small,
+.constellation small {
+  display: block;
+}
+.constellation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.constellation section {
+  flex: 1;
+  min-width: 140px;
+  background: #eff4e7;
+  padding: 12px;
+  border-radius: 10px;
+}
+.field-entry {
+  display: inline-block;
+  color: #216543;
+  font-weight: 850;
+  margin: 8px 12px 12px 0;
+}
+.field-message {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+}
+.field textarea {
+  display: block;
+  min-height: 60px;
+}
+.field footer {
+  padding-bottom: 30px;
+}
+@media (max-width: 580px) {
+  .field main,
+  .field footer,
+  .field-nav {
+    padding: 12px;
+  }
+  .field-hero {
+    padding: 16px;
+  }
+  .field-hero img {
+    width: 62px;
+  }
+  .field-nav nav {
+    gap: 8px;
+  }
+  .field-tabs {
+    gap: 2px;
+  }
+  .field-tabs button {
+    font-size: 13px;
+  }
+  .field-nav .brand {
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stroke-guide {
+    animation: none;
+  }
+}
+@media print {
+  .field-nav,
+  .field-hero,
+  .field-tabs,
+  .field footer,
+  .field-message,
+  .field-panel:not(.print-card),
+  .print-card button {
+    display: none !important;
+  }
+  .print-card {
+    box-shadow: none;
+  }
+}
