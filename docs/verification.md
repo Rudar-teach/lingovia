@@ -21,6 +21,14 @@ Gitleaks scanned Git history with redaction. No secrets were reported. Private k
 
 ## Functional and performance checks
 
+### Passport adventures, learner support and timed hearts
+
+- The production field API graded the complete answer path in all 19 standalone missions and nine unit finals. Browser checks covered a branching café order, mistake feedback, a dated stamp, place unlocking, a pinned phrase, the directional walk, a shared challenge, and a microphone recording using a simulated device. Firefox and WebKit selected a real WebP file and completed the photo-label activity. The camera drill uses manual checks.
+- On Vercel, Edge downloaded the five-question pack, reloaded it while offline, completed it, reconnected, and verified its saved trip in the same learner’s journal.
+- The signed-in help test saw the learner’s actual four hearts after a wrong field answer. Retrying that submission left four hearts. Ask Pip opened the leaderboard and the visual guide. The original walkthrough played from the production origin, and YouTube’s metadata endpoint confirmed the authorship and titles of both external references.
+- A newly registered learner moved from fifth place at 0 XP to fourth place at 15 XP after one Spanish lesson. Three lessons and the first unit final produced 60 XP. Retrying the final left the total at 60.
+- A deterministic clock test covered five deductions, the 299-second boundary, the first and second heart grants, preservation of the next deadline after another mistake, and the five-heart maximum. The production browser then spent all five hearts, confirmed an immediate refill request returned zero, waited without refreshing until one heart appeared, completed the lesson, and verified XP, rank, locks and mobile persistence.
+
 - The public home page lists American English, Spanish, French, British English, Korean, Japanese, and Italian. The rule suite graded all 145 exercises in the 29 lessons. The production browser check opened all seven previews, checked three goals per course, and verified both outcomes of a sample question before any learner cookie was created.
 - Created a disposable Spanish learner on Vercel, confirmed a fresh start at 0 XP, and verified that a case-insensitive duplicate username and an incorrect password were rejected. Completing the five exercises unlocked the next Spanish skill and awarded 15 XP, including after a completion retry.
 - Switched to Korean, opened a fresh mobile browser session and signed in with the same account. Verified the selected course and XP, switched back to Spanish, and found the completed skill and first-lesson achievement. Logged out of one browser, used the other to export learning data and delete the account, then verified that sign-in with its former credentials failed.
@@ -70,5 +78,7 @@ python tests/accounts_smoke.py
 python tests/accounts_smoke.py --url https://lingovia-ten.vercel.app
 python tests/browser_smoke.py
 python tests/browser_smoke.py --url https://lingovia-ten.vercel.app
+python tests/field_smoke.py --url https://lingovia-ten.vercel.app
+python tests/help_smoke.py --url https://lingovia-ten.vercel.app
 npm audit --prefix frontend --omit=dev
 ```
