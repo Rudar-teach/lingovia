@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { HintButton } from "./HintButton";
-import { type Actions, type Term, arrayNote, vocabulary } from "../lib/field";
-export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
+import { type Term, arrayNote } from "../lib/field";
+import {usePassport,type TripActions} from "../lib/passport";
+export function FieldJournal({ journal:j,play,save }: TripActions) {
+ const {scenes,words,labels,t,course}=usePassport();
+ const vocabulary=words.map(w=>[w.text,w.icon]);
   const [quiz, Z] = useState<Term[]>([]),
     [index, I] = useState(0),
     [answer, A] = useState(""),
@@ -11,7 +14,7 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
     [compare, B] = useState(""),
     [share, L] = useState("");
   const title = (k: string) =>
-    scenes.find((s) => s.key === k)?.title ||
+    scenes.find((s) => (s.key===k||s.slug===k))?.title ||
     (k.startsWith("share-") ? "A friend’s market challenge" : k);
   const shelf = arrayNote(j.notes, "shelf"),
     pins = arrayNote(j.notes, "pins");
@@ -19,7 +22,7 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
   const terms = j.runs.flatMap((r) => r.learned),
     review = [
       ...new Map(
-        [...j.runs.flatMap((r) => r.mistakes), ...(j.lesson_review || [])].map(
+        [...j.runs.flatMap((r) => r.mistakes), ].map(
           (t) => [t.term, t],
         ),
       ).values(),
@@ -51,7 +54,7 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
   };
   const options = vocabulary
     .filter(([w]) => shelf.includes(w))
-    .map(([term, clue]) => ({ term, clue, reason: "Spanish vocabulary" }));
+    .map(([term, clue]) => ({ term, clue, reason: t("Vocabulary shelf") }));
   function begin(list: Term[]) {
     setReviewRun(crypto.randomUUID());
     Z(Array.from({ length: 5 }, (_, i) => list[i % list.length]));
@@ -68,18 +71,17 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
   return (
     <>
       <section className="field-panel">
-        <h2>Skills passport</h2>
+        <h2>{t("Skills passport")}</h2>
         <p>
-          Finish a field mission to collect its dated stamp. Select a stamp to
-          replay the challenge.
+          {t("Finish a mission to earn a stamp.")}
         </p>
         {stamps.map((k) => (
-          <button className="stamp-btn" key={k} onClick={() => play(k)}>
-            {scenes.find((s) => s.key === k)?.icon} {title(k)}
+          <button className="stamp-btn" key={k} onClick={() => play(k.replace(/^p[1-7]-/,""))}>
+            {scenes.find((s) => (s.key===k||s.slug===k))?.icon} {title(k)}
             <small>{j.runs.find((r) => r.scene === k)?.day}</small>
           </button>
         ))}
-        <h3>Weekly recap</h3>
+        <h3>{t("Weekly recap")}</h3>
         {week.length ? (
           Array.from(new Set(week.map((r) => r.scene)))
             .slice(-3)
@@ -90,16 +92,16 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
               </p>
             ))
         ) : (
-          <p>Your first completed mission this week will appear here.</p>
+          <p>{t("Finish a mission to earn a stamp.")}</p>
         )}
         {j.notes.tomorrow && (
           <button onClick={() => play(j.notes.tomorrow)}>
-            Next challenge · {title(j.notes.tomorrow)}
+            {t("Tomorrow’s challenge")} · {title(j.notes.tomorrow)}
           </button>
         )}
       </section>
       <section className="field-panel">
-        <h2>Vocabulary shelf</h2>
+        <h2>{t("Vocabulary shelf")}</h2>
         {vocabulary.map(([w, m, icon]) => (
           <button
             key={w}
@@ -115,15 +117,15 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
               )
             }
           >
-            {icon} {w} · {m}
+            {m} {w}
           </button>
         ))}
         <p>
           <button disabled={!options.length} onClick={() => begin(options)}>
-            Practise five shelf words
+            {t("Review")}
           </button>
           <button disabled={!review.length} onClick={() => begin(review)}>
-            Replay mistakes and guesses ({review.length})
+            {t("Review mistakes")} ({review.length})
           </button>
         </p>
         {card && (
@@ -142,7 +144,7 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
                   : card.term.split(" ").reverse().join(" · ")}
             </p>
             {level === 2 &&
-              [...new Set([...card.term.split(" "), "ayer", "hoy"])]
+              [...new Set([...card.term.split(" "), words[3].text, words[4].text])]
                 .sort()
                 .map((w) => (
                   <button key={w} onClick={() => A((answer + " " + w).trim())}>
@@ -151,11 +153,11 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
                 ))}
             <HintButton
               key={reviewRun + ":" + index}
-              path={"/hints/journal/" + reviewRun + "/" + index}
-              term={card.term}
+              path={"/hints/journal/" + reviewRun + "/" + index+"?scene=p"+course.id+"-shelf"}
+              term={card.term} labels={labels}
             />
             <input
-              aria-label="Recall answer"
+              aria-label={t("Your answer")}
               value={answer}
               onChange={(e) => A(e.target.value)}
             />
@@ -171,27 +173,27 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
                   I(index + 1);
                   A("");
                   H(Math.max(0, level - 1));
-                  F(index === 4 ? "Five reviews complete." : "Correct!");
+                  F(index === 4 ? t("Done") : t("Correct"));
                 } else {
-                  F("Try again · " + card.reason);
+                  F(t("Try again"));
                   H(1);
                 }
               }}
             >
-              Check recall
+              {t("Check answer")}
             </button>
           </div>
         )}
         <p role="status">{feedback}</p>
       </section>
       <section className="field-panel">
-        <h2>Before and after</h2>
+        <h2>{t("Review")}</h2>
         <select
-          aria-label="Compare attempts"
+          aria-label={t("Review")}
           value={compare}
           onChange={(e) => B(e.target.value)}
         >
-          <option value="">Choose a stamped mission</option>
+          <option value="">{t("Skills passport")}</option>
           {stamps.map((k) => (
             <option key={k} value={k}>
               {title(k)}
@@ -203,51 +205,46 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
           [first, last].map((r, i) => (
             <div key={i}>
               <h4>
-                {i ? "Latest" : "First"} · {r.day}
+                {t(i ? "Latest attempt" : "First attempt")} · {r.day}
               </h4>
               {r.entries.map((e) => e.value).join(" → ")}
             </div>
           ))}
       </section>
       <section className="field-panel">
-        <h2>Postcards from Pip</h2>
+        <h2>{t("Postcards from Pip")}</h2>
         {!units.length && (
-          <p>Complete all the skills in a course unit to open its postcard.</p>
+          <p>{t("Locked")}</p>
         )}
         {units.map((u) => (
           <article key={u.unit_id} className="village">
             <img src="/art/pip.webp" width="65" alt="Pip" />
-            <b>Greetings from {u.unit}!</b>
-            <p>
-              You finished every stop on the {u.course} trail. See you at the
-              next station! — Pip
-            </p>
+            <b>{t("Unit")} {units.indexOf(u)+1} · {t("Done")}</b>
             <button onClick={() => play("unit-" + u.unit_id)}>
-              Take this unit’s final mission
+              {t("Final mission")}
             </button>
           </article>
         ))}
-        <h3>Word creatures</h3>
+        <h3>{t("Word creatures")}</h3>
         {[
           ["Café", "☕🦊", "Café fox"],
           ["Station", "🚂🦉", "Station owl"],
           ["Plaza", "🌷🐇", "Garden hare"],
         ].map(([place, icon, name]) => {
           const count = stamps.filter(
-            (k) => scenes.find((s) => s.key === k)?.place === place,
+            (k) => scenes.find((s) => (s.key===k||s.slug===k))?.place_key === (place==="Plaza"?"Square":place),
           ).length;
           return (
             <p key={place}>
-              {count >= 2 ? icon + " " + name : "🔒 " + name} ·{" "}
-              {Math.min(count, 2)}/2 different {place} missions
+              {count>=2?icon:"🔒"} {t(place==="Plaza"?"Square":place)} · {Math.min(count,2)}/2
             </p>
           );
         })}
-        <h3>Skill constellation</h3>
+        <h3>{t("Skill constellation")}</h3>
         <div className="constellation">
           {["Greetings", "Food and drinks", "Travel"].map((group, i) => (
             <section key={group}>
-              <b>✦ {group}</b>
+              <b>✦ {t(["Everyday conversation","Café","Travel"][i])}</b>
               {j.skills
                 .filter((s) =>
                   [
@@ -258,7 +255,7 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
                 )
                 .map((s) => (
                   <small key={s.id}>
-                    └ {s.course} · {s.title}
+                    └ ✦ {s.id}
                   </small>
                 ))}
             </section>
@@ -266,10 +263,10 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
         </div>
       </section>
       <section className="field-panel">
-        <h2>Sentence time capsule</h2>
-        {earlier && <p>Your earlier sentence · {earlier.text}</p>}
+        <h2>{t("Sentence time capsule")}</h2>
+        {earlier && <p>{t("Sentence time capsule")} · {earlier.text}</p>}
         <textarea
-          aria-label="Sentence for your capsule"
+          aria-label={t("Sentence time capsule")}
           maxLength={240}
           value={capsule}
           onChange={(e) => C(e.target.value)}
@@ -285,21 +282,21 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
             )
           }
         >
-          {earlier ? "Save improved sentence" : "Seal sentence"}
+          {t("Save")}
         </button>
         {earlier && earlier.count >= j.skills.length && (
-          <p>Complete another course skill to revise it.</p>
+          <p>{t("Complete another course skill to revise your sentence.")}</p>
         )}
       </section>
       <section className="field-panel print-card">
-        <h2>My travel card</h2>
+        <h2>{t("Print travel card")}</h2>
         <label>
           <input
             type="checkbox"
             checked={guides}
             onChange={(e) => showGuides(e.target.checked)}
           />{" "}
-          Include available pronunciation guides
+          {t("Reading support")}
         </label>
         {[...new Set([...pins, ...terms.map((t) => t.term)])].map((w) => (
           <p key={w}>
@@ -309,16 +306,15 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
         ))}
         {!pins.length && !terms.length && (
           <p>
-            Pin a neighborhood phrase or complete a mission to fill your card.
+            {t("Finish a mission to earn a stamp.")}
           </p>
         )}
-        <button onClick={() => window.print()}>Print travel card</button>
+        <button onClick={() => window.print()}>{t("Print travel card")}</button>
       </section>
       <section className="field-panel">
-        <h2>Challenge a friend</h2>
+        <h2>{t("Share challenge")}</h2>
         <p>
-          Share a five-question market challenge. The link contains only the
-          activity.
+          {t("Market vocabulary")} · 5
         </p>
         <button
           onClick={() => {
@@ -330,12 +326,12 @@ export function FieldJournal({ journal: j, scenes, play, save }: Actions) {
             navigator.clipboard?.writeText(link).catch(() => {});
           }}
         >
-          Get challenge link
+          {t("Share challenge")}
         </button>
         {share && (
           <input
             readOnly
-            aria-label="Private challenge link"
+            aria-label={t("Share challenge")}
             value={share}
             onFocus={(e) => e.target.select()}
           />

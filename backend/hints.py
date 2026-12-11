@@ -81,4 +81,11 @@ def current_clue(db, activity, run, position, scene, term):
     if state["done"] or state["position"] != position:
         raise HTTPException(409, "This mission has moved to another question.")
     item = fieldwork.mission(scene)["steps"][position]
+    from . import passport
+    cid=passport.course_of(scene)
+    if cid:
+        text=passport.labels(cid)
+        wrong=next((v for v in item["options"] if v not in item["answers"]),None)
+        if item["kind"]=="choice" and wrong: return text["Rule out"]+" · "+wrong
+        return text["Starts with"]+" · "+item["answers"][0][:1]
     return clue_for(item["kind"], item["answers"], item["options"])

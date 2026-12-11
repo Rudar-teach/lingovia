@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool, field_validator
 
-from . import accounts, fieldwork, hints, rules
+from . import accounts, fieldwork, hints, passport, rules
 from .accounts import POLICY
 from .catalog import COURSES, catalog
 from .db import ROOT, database
@@ -356,16 +356,36 @@ def refill(request: Request):
         return rules.heart_state(db)
 
 
+def active_course(db):
+    return db.execute("SELECT course_id FROM enrollment WHERE learner_id=1").fetchone()[0]
+
+
+def check_passport_course(db,key):
+    course=passport.course_of(key)
+    if course and course!=active_course(db):
+        raise HTTPException(409,"Course changed. Reopen Passport adventures.")
+
+
+@app.get("/api/passport")
+def current_passport(request:Request):
+    with accounts.signed_in(request) as db:
+        cid=active_course(db)
+        name,native,locale,flag=COURSES[cid]
+        return {"course":{"id":cid,"name":native,"locale":locale,"flag":flag},"username":db.execute("SELECT username FROM account").fetchone()[0],
+                "labels":passport.labels(cid),"scenes":[{k:v for k,v in r.items() if k!="steps"} for r in passport.catalog(cid).values()],
+                "words":[{"key":k,"text":passport.labels(cid)[k],"icon":icon} for k,icon in zip(passport.WORDS,passport.ICONS)]}
+
+
 @app.get("/api/field/catalog")
-def field_catalog():
-    return [
-        {k: v for k, v in scene.items() if k != "steps"} for scene in fieldwork.library().values()
-    ]
+def field_catalog(request:Request):
+    return current_passport(request)["scenes"]
 
 
 @app.post("/api/field/play")
-def field_play(body: fieldwork.Run):
-    return fieldwork.evaluate(body)[0]
+def field_play(body: fieldwork.Run,request:Request):
+    with accounts.signed_in(request) as db:
+        check_passport_course(db,body.key)
+        return fieldwork.evaluate(body)[0]
 
 
 @app.post("/api/field/finish")
@@ -373,15 +393,17 @@ def field_finish(body: fieldwork.Run, request: Request):
     result, mistakes, learned = fieldwork.evaluate(body)
     if not result["done"]:
         raise HTTPException(409, "Finish the mission first.")
-    with learner_database(request, True) as db:
-        first = not db.execute("SELECT 1 FROM field_runs WHERE scene=?", (body.key,)).fetchone()
-        if body.key.startswith("unit-"):
-            unit = int(body.key[5:])
+    with accounts.signed_in(request, True) as db:
+        check_passport_course(db,body.key)
+        unit_key=body.key[3:] if passport.course_of(body.key) else body.key
+        first = not db.execute("SELECT 1 FROM field_runs WHERE scene IN (?,?)", (body.key,unit_key)).fetchone()
+        if unit_key.startswith("unit-"):
+            unit = int(unit_key[5:])
             if db.execute(
                 "SELECT 1 FROM skills WHERE unit_id=? AND id NOT IN (SELECT skill_id FROM completions WHERE learner_id=1)",
                 (unit,),
             ).fetchone():
-                raise HTTPException(403, "Complete the unit’s skills first.")
+                raise HTTPException(403, "Complete the unitâ€™s skills first.")
         inserted = db.execute(
             "INSERT OR IGNORE INTO field_runs VALUES (?,1,?,?,?,?,?)",
             (
@@ -393,7 +415,7 @@ def field_finish(body: fieldwork.Run, request: Request):
                 json.dumps(learned),
             ),
         )
-        award = 15 if inserted.rowcount and first and body.key.startswith("unit-") else 0
+        award = 15 if inserted.rowcount and first and unit_key.startswith("unit-") else 0
         if award:
             db.execute("UPDATE learners SET xp=xp+? WHERE id=1", (award,))
             db.execute(
@@ -406,7 +428,8 @@ def field_finish(body: fieldwork.Run, request: Request):
 @app.post("/api/field/turn")
 def field_turn(body: fieldwork.Run, request: Request):
     result = fieldwork.evaluate(body)[0]
-    with learner_database(request, True) as db:
+    with accounts.signed_in(request, True) as db:
+        check_passport_course(db,body.key)
         turn = len(body.entries)
         if turn:
             payload = json.dumps([e.model_dump() for e in body.entries])
@@ -476,15 +499,19 @@ class FieldNote(BaseModel):
 
 
 @app.post("/api/field/note")
-def field_note(body: FieldNote, request: Request):
-    with learner_database(request, True) as db:
-        db.execute("INSERT OR REPLACE INTO field_notes VALUES(1,?,?)", (body.name, body.value))
+def field_note(body: FieldNote, request: Request, course:int|None=None):
+    with accounts.signed_in(request, True) as db:
+        name=body.name
+        if course is not None:
+            if course!=active_course(db): raise HTTPException(409,"Course changed.")
+            name=f"p{course}/{name}"
+        db.execute("INSERT OR REPLACE INTO field_notes VALUES(1,?,?)",(name,body.value))
     return {"saved": True}
 
 
 @app.get("/api/field/journal")
-def field_journal(request: Request):
-    with learner_database(request) as db:
+def field_journal(request: Request, course:int|None=None):
+    with accounts.signed_in(request) as db:
         runs = [
             dict(r)
             for r in db.execute(
@@ -500,6 +527,18 @@ def field_journal(request: Request):
             (SELECT count(*) FROM skills WHERE unit_id=u.id) unit_size,co.day
             FROM completions co JOIN skills s ON co.skill_id=s.id JOIN units u ON s.unit_id=u.id JOIN courses c ON u.course_id=c.id WHERE co.learner_id=1""")
         ]
+        notes=dict(db.execute("SELECT name,value FROM field_notes WHERE learner_id=1"))
+        if course is not None:
+            if course!=active_course(db): raise HTTPException(409,"Course changed.")
+            prefix=f"p{course}/"
+            legacy_notes={k:v for k,v in notes.items() if "/" not in k and course==3}
+            notes={k[len(prefix):]:v for k,v in notes.items() if k.startswith(prefix)}
+            notes={**legacy_notes,**notes}
+            for r in runs:
+                if course==3 and r["scene"] in fieldwork.SCENES:
+                    r["scene"]=passport.key_for(course,r["scene"])
+            runs=[r for r in runs if passport.course_of(r["scene"])==course]
+            skills=[s for s in skills if s["course"]==COURSES[course][0]]
         lesson_review = []
         for row in db.execute("SELECT response FROM submissions ORDER BY rowid DESC LIMIT 150"):
             graded = json.loads(row[0])
@@ -517,7 +556,7 @@ def field_journal(request: Request):
             "runs": runs,
             "skills": skills,
             "lesson_review": lesson_review,
-            "notes": dict(db.execute("SELECT name,value FROM field_notes WHERE learner_id=1")),
+            "notes": notes,
             "week_start": (today() - timedelta(days=6)).isoformat(),
         }
 

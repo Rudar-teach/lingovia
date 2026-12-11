@@ -486,6 +486,15 @@ def library():
 
 
 def mission(key):
+    from . import passport
+    course=passport.course_of(key)
+    if course:
+        catalog=passport.catalog(course)
+        slug=key[3:]
+        if re.fullmatch(r"share-[0-9a-f]{24}",slug):
+            base=catalog[passport.key_for(course,"shelf")]
+            return {**base,"key":key,"steps":random.Random(key).sample(base["steps"],5)}
+        return catalog.get(key)
     if re.fullmatch(r"share-[0-9a-f]{24}", key):
         base = library()["shelf"]
         steps = random.Random(key).sample(base["steps"], 5)

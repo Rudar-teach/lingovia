@@ -1,4 +1,4 @@
-const CACHE = "lingovia-market-v1",
+const CACHE = "lingovia-market-v2",
   files = ["/pack/index.html", "/pack/market.js"];
 self.addEventListener("install", (event) =>
   event.waitUntil(

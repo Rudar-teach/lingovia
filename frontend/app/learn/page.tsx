@@ -1,4 +1,5 @@
 "use client";
+import {adventureNames} from "../../lib/passport";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useHearts } from "../../lib/hearts";
@@ -219,9 +220,9 @@ export default function Home() {
             <PathHeading course={data.course.name} flag={data.course.flag}>
               <GuideButton onClick={() => setModal("guide")} />
             </PathHeading>
-            <a href="/field/" className="secondary">
-              🧭 Passport adventures →
-            </a>
+            {data.username && <a href="/field/" className="secondary">
+              🧭 {adventureNames[data.course.id]} →
+            </a>}
             <div className="dashboard-grid">
               <LearningPath
                 course={data.course.name}

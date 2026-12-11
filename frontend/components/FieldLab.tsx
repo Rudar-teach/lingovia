@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { speak, vocabulary } from "../lib/field";
+import { speak } from "../lib/field";
+import {usePassport} from "../lib/passport";
 const glyphs: Record<string, string[]> = {
+  A:["M15 80 L48 15 L85 80","M30 54 L68 54"],
+  L:["M24 15 L24 80 L80 80"],
   ニ: ["M20 32 L78 32", "M12 71 L87 71"],
   い: ["M25 20 Q19 65 34 74 L40 63", "M65 29 Q78 42 80 60"],
   ㄱ: ["M18 25 L78 25 L78 78"],
   ㄴ: ["M20 25 L20 76 L80 76"],
 };
 export function FieldLab() {
-  const [glyph, G] = useState("ニ"),
+  const {course,words,t}=usePassport();
+ const characters=course.id===6?["ㄱ","ㄴ"]:course.id===7?["ニ","い"]:["A","L"];
+ const [glyph,G]=useState(characters[0]),
     [version, J] = useState(0),
     [roman, R] = useState(1),
     [trace, T] = useState<string[]>([]),
@@ -71,35 +76,35 @@ export function FieldLab() {
     } catch {
       stream.current?.getTracks().forEach((t) => t.stop());
       M(
-        "Microphone unavailable. Allow microphone access in this browser to record.",
+        t("Allow microphone access to record."),
       );
     }
   }
   return (
     <>
       <section className="field-panel">
-        <h2>Voice postcard</h2>
-        <p>Saludos desde Madrid. Hoy estoy en la plaza.</p>
+        <h2>{t("Voice postcard")}</h2>
+        <p>{t("Greetings from the square!")}</p>
         <audio
           controls
-          src="/audio/postcard.wav"
-          aria-label="Reference reading"
+          src={"/audio/passport/"+course.id+"/postcard.wav"}
+          aria-label={t("Listen")}
         />
-        <p>Record up to 30 seconds. Your audio stays in this tab.</p>
+        <p>{t("Record up to 30 seconds. Your recording stays in this tab.")}</p>
         <button onClick={record}>
-          {recording ? "Stop recording" : "Record my reading"}
+          {recording ? t("Stop") : t("Record")}
         </button>
         {voice && (
           <>
-            <audio controls src={voice} aria-label="Your recording" />
-            <button onClick={() => V("")}>Discard recording</button>
+            <audio controls src={voice} aria-label={t("Record")} />
+            <button onClick={() => V("")}>{t("Discard")}</button>
           </>
         )}
       </section>
       <section className="field-panel">
-        <h2>Script studio</h2>
+        <h2>{t("Writing studio")}</h2>
         <label>
-          Trace a character
+          {t("Trace the character")}
           <select
             value={glyph}
             onChange={(e) => {
@@ -107,7 +112,7 @@ export function FieldLab() {
               T([]);
             }}
           >
-            {Object.keys(glyphs).map((c) => (
+            {characters.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
@@ -115,7 +120,7 @@ export function FieldLab() {
         <svg
           className="tracepad"
           viewBox="0 0 100 100"
-          aria-label="Trace character with pointer"
+          aria-label={t("Trace the character")}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             const box = e.currentTarget.getBoundingClientRect();
@@ -162,10 +167,10 @@ export function FieldLab() {
             T([]);
           }}
         >
-          Replay stroke order
+          {t("Reset")}
         </button>
         <label>
-          Reading support{" "}
+          {t("Reading support")}{" "}
           <input
             type="range"
             min="0"
@@ -174,25 +179,20 @@ export function FieldLab() {
             onChange={(e) => R(+e.target.value)}
           />
         </label>
-        {[
-          ["駅", "eki", "station"],
-          ["水", "mizu", "water"],
-          ["물", "mul", "water"],
-          ["역", "yeok", "station"],
-        ].map(([w, r, m]) => (
+        {words.slice(0,4).map(w=>[w.text,w.text,w.icon]).map(([w,r,m]) => (
           <p key={w}>
             <b>{w}</b> {roman === 2 ? r : roman === 1 ? r[0] + "…" : ""} · {m}
           </p>
         ))}
       </section>
       <section className="field-panel">
-        <h2>Pronunciation mirror</h2>
-        <p>Spanish vowels · watch the opening between the lips.</p>
+        <h2>{t("Pronunciation")}</h2>
+        <p>{t("Pronunciation")}</p>
         <svg
           className="mouth"
           viewBox="0 0 150 82"
           role="img"
-          aria-label={"Side view of lips for " + mouth}
+          aria-label={t("Pronunciation")+" "+mouth}
         >
           <path
             d="M8 5 Q95 1 118 27 L137 34 L116 38 Q79 26 38 39"
@@ -224,7 +224,7 @@ export function FieldLab() {
             key={v}
             onClick={() => {
               U(v);
-              speak(v);
+              speak(v,course.locale);
             }}
           >
             {v}
@@ -232,20 +232,19 @@ export function FieldLab() {
         ))}
         <p>
           {mouth === "a"
-            ? "Open your jaw comfortably."
+            ? t("Open your jaw comfortably.")
             : mouth === "i"
-              ? "Keep your lips spread and your jaw nearly closed."
-              : "Round your lips and bring them forward."}
+              ? t("Spread your lips slightly.")
+              : t("Round your lips.")}
         </p>
       </section>
       <section className="field-panel">
-        <h2>Camera vocabulary hunt</h2>
+        <h2>{t("Photo hunt")}</h2>
         <p>
-          Find {["water", "a book", "a lamp"][target]} and photograph it. The
-          image stays on this device. Check the label yourself.
+          {t("Choose a photo and label the item.")} {words[[0,7,8][target]].text}
         </p>
         <input
-          aria-label="Photograph object"
+          aria-label={t("Choose photo")}
           type="file"
           accept="image/jpeg,image/png,image/webp"
           capture="environment"
@@ -253,7 +252,7 @@ export function FieldLab() {
             const f = e.target.files?.[0];
             if (!f) return;
             if (f.size > 10e6) {
-              M("Choose a JPEG, PNG or WebP under 10 MB.");
+              M(t("Choose a JPEG, PNG or WebP under 10 MB."));
               return;
             }
             try {
@@ -267,13 +266,13 @@ export function FieldLab() {
               if (header.startsWith("RIFF") && header.slice(8) === "WEBP")
                 mime = "image/webp";
               if (!mime) {
-                M("Choose a JPEG, PNG or WebP image.");
+                M(t("Choose a JPEG, PNG or WebP under 10 MB."));
                 return;
               }
               P(URL.createObjectURL(new Blob([f], { type: mime })));
               M("");
             } catch {
-              M("Could not read this photo. Choose it again.");
+              M(t("Please try again."));
             }
           }}
         />
@@ -282,17 +281,17 @@ export function FieldLab() {
             <img
               className="hunt-photo"
               src={photo}
-              alt="Your object for this round"
+              alt={t("Photo hunt")}
             />
-            {[vocabulary[0], vocabulary[7], vocabulary[8]].map(([term], i) => (
+            {[words[0], words[7], words[8]].map(({text:term}, i) => (
               <button
                 key={term}
                 onClick={() => {
                   if (i === target) {
                     P("");
                     Q((i + 1) % 3);
-                    M("Correct · " + term);
-                  } else M("Try another label.");
+                    M(t("Correct")+" · " +term);
+                  } else M(t("Try again"));
                 }}
               >
                 {term}

@@ -59,7 +59,7 @@ function AccountForm({
           ? { course_id: course.id, adult: agree, accepted: agree }
           : {}),
       });
-      location.assign("/learn/");
+      location.assign("/field/");
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -330,9 +330,9 @@ export function Welcome() {
           <p>
             Pick a course, see what you’ll learn, and try your first question.
           </p>
-          <a className="field-invite" href="/field/">
+          {account?.username && <a className="field-invite" href="/field/">
             🧭 Explore Passport adventures <span>→</span>
-          </a>
+          </a>}
           <a className="tour-entry" href="/guides/">Watch the tour</a>
         </div>
         {error && (

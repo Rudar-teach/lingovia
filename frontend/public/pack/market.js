@@ -2,16 +2,9 @@ const by = (id) => document.getElementById(id),
   note = (text) => {
     by("status").textContent = text;
   };
-const cards = [
-    ["Water", "agua", "pan", "sal"],
-    ["Bread", "leche", "pan", "té"],
-    ["Milk", "leche", "agua", "sal"],
-    ["Tea", "té", "pan", "agua"],
-    ["Salt", "pan", "sal", "té"],
-  ],
-  keys = ["agua", "pan", "leche", "té", "sal"];
-const ownerKey = "lingovia-pack-owner",
-  queueKey = "lingovia-pack-queue";
+let cards,keys,ownerKey,queueKey,passport;
+const cacheKey="lingovia-offline-passport";
+const t=key=>passport.labels[key]||key;
 let pos = 0,
   entries = [],
   busy = false;
@@ -21,9 +14,9 @@ function queue() {
 function render() {
   by("choices").replaceChildren();
   if (pos === 5) {
-    by("question").textContent = "Market trip complete";
+    by("question").textContent = t("Done");
     const b = document.createElement("button");
-    b.textContent = "Practise again";
+    b.textContent = t("Practice again");
     b.onclick = () => {
       pos = 0;
       entries = [];
@@ -39,16 +32,16 @@ function render() {
     b.onclick = () => {
       entries.push({ value, guessed: false });
       if (value !== keys[pos]) {
-        note("Try again. Think of " + cards[pos][0].toLowerCase() + ".");
+        note(t("Try again"));
         return;
       }
       pos++;
-      note("Correct!");
+      note(t("Correct"));
       if (pos === 5 && localStorage.getItem(ownerKey)) {
         const q = queue();
-        q.push({ id: crypto.randomUUID(), key: "shelf", entries });
+        q.push({ id: crypto.randomUUID(), key: "p"+passport.course.id+"-shelf", entries });
         localStorage.setItem(queueKey, JSON.stringify(q));
-        note("Trip saved on device. Sync when online.");
+        note(t("Saved"));
       }
       render();
     };
@@ -64,21 +57,22 @@ by("install").onclick = async () => {
   try {
     const username = await user();
     if (!username) {
-      note("Log in on the main site, then download the pack.");
+      note(t("Sign in to sync this pack."));
       return;
     }
     const owner = localStorage.getItem(ownerKey);
     if (owner && owner !== username) {
-      note("Remove the previous account’s pack first.");
+      note(t("Sign in to sync this pack."));
       return;
     }
     await navigator.serviceWorker.register("/pack/sw.js", { scope: "/pack/" });
     await navigator.serviceWorker.ready;
     localStorage.setItem(ownerKey, username);
-    note("Downloaded. Bookmark this page to practise offline.");
+    localStorage.setItem(cacheKey,JSON.stringify(passport));
+    note(t("Ready offline"));
   } catch {
     note(
-      "Download needs a connection and a browser that supports offline storage.",
+      t("Please try again."),
     );
   }
 };
@@ -87,11 +81,11 @@ async function sync() {
   busy = true;
   try {
     if (!queue().length) {
-      note("No trips waiting to sync.");
+      note(t("No trips waiting"));
       return;
     }
     if ((await user()) !== localStorage.getItem(ownerKey)) {
-      note("Sign in to the account that downloaded this pack.");
+      note(t("Sign in to sync this pack."));
       return;
     }
     while (queue().length) {
@@ -110,9 +104,9 @@ async function sync() {
         JSON.stringify(queue().filter((x) => x.id !== item.id)),
       );
     }
-    note("Trips synced to your passport.");
+    note(t("Saved"));
   } catch {
-    note("Could not sync. Your trips are still on this device.");
+    note(t("Please try again."));
   } finally {
     busy = false;
   }
@@ -120,16 +114,41 @@ async function sync() {
 by("sync").onclick = sync;
 window.addEventListener("online", sync);
 by("erase").onclick = async () => {
-  if (!confirm("Remove the downloaded pack and any unsynced trips?")) return;
+  if (!confirm(t("Remove this pack and its unsynced trips?"))) return;
   localStorage.removeItem(ownerKey);
+  localStorage.removeItem(cacheKey);
   localStorage.removeItem(queueKey);
-  if ("caches" in window) await caches.delete("lingovia-market-v1");
+  if ("caches" in window) await caches.delete("lingovia-market-v2");
   const r = await navigator.serviceWorker?.getRegistration("/pack/");
   await r?.unregister();
   pos = 0;
   entries = [];
   render();
-  note("Removed from this device.");
+  note(t("Done"));
 };
-render();
-if (navigator.onLine && queue().length) void sync();
+async function start(){
+  try {
+    const response=await fetch("/api/passport",{cache:"no-store"});
+    if(response.status===401){localStorage.removeItem(cacheKey);location.replace("/?auth=login");return}
+    if(!response.ok) throw Error("Unavailable");
+    const {username,course,words,labels}=await response.json();
+    passport={username,course,words,labels};
+  } catch {
+    passport=JSON.parse(localStorage.getItem(cacheKey)||"null");
+    if(!passport){location.replace("/field/");return}
+  }
+  const id=passport.username+"-"+passport.course.id;
+  ownerKey="lingovia-pack-owner-"+id;
+  queueKey="lingovia-pack-queue-"+id;
+  keys=passport.words.slice(0,5).map(w=>w.text);
+  cards=keys.map((k,i)=>[passport.words[i].icon,...[k,keys[(i+1)%5],keys[(i+2)%5]].sort()]);
+  document.documentElement.lang=passport.course.locale;
+  document.title=t("Market pack")+" · Lingovia";
+  document.querySelector("h1").textContent=t("Market pack");
+  by("back").textContent="← "+t("Passport adventures");
+  ["install","sync","erase"].forEach((id,i)=>by(id).textContent=t(["Download","Sync","Remove"][i]));
+  document.body.hidden=false;
+  render();
+  if(navigator.onLine && queue().length)void sync();
+}
+void start();

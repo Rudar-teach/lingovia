@@ -4,6 +4,9 @@ import { api, type Dashboard } from "../lib/api";
 import { findTopic, topics, type Topic } from "../lib/help";
 type Message = { user?: boolean; text: string; topic?: Topic };
 export function HelpChat() {
+  const [labels,setLabels]=useState<Record<string,string>|null>(null);
+  const t=(v:string)=>labels?.[v]||v;
+  useEffect(()=>{const ready=(event:Event)=>{const dict=(event as CustomEvent<Record<string,string>>).detail;setLabels(dict);M([{text:dict["Choose a mission to begin. Your journal keeps your stamps and vocabulary."]}])};window.addEventListener("passport-ready",ready);return()=>window.removeEventListener("passport-ready",ready)},[]);
   const [open, O] = useState(false),
     [input, I] = useState(""),
     [busy, B] = useState(false);
@@ -27,6 +30,12 @@ export function HelpChat() {
     I("");
     B(true);
     M((m) => [...m.slice(-30), { user: true, text }]);
+    if(labels){
+      const lower=text.toLocaleLowerCase();
+      const topic=["Hearts","Hints"].find(v=>lower.includes(t(v).toLocaleLowerCase())||lower.includes(v.toLowerCase()));
+      const reply=topic==="Hearts"?"Each wrong answer costs one heart. One heart returns every five minutes.":topic==="Hints"?"You have three hints. One hint returns every five minutes.":"Choose a mission to begin. Your journal keeps your stamps and vocabulary.";
+      M(m=>[...m,{text:t(reply)}]);B(false);return
+    }
     let topic = findTopic(text, last.current);
     let reply =
       topic?.text ||
@@ -70,7 +79,7 @@ export function HelpChat() {
     B(false);
   }
   return (
-    <aside className="pip-help" aria-label="Lingovia help">
+    <aside className="pip-help" aria-label={t("Ask Pip")}>
       <button
         ref={trigger}
         className="pip-trigger"
@@ -78,19 +87,19 @@ export function HelpChat() {
         onClick={() => O(!open)}
       >
         <img src="/art/pip.webp" alt="" width="30" height="30" />
-        Ask Pip
+        {t("Ask Pip")}
       </button>
       {open && (
         <section
           className="pip-chat"
-          aria-label="Pip help chat"
+          aria-label={t("Ask Pip")}
           onKeyDown={(e) => {
             if (e.key === "Escape") close();
           }}
         >
           <header>
-            <strong>Pip · Website guide</strong>
-            <button onClick={close} aria-label="Close chat">
+            <strong>Pip · {labels?t("Passport adventures"):"Website guide"}</strong>
+            <button onClick={close} aria-label={labels?t("Back"):"Close chat"}>
               ×
             </button>
           </header>
@@ -104,12 +113,12 @@ export function HelpChat() {
             <div ref={end} />
           </div>
           <div className="pip-chips">
-            {[
+            {(labels?["Start","Hearts","Hints"].map(t):[
               "Getting started",
               "Your hearts",
               "XP and leaderboard",
               "Video tour",
-            ].map((q) => (
+            ]).map((q) => (
               <button key={q} disabled={busy} onClick={() => ask(q)}>
                 {q}
               </button>
@@ -123,14 +132,14 @@ export function HelpChat() {
           >
             <input
               autoFocus
-              aria-label="Ask Pip a question"
+              aria-label={t("Ask Pip")}
               maxLength={300}
               value={input}
               onChange={(e) => I(e.target.value)}
-              placeholder="Ask about Lingovia…"
+              placeholder={labels?t("Ask Pip"):"Ask about Lingovia…"}
             />
             <button disabled={busy || !input.trim()}>
-              {busy ? "…" : "Send"}
+              {busy ? "…" : t("Send")}
             </button>
           </form>
         </section>

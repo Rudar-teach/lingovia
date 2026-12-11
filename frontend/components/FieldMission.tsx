@@ -17,6 +17,7 @@ type State = {
   };
   last: null | { correct: boolean; reason: string };
 };
+import {usePassport} from "../lib/passport";
 export function FieldMission({
   scene,
   saving,
@@ -30,6 +31,7 @@ export function FieldMission({
   close: () => void;
   plan: (key: string) => Promise<void>;
 }) {
+  const {t,course,labels}=usePassport();
   const [id] = useState(() => crypto.randomUUID()),
     [entries, setEntries] = useState<Entry[]>([]),
     [state, S] = useState<State | null>(null),
@@ -121,11 +123,7 @@ export function FieldMission({
   const q = saving && meter.hearts === 0 ? null : state?.question;
   function listen(line: string, index: number) {
     audio.current?.pause();
-    const file =
-      scene.key === "voices"
-        ? ["lola", "pablo"][index]
-        : ["order1", "order2"][state!.position];
-    const a = new Audio("/audio/" + file + ".wav");
+    const a = new Audio("/audio/passport/"+course.id+"/"+(line===t("A coffee, please.")?"coffee":"tea")+(index===1?"2":"")+".wav");
     audio.current = a;
     a.playbackRate = speed;
     const tokens = line.split(" ");
@@ -143,196 +141,16 @@ export function FieldMission({
       E("Audio could not play. Open the transcript to continue."),
     );
   }
-  return (
-    <section className="field-panel">
-      <button className="field-link" onClick={close}>
-        ← All activities
-      </button>
-      <h2>
-        {scene.icon} {scene.title}
-      </h2>
-      {saving && state && (
-        <p>
-          ♥ {meter.hearts}/5 {meter.timer && " · Next heart in " + meter.timer}{" "}
-          · 🔥 {state.streak} day streak
-        </p>
-      )}
-      {!state && !error && <p>Opening mission…</p>}
-      {q && (
-        <>
-          <p className="field-prompt">{q.prompt}</p>
-          {q.speech && (
-            <div className="field-audio">
-              <label>
-                Playback{" "}
-                <select value={speed} onChange={(e) => T(+e.target.value)}>
-                  <option value={1}>Natural</option>
-                  <option value={0.72}>Slow</option>
-                </select>
-              </label>
-              <label>
-                Café ambience{" "}
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={ambience}
-                  onChange={(e) => M(+e.target.value)}
-                />
-              </label>
-              {q.speech.split("|").map((line, i) => (
-                <div key={line}>
-                  <button onClick={() => listen(line, i)}>
-                    ▶{" "}
-                    {scene.key === "voices" ? ["Lola", "Pablo"][i] : "Customer"}
-                  </button>
-                  {caption &&
-                    line.split(" ").map((w, j) => (
-                      <button
-                        key={j}
-                        className={active === w ? "selected" : ""}
-                        onClick={() => speak(w, scene.language, speed)}
-                      >
-                        {w}
-                      </button>
-                    ))}
-                </div>
-              ))}
-              <button onClick={() => C(!caption)}>
-                {caption ? "Hide transcript" : "Show transcript"}
-              </button>
-            </div>
-          )}
-          {scene.key === "bakery" && (
-            <details>
-              <summary>Explore the display</summary>
-              {[
-                "🥖 Barra de pan · loaf",
-                "🥐 Cruasán · croissant",
-                "🍰 Tarta · cake",
-              ].map((x) => (
-                <button
-                  key={x}
-                  onClick={() => {
-                    V(x);
-                    speak(x.split(" · ")[0].slice(3));
-                  }}
-                >
-                  {x.split(" · ")[0]}
-                </button>
-              ))}
-              <p>{value}</p>
-            </details>
-          )}
-          {q.kind === "typed" ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void act(value);
-              }}
-            >
-              <input
-                required
-                maxLength={256}
-                placeholder="Write your reply…"
-                aria-label="Your reply"
-                value={value}
-                onChange={(e) => V(e.target.value)}
-              />
-              <button disabled={busy || !value.trim()}>Check reply</button>
-            </form>
-          ) : q.kind === "order" ? (
-            <>
-              <p>{words.join(" ") || "Tap words in order."}</p>
-              {q.options.map((w) => (
-                <button
-                  key={w}
-                  disabled={words.includes(w)}
-                  onClick={() => W([...words, w])}
-                >
-                  {w}
-                </button>
-              ))}
-              <button onClick={() => W([])}>Reset</button>
-              <button
-                disabled={busy || words.length !== q.options.length}
-                onClick={() => act(words.join(" "))}
-              >
-                Check sentence
-              </button>
-            </>
-          ) : (
-            <div className="field-options">
-              {q.options.map((x) => (
-                <button key={x} disabled={busy} onClick={() => act(x)}>
-                  {x}
-                </button>
-              ))}
-            </div>
-          )}
-          <label>
-            <input
-              type="checkbox"
-              checked={guess}
-              onChange={(e) => G(e.target.checked)}
-            />{" "}
-            I’m guessing · review this later
-          </label>
-          {saving && state ? (
-            <HintButton
-              key={state.position}
-              path={
-                "/hints/field/" +
-                id +
-                "/" +
-                state.position +
-                "?scene=" +
-                encodeURIComponent(scene.key)
-              }
-              disabled={busy}
-            />
-          ) : (
-            <p>
-              <a href="/learn/">Enable saved learning</a> to use your three
-              rechargeable hints.
-            </p>
-          )}
-        </>
-      )}
-      {state?.last && (
-        <p role="status" className="field-feedback">
-          <b>{state.last.correct ? "Correct." : "Try again."}</b>{" "}
-          {state.last.reason}
-        </p>
-      )}
-      {state?.done && (
-        <>
-          {award > 0 && <p>+{award} XP · Unit final complete</p>}
-          <h3>{saved ? "Passport stamped" : "Mission complete"}</h3>
-          {saving && !saved && (
-            <button
-              disabled={busy}
-              onClick={() => persist(entries).catch((e) => E(e.message))}
-            >
-              Save stamp
-            </button>
-          )}
-          {!saving && (
-            <p>
-              <a href="/?auth=signup">Create an account</a> to collect stamps on
-              future trips.
-            </p>
-          )}
-          <p>Choose tomorrow’s challenge</p>
-          {["rail", "menu"].map((k) => (
-            <button key={k} onClick={() => plan(k)}>
-              {k === "rail" ? "Catch the train" : "Lunch for six euros"}
-            </button>
-          ))}
-          <button onClick={close}>Back to field guide</button>
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </section>
-  );
+  return <section className="field-panel"><button onClick={close}>← {t("Back")}</button><h2>{scene.icon} {scene.title}</h2>
+ {state&&<p>♥ {meter.hearts}/5 {meter.timer&&" · "+t("Next heart")+" "+meter.timer} · 🔥 {state.streak} {t("Streak")}</p>}
+ {!state&&!error&&<p>{t("Loading…")}</p>}
+ {q&&<><p className="field-prompt">{q.prompt}</p>
+ {q.speech&&<div className="field-audio"><label>{t("Slow")} <input type="checkbox" checked={speed<1} onChange={e=>T(e.target.checked?0.72:1)}/></label><label>☕ <input aria-label={t("Café")} type="range" min="0" max="100" value={ambience} onChange={e=>M(+e.target.value)}/></label>{q.speech.split("|").map((line,i)=><div key={line}><button onClick={()=>listen(line,i)}>▶ {t("Listen")} {i+1}</button>{caption&&line.split(" ").map((w,j)=><button key={j} className={active===w?"selected":""} onClick={()=>speak(w,course.locale,speed)}>{w}</button>)}</div>)}<button onClick={()=>C(!caption)}>{t("Transcript")}</button></div>}
+ {scene.key.endsWith("-bakery")&&<details><summary>{t("Bakery")}</summary>{["Bread","Croissant","Cake"].map((w,i)=><button key={w} onClick={()=>speak(t(w),course.locale)}>{["🥖","🥐","🍰"][i]} {t(w)}</button>)}</details>}
+ {q.kind==="typed"?<form onSubmit={e=>{e.preventDefault();void act(value)}}><input required maxLength={256} aria-label={t("Your answer")} placeholder={t("Your answer")} value={value} onChange={e=>V(e.target.value)}/><button disabled={busy||!value.trim()}>{t("Check answer")}</button></form>:q.kind==="order"?<><p>{words.join(" ")}</p>{q.options.map(w=><button key={w} disabled={words.includes(w)} onClick={()=>W([...words,w])}>{w}</button>)}<button onClick={()=>W([])}>{t("Reset")}</button><button disabled={busy||words.length!==q.options.length} onClick={()=>act(words.join(" "))}>{t("Check answer")}</button></>:<div className="field-options">{q.options.map(o=><button key={o} disabled={busy} onClick={()=>act(o)}>{o}</button>)}</div>}
+ <label><input type="checkbox" checked={guess} onChange={e=>G(e.target.checked)}/> {t("I guessed")}</label>
+ {state&&<HintButton key={state.position} labels={labels} path={"/hints/field/"+id+"/"+state.position+"?scene="+encodeURIComponent(scene.key)} disabled={busy}/>}</>}
+ {state?.last&&<p role="status" className="field-feedback"><b>{t(state.last.correct?"Correct":"Try again")}</b> · {state.last.reason}</p>}
+ {state?.done&&<><h3>{t(saved?"Passport stamped":"Done")}</h3>{award>0&&<p>+{award} XP</p>}{!saved&&<button onClick={()=>persist(entries).catch(()=>E("retry"))}>{t("Save")}</button>}<p>{t("Tomorrow’s challenge")}</p>{["rail","menu"].map((k,i)=><button key={k} onClick={()=>plan(k)}>{t(["Catch the train","Choose from a menu"][i])}</button>)}<button onClick={close}>{t("Back")}</button></>}
+ {error&&<p role="alert">{t("Please try again.")}</p>}</section>
 }

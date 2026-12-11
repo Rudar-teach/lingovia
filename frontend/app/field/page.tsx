@@ -1,223 +1,34 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import { Brand } from "../../components/Chrome";
-import { FieldMission } from "../../components/FieldMission";
-import { FieldWorld } from "../../components/FieldWorld";
-import { FieldLab } from "../../components/FieldLab";
-import { FieldJournal } from "../../components/FieldJournal";
-import { api, type Dashboard } from "../../lib/api";
-import { emptyJournal, type Journal, type Scene } from "../../lib/field";
+import {useEffect,useState} from "react";
+import {Brand} from "../../components/Chrome";
+import {FieldMission} from "../../components/FieldMission";
+import {FieldWorld} from "../../components/FieldWorld";
+import {FieldLab} from "../../components/FieldLab";
+import {FieldJournal} from "../../components/FieldJournal";
+import {api} from "../../lib/api";
+import {emptyJournal,type Journal} from "../../lib/field";
+import {PassportContext,usePassport,type Passport,type NativeScene} from "../../lib/passport";
 import "./field.css";
-const tabs = [
-  "Missions",
-  "Neighborhood",
-  "Language lab",
-  "Travel journal",
-] as const;
-export default function Field() {
-  const [scenes, S] = useState<Scene[]>([]),
-    [j, J] = useState<Journal>(emptyJournal),
-    [account, A] = useState<Dashboard | null>(null),
-    [tab, T] = useState<string>("Missions"),
-    [key, K] = useState(""),
-    [msg, M] = useState(""),
-    [goal, G] = useState(""),
-    [retry, R] = useState(0);
-  const refresh = useCallback(
-    async () => J(await api<Journal>("/field/journal")),
-    [],
-  );
-  useEffect(() => {
-    let live = true;
-    Promise.all([api<Scene[]>("/field/catalog"), api<Dashboard>("/dashboard")])
-      .then(async ([ss, d]) => {
-        if (!live) return;
-        const chosen =
-          new URLSearchParams(location.search).get("mission") || "";
-        const section = new URLSearchParams(location.search).get("section");
-        if (tabs.some((t) => t === section)) T(section!);
-        if (/^share-[0-9a-f]{24}$/.test(chosen))
-          ss = [
-            ...ss,
-            {
-              ...ss.find((s) => s.key === "shelf")!,
-              key: chosen,
-              title: "A friend’s market challenge",
-            },
-          ];
-        S(ss);
-        A(d);
-        K(ss.find((s) => s.key === chosen)?.key || "");
-        if (d.consented) await refresh();
-      })
-      .catch((e) => M(e.message));
-    return () => {
-      live = false;
-    };
-  }, [refresh, retry]);
-  const scene = scenes.find((s) => s.key === key);
-  function play(k: string) {
-    if (/^share-[0-9a-f]{24}$/.test(k) && !scenes.some((s) => s.key === k)) {
-      S([
-        ...scenes,
-        {
-          ...scenes.find((s) => s.key === "shelf")!,
-          key: k,
-          title: "A friend’s market challenge",
-        },
-      ]);
-    }
-    K(k);
-    M("");
-    window.scrollTo(0, 0);
-  }
-  async function save(name: string, value: string) {
-    if (!account?.consented) {
-      M("Enable saved learning on your path or sign up to keep this item.");
-      return;
-    }
-    try {
-      await api("/field/note", "POST", { name, value });
-      await refresh();
-      M("Saved in your travel journal.");
-    } catch (e) {
-      M((e as Error).message);
-    }
-  }
-  const actions = { journal: j, scenes, save, play };
-  return (
-    <div className="field">
-      <header className="field-nav">
-        <a href="/">
-          <Brand />
-        </a>
-        <nav>
-          <a href="/learn/">Learning path</a>
-          <a href={account?.username ? "/learn/#profile" : "/?auth=login"}>
-            {account?.username || "Log in"}
-          </a>
-        </nav>
-      </header>
-      <main>
-        <div className="field-hero">
-          <div>
-            <small>LINGOVIA FIELD GUIDE</small>
-            <h1>Passport adventures</h1>
-            <p>
-              Practise Spanish around a Madrid neighborhood, then take your
-              words into the world.
-            </p>
-          </div>
-          <img src="/art/pip.webp" alt="Pip, your field guide" />
-        </div>
-        {!scene && (
-          <nav className="field-tabs" aria-label="Field guide sections">
-            {tabs.map((t) => (
-              <button
-                aria-pressed={tab === t}
-                key={t}
-                onClick={() => {
-                  T(t);
-                  M("");
-                }}
-              >
-                {t}
-              </button>
-            ))}
-          </nav>
-        )}
-        {msg && (
-          <p className="field-message" role="status">
-            {msg} {!account?.consented && <a href="/?auth=signup">Sign up</a>}{" "}
-            <button onClick={() => M("")}>Dismiss</button>
-          </p>
-        )}
-        {!scenes.length ? (
-          <section className="field-panel">
-            <p>Loading field guide…</p>
-            <button onClick={() => R(retry + 1)}>Retry</button>
-          </section>
-        ) : scene ? (
-          <FieldMission
-            key={scene.key}
-            scene={scene}
-            saving={!!account?.consented}
-            finish={refresh}
-            close={() => {
-              K("");
-              history.replaceState(null, "", "/field/");
-            }}
-            plan={(k) => save("tomorrow", k)}
-          />
-        ) : tab === "Missions" ? (
-          <>
-            <section className="field-panel">
-              <h2>What brings you here?</h2>
-              {["Travel", "Everyday conversation", "Reading"].map((g, i) => (
-                <button
-                  key={g}
-                  aria-pressed={(goal || j.notes.goal) === g}
-                  onClick={() => {
-                    G(g);
-                    if (account?.consented) void save("goal", g);
-                  }}
-                >
-                  {g}
-                </button>
-              ))}
-              {(goal || j.notes.goal) && (
-                <button
-                  className="primary"
-                  onClick={() =>
-                    play(
-                      (
-                        {
-                          Travel: "rail",
-                          Reading: "mystery",
-                          "Everyday conversation": "cafe",
-                        } as Record<string, string>
-                      )[goal || j.notes.goal],
-                    )
-                  }
-                >
-                  Start suggested mission →
-                </button>
-              )}
-            </section>
-            <div className="mission-grid">
-              {scenes
-                .filter((s) => s.place !== "Unit final")
-                .map((s) => (
-                  <button key={s.key} onClick={() => play(s.key)}>
-                    <span>{s.icon}</span>
-                    <small>
-                      {s.place} ·{" "}
-                      {s.language === "en-GB" ? "English" : "Spanish"}
-                    </small>
-                    <strong>{s.title}</strong>
-                  </button>
-                ))}
-            </div>
-            <section className="field-panel">
-              <h2>Offline travel pack</h2>
-              <p>
-                Download five market questions and sync the completed trip when
-                you reconnect.
-              </p>
-              <a href="/pack/index.html">Open market pack →</a>
-            </section>
-          </>
-        ) : tab === "Neighborhood" ? (
-          <FieldWorld {...actions} />
-        ) : tab === "Language lab" ? (
-          <FieldLab />
-        ) : (
-          <FieldJournal {...actions} />
-        )}
-      </main>
-      <footer>
-        <a href="/policies/">Privacy & terms</a>
-      </footer>
-    </div>
-  );
+
+export default function Field(){
+ const [data,D]=useState<Passport|null>(null),[failed,F]=useState(false);
+ useEffect(()=>{let live=true;api<Passport>("/passport").then(d=>{if(live){D(d);window.dispatchEvent(new CustomEvent("passport-ready",{detail:d.labels}))}}).catch(async()=>{try{const d=await api<{username:string|null}>("/dashboard");if(!d.username){location.replace("/?auth=login");return}}catch{}if(live)F(true)});return()=>{live=false}},[]);
+ if(!data)return <main className="field-panel" aria-busy={!failed}><Brand/>{failed&&<p><button onClick={()=>location.reload()}>Retry</button></p>}</main>;
+ return <PassportContext.Provider value={data}><Trip key={data.course.id}/></PassportContext.Provider>
+}
+const tabs=["Missions","Neighborhood","Language lab","Travel journal"];
+function Trip(){
+ const {course,t,scenes,username}=usePassport(),[journal,J]=useState<Journal>(emptyJournal),[tab,T]=useState("Missions"),[key,K]=useState(""),[goal,G]=useState(""),[msg,M]=useState("");
+ async function refresh(){J(await api<Journal>("/field/journal?course="+course.id))}
+ useEffect(()=>{const params=new URLSearchParams(location.search),section=params.get("section"),mission=params.get("mission")||"";if(section&&tabs.includes(section))T(section);if(scenes.some(s=>s.slug===mission)||/^share-[0-9a-f]{24}$/.test(mission))K(mission);refresh().catch(()=>M(t("Please try again.")))},[course.id]);
+ function play(slug:string){K(slug);M("");history.replaceState(null,"",slug?"/field/?mission="+encodeURIComponent(slug):"/field/");window.scrollTo(0,0)}
+ async function save(name:string,value:string){try{await api("/field/note?course="+course.id,"POST",{name,value});await refresh();M(t("Saved"))}catch{M(t("Please try again."))}}
+ let scene:NativeScene|undefined=scenes.find(s=>s.slug===key);
+ if(/^share-[0-9a-f]{24}$/.test(key)){scene={...scenes.find(s=>s.slug==="shelf")!,slug:key,key:"p"+course.id+"-"+key,title:t("Market vocabulary")}}
+ const actions={journal,play,save};
+ return <div className="field" lang={course.locale}><header className="field-nav"><a href="/"><Brand/></a><nav><a href="/">{t("Languages")}</a><a href="/learn/">{t("Learning path")}</a><a href="/learn/#profile">{username}</a></nav></header><main><div className="field-hero"><div><small>{course.name}</small><h1>{t("Passport adventures")}</h1><p>{t("Choose a mission to practise an everyday conversation.")}</p></div><img src="/art/pip.webp" alt="Pip"/></div>
+ {!scene&&<nav className="field-tabs" aria-label={t("Passport adventures")}>{tabs.map(v=><button key={v} aria-pressed={tab===v} onClick={()=>{T(v);M("")}}>{t(v)}</button>)}</nav>}
+ {msg&&<p role="status">{msg}</p>}
+ {scene?<FieldMission key={scene.key} scene={scene} saving finish={refresh} close={()=>play("")} plan={v=>save("tomorrow",v)}/>:tab==="Missions"?<><section className="field-panel"><h2>{t("Start")}</h2>{["Travel","Everyday conversation","Reading"].map(g=><button key={g} aria-pressed={(goal||journal.notes.goal)===g} onClick={()=>{G(g);void save("goal",g)}}>{t(g)}</button>)}{(goal||journal.notes.goal)&&<button onClick={()=>play(({"Travel":"rail","Everyday conversation":"cafe","Reading":"mystery"} as Record<string,string>)[goal||journal.notes.goal])}>{t("Start")} →</button>}</section><div className="mission-grid">{scenes.filter(s=>s.place_key!=="final").map(s=><button key={s.key} onClick={()=>play(s.slug)}><span>{s.icon}</span><small>{s.place} · {course.name}</small><strong>{s.title}</strong></button>)}</div><section className="field-panel"><h2>{t("Offline practice")}</h2><a href="/pack/index.html">{t("Market pack")} →</a></section></>:tab==="Neighborhood"?<FieldWorld {...actions}/>:tab==="Language lab"?<FieldLab/>:<FieldJournal {...actions}/>}
+ </main><footer><a href="/policies/">{t("Privacy and terms")}</a></footer></div>
 }
