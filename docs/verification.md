@@ -21,6 +21,11 @@ Gitleaks scanned Git history with redaction. No secrets were reported. Private k
 
 ## Functional and performance checks
 
+- The public home page lists American English, Spanish, French, British English, Korean, Japanese, and Italian. The rule suite graded all 145 exercises in the 29 lessons. The production browser check opened all seven previews, checked three goals per course, and verified both outcomes of a sample question before any learner cookie was created.
+- Created a disposable Spanish learner on Vercel, confirmed a fresh start at 0 XP, and verified that a case-insensitive duplicate username and an incorrect password were rejected. Completing the five exercises unlocked the next Spanish skill and awarded 15 XP, including after a completion retry.
+- Switched to Korean, opened a fresh mobile browser session and signed in with the same account. Verified the selected course and XP, switched back to Spanish, and found the completed skill and first-lesson achievement. Logged out of one browser, used the other to export learning data and delete the account, then verified that sign-in with its former credentials failed.
+- Checked the chooser locally at widths from 320 to 1360 CSS pixels. Firefox and WebKit both completed the Japanese sample and opened the sign-up form at a mobile viewport width. The production account test and Italian lesson regression used Edge.
+
 - Five backend tests covered the full seed, prerequisites, all exercise kinds, retries, replay XP, staleness checks for incomplete lessons, refill prerequisites, daily goals, streak gaps, and reseeding.
 - Browser automation exercised the **public** path-to-completion flow, wrong answers, zero hearts, refill, progress after refresh, leaderboard, profile, settings, unit navigation, and mobile player. Additional checks covered the stat dialogs, locked-node toast, word removal, resetting pairs, and leaving the lesson dialog.
 - Read the public path and used the searchable course guide in Edge/Chromium, Firefox, and WebKit on Windows. Checked 320, 390, 768, 1024, and 1440 CSS-pixel widths for horizontal overflow. These are engine and emulation checks, not physical iPhone or Android device tests.
@@ -61,6 +66,8 @@ Run the commands below from the repository root after building the frontend and 
 ```sh
 python -m unittest discover -s backend/tests -v
 python tests/security_smoke.py
+python tests/accounts_smoke.py
+python tests/accounts_smoke.py --url https://lingovia-ten.vercel.app
 python tests/browser_smoke.py
 python tests/browser_smoke.py --url https://lingovia-ten.vercel.app
 npm audit --prefix frontend --omit=dev
