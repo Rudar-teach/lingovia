@@ -10,7 +10,7 @@ export const topics: Topic[] = [
     title: "Getting started",
     keywords:
       "start begin beginning use how offer features website overview help hello hi can do teach new demo",
-    text: "Choose a language on the home page and try a sample question. Explore as a guest for the seeded learning path, or sign up to start at 0 XP. For conversation practice, open Passport adventures.",
+    text: "Choose a language on the home page and try a sample question. Sign in with Google or create an account to start learning at 0 XP. For conversation practice, open Passport adventures.",
     href: "/",
   },
   {

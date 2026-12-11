@@ -87,8 +87,8 @@ export default function Guides() {
         <source src="/media/lingovia-tour.webm" type="video/webm" />
       </video>
       <p>
-        Recorded in Lingovia. This silent walkthrough shows how to choose
-        Spanish, try a sample, and order tea at a café.
+        Take a quick 30-second tour with Pip: pick Spanish, test a sample
+        question, and order tea like a Madrid regular.
       </p>
       <details>
         <summary>Read the walkthrough</summary>
@@ -105,18 +105,18 @@ export default function Guides() {
 
       <h2>AI-generated language mini-lessons</h2>
       <p>
-        Original beginner video lessons created inside Lingovia using Pillow
-        visuals and eSpeak NG synthetic speech narration. Lingovia owns these
-        generated files and no third-party footage is used.
+        Bite-sized visual lessons with built-in AI voice narration—press play to
+        hear real phrases, follow along with the cards, and repeat aloud. (100%
+        original Lingovia media built with Pillow &amp; eSpeak NG.)
       </p>
       <GuideVideos />
 
       <h2>Watch credited lessons on YouTube</h2>
       <p>
-        These external lessons link directly to each creator’s official YouTube
-        channel with full source credit and topic descriptions. Lingovia does
-        not download, re-upload, or claim ownership of third-party videos; all
-        copyrights remain with their respective creators.
+        Ready for native voices in the real world? Watch these hand-picked
+        beginner episodes straight on each creator’s official YouTube channel
+        (fully credited—Lingovia never downloads, re-uploads, or claims ownership
+        of third-party videos).
       </p>
       <ul className="youtube-credit-list">
         {YOUTUBE_LESSONS.map((v) => (

@@ -55,7 +55,8 @@ function render() {
 async function user() {
   const r = await fetch("/api/dashboard", { cache: "no-store" });
   if (!r.ok) throw Error();
-  return (await r.json()).username;
+  const data = await r.json();
+  return data.account_id || data.username;
 }
 by("install").onclick = async () => {
   try {

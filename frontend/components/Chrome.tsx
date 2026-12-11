@@ -5,6 +5,8 @@ import {
   Gem,
   Heart,
   Map,
+  Moon,
+  Sun,
   Trophy,
   UserRound,
   X,
@@ -27,6 +29,9 @@ export function Brand() {
 export function Header({
   timer,
   account,
+  demo = false,
+  dark = false,
+  toggleDark,
   page,
   learner,
   go,
@@ -34,6 +39,9 @@ export function Header({
 }: {
   timer: string;
   account: string | null;
+  demo?: boolean;
+  dark?: boolean;
+  toggleDark?: () => void;
   page: Page;
   learner: Learner;
   go: (p: Page) => void;
@@ -69,6 +77,9 @@ export function Header({
         </nav>
         <a className="course-switch" href="/">
           Languages
+        </a>
+        <a className="course-switch" href="/guides/">
+          Guides
         </a>
         <div className="stats">
           <button
@@ -108,7 +119,20 @@ export function Header({
             {learner.hearts} {timer && <small>{timer}</small>}
           </button>
         </div>
-        {!account && (
+        {toggleDark && (
+          <button
+            type="button"
+            className="icon-button theme-toggle"
+            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            aria-pressed={dark}
+            title={dark ? "Light mode" : "Dark mode"}
+            onClick={toggleDark}
+          >
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+        )}
+        {demo && <span className="demo-badge">Demo</span>}
+        {(!account || demo) && (
           <a className="auth-link" href="/?auth=login">
             Log in
           </a>

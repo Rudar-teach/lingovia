@@ -151,6 +151,39 @@ class FirebaseAuthTests(unittest.TestCase):
                 )
                 self.assertTrue(after_delete.json()["needs_consent"])
 
+                # Unauthenticated delete and oversized payloads are rejected.
+                self.assertEqual(
+                    client.post("/api/privacy/delete", headers=headers).status_code, 401
+                )
+                self.assertEqual(
+                    client.post(
+                        "/api/auth/login",
+                        content=b'{"username":"abc","password":"' + b"x" * 9000 + b'"}',
+                        headers={**headers, "Content-Type": "application/json"},
+                    ).status_code,
+                    413,
+                )
+
+    def test_shared_upstash_rate_limiter(self):
+        from backend import security
+
+        security.buckets.clear()
+        mock_resp = MagicMock()
+        mock_resp.raise_for_status.return_value = None
+        mock_resp.json.side_effect = [{"result": 1}, {"result": 1}, {"result": 2}]
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "UPSTASH_REDIS_REST_URL": "https://redis.example",
+                    "UPSTASH_REDIS_REST_TOKEN": "tok",
+                },
+            ),
+            patch.object(security.http, "post", return_value=mock_resp),
+        ):
+            self.assertTrue(security.allow_request("rl-test", 1, 60))
+            self.assertFalse(security.allow_request("rl-test", 1, 60))
+
 
 if __name__ == "__main__":
     unittest.main()

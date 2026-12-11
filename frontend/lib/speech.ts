@@ -37,6 +37,7 @@ export function speakText(
   lang = "en-US",
   rate = 0.9,
   onDone?: () => void,
+  onStart?: () => void,
 ): boolean {
   if (!hasSpeech() || !line.trim()) return false;
   window.speechSynthesis.cancel();
@@ -45,6 +46,7 @@ export function speakText(
   u.rate = rate;
   const voice = pickVoice(lang);
   if (voice) u.voice = voice;
+  if (onStart) u.onstart = onStart;
   if (onDone) {
     u.onend = onDone;
     u.onerror = onDone;
@@ -56,17 +58,25 @@ export function speakText(
 export function speakSequence(
   parts: { text: string; lang: string; rate?: number }[],
   onDone?: () => void,
+  onStart?: () => void,
 ): boolean {
   const clean = parts.filter((p) => p.text.trim());
   if (!hasSpeech() || !clean.length) return false;
   window.speechSynthesis.cancel();
   let finished = 0;
+  let started = false;
   for (const part of clean) {
     const u = new SpeechSynthesisUtterance(part.text);
     u.lang = part.lang;
     u.rate = part.rate ?? 0.92;
     const voice = pickVoice(part.lang);
     if (voice) u.voice = voice;
+    u.onstart = () => {
+      if (!started) {
+        started = true;
+        onStart?.();
+      }
+    };
     const doneOne = () => {
       finished += 1;
       if (finished >= clean.length) onDone?.();

@@ -119,8 +119,8 @@ export function AccountForm({
       {googleToken ? (
         <>
           <p>
-            Welcome, {googleName}! Confirm eligibility and terms to start your{" "}
-            {courseName} path at 0 XP.
+            Welcome aboard, {googleName}! One quick check below and your{" "}
+            {courseName} adventure begins at 0 XP.
           </p>
           <form className="account-form" onSubmit={finishGoogleSignup}>
             <label className="agree">
@@ -164,8 +164,8 @@ export function AccountForm({
           <p>
             {notice ||
               (signup
-                ? `Sign up to start your ${courseName} path at 0 XP and save progress across devices.`
-                : "Log in to continue your learning path.")}
+                ? `Claim your spot on the ${courseName} trail—save every lesson, streak, and XP milestone across devices.`
+                : "Pip saved your spot! Log back in to pick up your streak right where you left off.")}
           </p>
           {hasFirebaseAuth && (
             <>

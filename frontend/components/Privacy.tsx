@@ -60,9 +60,8 @@ export function Privacy({
       close={close}
     >
       <p>
-        {data.username
-          ? "Your account saves progress across devices. An essential cookie keeps you signed in on this browser."
-          : "A private learner cookie remembers your progress on this device. You can explore the path without it."}
+        Your account saves progress across devices. An essential cookie keeps
+        you signed in on this browser.
       </p>
       <div className="privacy-options">
         <label>
@@ -114,9 +113,8 @@ export function Privacy({
           </button>
           {confirm && (
             <p role="alert">
-              {data.username
-                ? "This permanently removes your username, all sessions, and progress in every course."
-                : "This permanently removes your guest progress in every course."}
+              This permanently removes your account, all sessions, and progress
+              in every course.
             </p>
           )}
           <button
@@ -126,9 +124,7 @@ export function Privacy({
           >
             {confirm
               ? "Confirm permanent deletion"
-              : data.username
-                ? "Delete my account and progress"
-                : "Delete my progress"}
+              : "Delete my account and progress"}
           </button>
           {confirm && (
             <button className="secondary" onClick={() => setConfirm(false)}>

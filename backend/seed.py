@@ -25,6 +25,67 @@ def seed(day=None):
         populate(db, day)
 
 
+def _seed_italian_lesson(db, i, row):
+    (
+        unit,
+        title,
+        phrase,
+        meaning,
+        sentence,
+        translation,
+        pairs,
+        blank,
+        missing,
+        prompt,
+        typed,
+    ) = row
+    rng = random.Random(i)
+
+    db.execute("INSERT OR IGNORE INTO skills VALUES (?,?,?,?)", (i, unit, title, i - 1 or None))
+    db.execute("INSERT OR IGNORE INTO lessons VALUES (?,?,15)", (i, i))
+    exercises = [
+        (
+            "choice",
+            "Choose the correct meaning",
+            {
+                "text": phrase,
+                "options": shuffled(rng, [meaning, "See you later", "My pleasure"]),
+            },
+            [meaning],
+        ),
+        (
+            "bank",
+            "Translate this sentence",
+            {
+                "text": sentence,
+                "words": shuffled(rng, translation.split() + ["island", "green"]),
+            },
+            [translation],
+        ),
+        (
+            "match",
+            "Match the pairs",
+            {
+                "left": shuffled(rng, [a for a, b in pairs]),
+                "right": shuffled(rng, [b for a, b in pairs]),
+            },
+            dict(pairs),
+        ),
+        (
+            "blank",
+            "Fill in the blank",
+            {"text": blank, "options": shuffled(rng, [missing, "notte", "tempo"])},
+            [missing],
+        ),
+        ("typed", "Write it in Italian", {"text": prompt}, typed),
+    ]
+    for pos, (kind, question, body, answers) in enumerate(exercises):
+        db.execute(
+            "INSERT OR IGNORE INTO exercises(lesson_id,position,kind,prompt,body,answers) VALUES (?,?,?,?,?,?)",
+            (i, pos, kind, question, json.dumps(body), json.dumps(answers)),
+        )
+
+
 def populate(db, day):
     from .fieldwork import seed_scenes
 
@@ -35,6 +96,9 @@ def populate(db, day):
         db.execute("INSERT OR IGNORE INTO heart_clock SELECT id,unixepoch()+300 FROM learners WHERE hearts<5")
         db.execute("UPDATE rivals SET xp=130 WHERE id=2 AND xp=150")
         db.execute("UPDATE rivals SET xp=10 WHERE id=4 AND xp=80")
+        for i, row in enumerate(LESSONS, 1):
+            if not db.execute("SELECT 1 FROM skills WHERE id=?", (i,)).fetchone():
+                _seed_italian_lesson(db, i, row)
         seed_phrases(db)
         seed_catalog(db)
         seed_scenes(db)
@@ -43,64 +107,7 @@ def populate(db, day):
     seed_phrases(db)
     db.executemany("INSERT INTO units VALUES (?,1,?,?)", [(i, *u) for i, u in enumerate(UNITS, 1)])
     for i, row in enumerate(LESSONS, 1):
-        (
-            unit,
-            title,
-            phrase,
-            meaning,
-            sentence,
-            translation,
-            pairs,
-            blank,
-            missing,
-            prompt,
-            typed,
-        ) = row
-        rng = random.Random(i)
-
-        db.execute("INSERT INTO skills VALUES (?,?,?,?)", (i, unit, title, i - 1 or None))
-        db.execute("INSERT INTO lessons VALUES (?,?,15)", (i, i))
-        exercises = [
-            (
-                "choice",
-                "Choose the correct meaning",
-                {
-                    "text": phrase,
-                    "options": shuffled(rng, [meaning, "See you later", "My pleasure"]),
-                },
-                [meaning],
-            ),
-            (
-                "bank",
-                "Translate this sentence",
-                {
-                    "text": sentence,
-                    "words": shuffled(rng, translation.split() + ["island", "green"]),
-                },
-                [translation],
-            ),
-            (
-                "match",
-                "Match the pairs",
-                {
-                    "left": shuffled(rng, [a for a, b in pairs]),
-                    "right": shuffled(rng, [b for a, b in pairs]),
-                },
-                dict(pairs),
-            ),
-            (
-                "blank",
-                "Fill in the blank",
-                {"text": blank, "options": shuffled(rng, [missing, "notte", "tempo"])},
-                [missing],
-            ),
-            ("typed", "Write it in Italian", {"text": prompt}, typed),
-        ]
-        for pos, (kind, question, body, answers) in enumerate(exercises):
-            db.execute(
-                "INSERT INTO exercises(lesson_id,position,kind,prompt,body,answers) VALUES (?,?,?,?,?,?)",
-                (i, pos, kind, question, json.dumps(body), json.dumps(answers)),
-            )
+        _seed_italian_lesson(db, i, row)
     db.execute("INSERT INTO learners VALUES (1,'Alex Morgan',120,5,250,30)")
     for offset, points in enumerate([15, 15, 15, 15, 15, 15, 30]):
         db.execute(

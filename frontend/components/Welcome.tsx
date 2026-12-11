@@ -151,7 +151,10 @@ export function Welcome() {
               : 2,
         );
         const form = params.get("auth");
-        if (!current.username && (form === "login" || form === "signup" || form === "required")) {
+        if (
+          (!current.username || current.demo) &&
+          (form === "login" || form === "signup" || form === "required")
+        ) {
           if (form === "required") {
             setNotice("Sign in first to start learning.");
             setMode("signup");
@@ -167,9 +170,10 @@ export function Welcome() {
     };
   }, [retry]);
   const course = courses.find((c) => c.id === id);
+  const signedIn = Boolean(account?.username && !account?.demo);
   async function enter() {
     if (!course || busy) return;
-    if (!account?.username) {
+    if (!signedIn) {
       setNotice(`Sign in first to start learning ${course.name}.`);
       setMode("signup");
       return;
@@ -184,6 +188,18 @@ export function Welcome() {
       setBusy(false);
     }
   }
+  async function tryDemo() {
+    if (!course || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api("/auth/demo", "POST", { course_id: course.id });
+      location.assign("/learn/?course=" + course.id + "#learn");
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
   return (
     <div className="welcome">
       <header className="welcome-nav">
@@ -192,12 +208,17 @@ export function Welcome() {
             <Brand />
           </a>
           <nav aria-label="Account">
-            {account?.username ? (
+            {signedIn ? (
               <a className="secondary" href="/learn/">
-                {account.username}’s path <ArrowRight size={16} />
+                {account!.username}’s path <ArrowRight size={16} />
               </a>
             ) : (
               <>
+                {account?.demo && (
+                  <a className="secondary" href="/learn/#learn">
+                    Demo path <ArrowRight size={16} />
+                  </a>
+                )}
                 <button
                   className="secondary"
                   disabled={!course}
@@ -230,12 +251,30 @@ export function Welcome() {
           </div>
           <h1>Which language would you like to learn?</h1>
           <p>
-            Pick a course, see what you’ll learn, and try your first question.
+            Pick a language, hear how it sounds, and master your first phrase in
+            under a minute.
           </p>
-          {account?.username && <a className="field-invite" href="/field/">
-            🧭 {adventureNames[account.course.id]} <span>→</span>
-          </a>}
-          <a className="tour-entry" href="/guides/">Video &amp; audio guides</a>
+          <div className="welcome-actions">
+            {!signedIn && (
+              <button
+                type="button"
+                className="primary"
+                disabled={!course || busy}
+                onClick={tryDemo}
+              >
+                <Play size={16} fill="currentColor" />
+                {busy ? "Opening demo…" : "Try demo"}
+              </button>
+            )}
+            {signedIn && (
+              <a className="field-invite" href="/field/">
+                🧭 {adventureNames[account!.course.id]} <span>→</span>
+              </a>
+            )}
+            <a className="tour-entry" href="/guides/">
+              Video &amp; audio guides
+            </a>
+          </div>
         </div>
         {error && (
           <p className="form-error" role="alert">
@@ -309,12 +348,12 @@ export function Welcome() {
                 >
                   {busy
                     ? "Opening…"
-                    : account?.username
+                    : signedIn
                       ? "Open course"
                       : "Start learning"}{" "}
                   <ArrowRight size={17} />
                 </button>
-                {!account?.username && (
+                {!signedIn && (
                   <button
                     className="mode-switch"
                     onClick={() => {
@@ -349,6 +388,7 @@ export function Welcome() {
           courseId={course.id}
           courseName={course.name}
           notice={notice}
+          redirectTo={notice ? "/learn/" : "/field/"}
           close={() => {
             setMode(null);
             setNotice("");

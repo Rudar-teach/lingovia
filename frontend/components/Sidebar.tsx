@@ -59,8 +59,8 @@ export function Sidebar({
         </div>
         <p className="goal-note">
           {pct === 100
-            ? "Daily goal complete. Bravo!"
-            : `Earn ${l.goal - l.daily_xp} more XP to hit your goal.`}
+            ? "Daily goal crushed—bravo!"
+            : `Just ${l.goal - l.daily_xp} more XP to hit today’s target!`}
         </p>
       </section>
       <section className="side-card leaderboard">

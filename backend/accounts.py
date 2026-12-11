@@ -7,7 +7,7 @@ import re
 import secrets
 import time
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -33,29 +33,34 @@ def fingerprint(text):
 
 def identity(request):
     value = request.cookies.get(COOKIE, "")
+    if re.fullmatch(r"demo\.[a-f0-9]{64}\.[a-f0-9]{64}", value):
+        _, key, token = value.split(".")
+        return key, token, "demos"
     if re.fullmatch(r"[a-f0-9]{64}\.[a-f0-9]{64}", value):
-        return value.split(".")
+        key, token = value.split(".")
+        return key, token, "accounts"
     return None
 
 
-def local_file(key):
+def local_file(key, namespace="accounts"):
     path = Path(os.environ.get("DATABASE_PATH", ROOT / "data" / "lingovia.sqlite3"))
-    return path.parent / (path.stem + "-accounts") / (key + ".sqlite3")
+    return path.parent / f"{path.stem}-{namespace}" / f"{key}.sqlite3"
 
 
 @contextmanager
-def account_db(key, write=False, create=False):
+def account_db(key, write=False, create=False, namespace="accounts"):
     if HOSTED:
-        with hosted_database(key, write, create, namespace="accounts") as db:
+        with hosted_database(key, write, create, namespace=namespace) as db:
             yield db
         return
-    path = local_file(key)
+    path = local_file(key, namespace)
     if not create and not path.exists():
         raise HTTPException(401, "Sign in again.")
     with database(write, path) as db:
         if (
             create
             or not db.execute("SELECT 1 FROM sqlite_master WHERE name='hint_wallet'").fetchone()
+            or not db.execute("SELECT 1 FROM skills WHERE id=724").fetchone()
         ):
             populate(db, today())
         yield db
@@ -66,8 +71,8 @@ def signed_in(request, write=False):
     account = identity(request)
     if not account:
         raise HTTPException(401, "Sign in again.")
-    key, token = account
-    with account_db(key, write) as db:
+    key, token, namespace = account
+    with account_db(key, write, namespace=namespace) as db:
         row = db.execute(
             "SELECT 1 FROM login_sessions WHERE token_hash=? AND expires>?",
             (fingerprint(token), int(time.time())),
@@ -96,13 +101,23 @@ class GoogleAuth(BaseModel):
     accepted: StrictBool = False
 
 
-def set_session(db, key, response):
+class DemoStart(BaseModel):
+    course_id: int = 1
+
+
+def set_session(db, key, response, namespace="accounts"):
     token = secrets.token_hex(32)
     now = int(time.time())
     db.execute("DELETE FROM login_sessions WHERE expires<=?", (now,))
     db.execute("INSERT INTO login_sessions VALUES (?,?)", (fingerprint(token), now + LIFETIME))
+    prefix = "demo." if namespace == "demos" else ""
     response.set_cookie(
-        COOKIE, key + "." + token, max_age=LIFETIME, httponly=True, samesite="strict", secure=HOSTED
+        COOKIE,
+        f"{prefix}{key}.{token}",
+        max_age=LIFETIME,
+        httponly=True,
+        samesite="strict",
+        secure=HOSTED,
     )
 
 
@@ -114,6 +129,36 @@ def _initialize_learner(db, display_name, salt, digest, course_id):
     db.execute("UPDATE learners SET name=?,xp=0 WHERE id=1", (display_name,))
     db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (course_id,))
     db.execute("INSERT INTO consent VALUES(1,?,?,0)", (POLICY, datetime.now(UTC).isoformat()))
+
+
+def _initialize_demo(db, course_id):
+    db.execute("INSERT INTO account VALUES (1,'Demo visitor',?,?)", (b"", b"demo"))
+    db.execute("UPDATE learners SET name='Demo visitor' WHERE id=1")
+    db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (course_id,))
+    db.execute("INSERT INTO consent VALUES(1,?,?,0)", (POLICY, datetime.now(UTC).isoformat()))
+    if course_id != 1:
+        day = today()
+        db.executemany(
+            "INSERT OR IGNORE INTO completions VALUES (1,?,?)",
+            [
+                (course_id * 100 + 1, (day - timedelta(days=1)).isoformat()),
+                (course_id * 100 + 2, day.isoformat()),
+            ],
+        )
+
+
+@router.post("/demo")
+def start_demo(response: Response, request: Request, body: DemoStart | None = None):
+    course_id = body.course_id if body else 1
+    if course_id not in COURSES:
+        raise HTTPException(400, "Select a valid course.")
+    if not allow_request("demo:" + request.state.client_key, 30, 300):
+        raise HTTPException(429, "Too many demo requests. Try again later.")
+    key = fingerprint("demo:" + secrets.token_hex(32))
+    with account_db(key, True, True, namespace="demos") as db:
+        _initialize_demo(db, course_id)
+        set_session(db, key, response, namespace="demos")
+    return {"username": "Demo visitor", "demo": True, "course_id": course_id}
 
 
 @router.post("/signup", status_code=201)
@@ -197,10 +242,11 @@ def login(body: Credentials, request: Request, response: Response):
 def logout(request: Request, response: Response):
     account = identity(request)
     if account:
+        key, token, namespace = account
         try:
-            with account_db(account[0], True) as db:
+            with account_db(key, True, namespace=namespace) as db:
                 db.execute(
-                    "DELETE FROM login_sessions WHERE token_hash=?", (fingerprint(account[1]),)
+                    "DELETE FROM login_sessions WHERE token_hash=?", (fingerprint(token),)
                 )
         except HTTPException as exc:
             if exc.status_code != 401:
@@ -210,12 +256,12 @@ def logout(request: Request, response: Response):
 
 
 def erase_account(request, response):
-    key, _ = identity(request)
+    key, _, namespace = identity(request)
     with signed_in(request, True) as db:
         # Revoke all sessions before releasing the write transaction.
         db.execute("DELETE FROM login_sessions")
     if HOSTED:
-        delete_learner(key, namespace="accounts")
+        delete_learner(key, namespace=namespace)
     else:
-        local_file(key).unlink(missing_ok=True)
+        local_file(key, namespace).unlink(missing_ok=True)
     response.delete_cookie(COOKIE, httponly=True, secure=HOSTED, samesite="strict")

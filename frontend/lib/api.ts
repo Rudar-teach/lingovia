@@ -24,7 +24,9 @@ export type Learner = {
 };
 export type Rival = { name: string; xp: number; me: boolean };
 export type Dashboard = {
+  account_id?: string;
   username: string | null;
+  demo?: boolean;
   consented: boolean;
   metrics: boolean;
   course: {
@@ -55,6 +57,9 @@ export type Session = {
   streak?: number;
   rank?: number;
   total_xp?: number;
+  daily_xp?: number;
+  goal?: number;
+  next_skill?: string | null;
   id: string;
   lesson_id: number;
   position: number;

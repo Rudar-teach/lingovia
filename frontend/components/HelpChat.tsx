@@ -26,7 +26,7 @@ export function HelpChat() {
     [busy, B] = useState(false);
   const [messages, M] = useState<Message[]>([
     {
-      text: "Hi, I’m Pip, your Lingovia guide. Ask what you can practise, where to start, or how hearts and XP work.",
+      text: "Hey there! I’m Pip, your Lingovia trail guide. Ask me what to learn first, how hearts and XP work, or where to find audio & video lessons.",
     },
   ]);
   const last = useRef<Topic | undefined>(undefined),
@@ -71,7 +71,7 @@ export function HelpChat() {
         const l = d.learner;
         reply +=
           " " +
-          (d.consented ? "Your learner" : "The demo learner") +
+          (d.username ? d.username : "Your learner") +
           " has " +
           l.hearts +
           "/5 hearts, a " +

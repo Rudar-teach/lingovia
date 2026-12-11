@@ -14,17 +14,37 @@ from html import escape
 from threading import Lock
 from typing import Annotated
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
-from .hosted_db import read_snapshot, write_snapshot
+from .hosted_db import http, read_snapshot, write_snapshot
 from .seed import populate, today
 
 router = APIRouter()
 basic = HTTPBasic(auto_error=False)
 buckets = OrderedDict()
 lock = Lock()
+
+
+def _shared_limit(key, limit, seconds):
+    endpoint = os.getenv("UPSTASH_REDIS_REST_URL") or os.getenv("KV_REST_API_URL")
+    token = os.getenv("UPSTASH_REDIS_REST_TOKEN") or os.getenv("KV_REST_API_TOKEN")
+    if not (endpoint and token):
+        return None
+    window = int(time.time()) // seconds
+    redis_key = f"lingovia:rl:{key}:{window}"
+    headers = {"Authorization": "Bearer " + token}
+    try:
+        resp = http.post(endpoint, json=["INCR", redis_key], headers=headers, timeout=1.5)
+        resp.raise_for_status()
+        count = int(resp.json().get("result", 0))
+        if count == 1:
+            http.post(endpoint, json=["EXPIRE", redis_key, seconds + 5], headers=headers, timeout=1.5)
+        return count <= limit
+    except (httpx.HTTPError, ValueError):
+        return None
 
 
 def allow_request(key, limit, seconds=60):
@@ -35,7 +55,10 @@ def allow_request(key, limit, seconds=60):
         buckets[key] = (window, count)
         if len(buckets) > 4096:
             buckets.popitem(last=False)
-        return count <= limit
+        if count > limit:
+            return False
+    shared = _shared_limit(key, limit, seconds)
+    return True if shared is None else shared
 
 
 def password_digest(password, salt):

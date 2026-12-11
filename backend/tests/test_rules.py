@@ -124,8 +124,8 @@ class LearningLoop(unittest.TestCase):
     def test_entire_seeded_course_and_replay(self):
         with database(True) as db:
             lessons = [row[0] for row in db.execute("SELECT id FROM lessons ORDER BY id")]
-            self.assertEqual(len(lessons), 29)
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM exercises").fetchone()[0], 145)
+            self.assertEqual(len(lessons), 84)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM exercises").fetchone()[0], 420)
             for lesson in lessons:
                 key = start(db, lesson)["id"]
                 for item in db.execute(

@@ -50,6 +50,7 @@ export default function Home() {
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
+  const [gateError, setGateError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
   const pendingSkill = useRef<Skill | null>(null);
@@ -57,6 +58,33 @@ export default function Home() {
   const measured = useRef(false);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [dark, setDark] = useState(() =>
+    typeof window !== "undefined"
+      ? document.documentElement.dataset.theme === "dark"
+      : false,
+  );
+  function toggleDark() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.dataset.theme = next ? "dark" : "";
+    try {
+      localStorage.setItem("lingovia-theme", next ? "dark" : "light");
+    } catch {}
+  }
+  async function refillWithGems() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await api("/hearts/gems-refill", "POST");
+      setModal("");
+      setToast("Hearts refilled! 5/5 hearts ready.");
+      setReload((v) => v + 1);
+    } catch (err) {
+      setToast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   useEffect(() => {
     const timer = setTimeout(
       () => setQuery(search.trim().toLocaleLowerCase()),
@@ -118,6 +146,19 @@ export default function Home() {
     location.hash = p;
   }, []);
   const meter = useHearts(data?.learner.hearts, data?.learner.next_heart_at);
+  async function startDemo() {
+    if (busy || !data) return;
+    setBusy(true);
+    setGateError("");
+    try {
+      await api("/auth/demo", "POST", { course_id: data.course.id });
+      setReload((v) => v + 1);
+    } catch (err) {
+      setGateError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function start(s: Skill, accepted = false) {
     if (busy) return;
     if (!data?.username) {
@@ -233,14 +274,30 @@ export default function Home() {
               />
               {data.course.name} course
             </div>
-            <h1>Sign in first to start learning</h1>
+            <h1>Jump straight into the interactive demo</h1>
             <p>
-              Choose the language you want to learn, then sign in with Google or
-              your Lingovia account to unlock lessons and save your progress.
+              Try {data.course.name} immediately with seeded progress, XP, a
+              7-day streak, and hearts—no signup required. Or sign in to save
+              progress across devices.
             </p>
+            {gateError && (
+              <p className="form-error" role="alert">
+                {gateError}
+              </p>
+            )}
             <div className="auth-gate-actions">
               <button
+                type="button"
                 className="primary"
+                disabled={busy}
+                onClick={startDemo}
+              >
+                <Play size={16} fill="currentColor" />
+                {busy ? "Starting demo…" : "Try demo"}
+              </button>
+              <button
+                className="secondary"
+                disabled={busy}
                 onClick={() => setAuthMode("signup")}
               >
                 Sign in or create account <ArrowRight size={17} />
@@ -259,6 +316,7 @@ export default function Home() {
             courseId={data.course.id}
             courseName={data.course.name}
             notice={`Sign in first to start learning ${data.course.name}.`}
+            redirectTo="/learn/"
             close={() => setAuthMode(null)}
           />
         )}
@@ -283,6 +341,9 @@ export default function Home() {
       <Header
         timer={meter.timer}
         account={data.username}
+        demo={!!data.demo}
+        dark={dark}
+        toggleDark={toggleDark}
         page={page}
         learner={l}
         go={go}
@@ -390,7 +451,7 @@ export default function Home() {
                     }
                   }}
                 >
-                  Log out
+                  {data.demo ? "Exit demo" : "Log out"}
                 </button>
               )}
               <div className="badges">
@@ -448,8 +509,8 @@ export default function Home() {
           icon={<BookOpen />}
         >
           <p>
-            Follow the skills in order. Each new skill earns 15 XP. Revisit
-            completed skills to practice.
+            Master each stop on the trail to unlock the next—every new skill
+            earns 15 XP, and you can replay finished stops anytime to stay sharp.
           </p>
           <input
             className="guide-search"
@@ -535,6 +596,17 @@ export default function Home() {
             You’re learning {data.course.name} as {l.name}.
           </p>
           <div className="setting-row">
+            <span>Appearance</span>
+            <button
+              type="button"
+              className="secondary"
+              aria-pressed={dark}
+              onClick={toggleDark}
+            >
+              {dark ? "Dark mode: On" : "Dark mode: Off"}
+            </button>
+          </div>
+          <div className="setting-row">
             Account preferences <small>Coming soon</small>
           </div>
           <div className="setting-row">
@@ -549,7 +621,8 @@ export default function Home() {
           icon={<Heart fill="#ee667c" stroke="#dc5268" />}
         >
           <p>
-            Each incorrect answer costs one heart. You have {l.hearts} of 5.
+            Mistakes are part of learning—each slip costs one heart ({l.hearts}{" "}
+            of 5 left).
           </p>
           <div className="heart-row">
             {[1, 2, 3, 4, 5].map((n) => (
@@ -564,6 +637,16 @@ export default function Home() {
             {meter.timer ? "Next heart in " + meter.timer : "Hearts full"} · One
             heart returns every five minutes.
           </p>
+          {l.hearts < 5 && (
+            <button
+              type="button"
+              className="primary wide"
+              disabled={busy || l.gems < 50}
+              onClick={refillWithGems}
+            >
+              <Gem size={16} /> Refill hearts (50 gems)
+            </button>
+          )}
         </Modal>
       )}
       {modal === "streak" && (
@@ -573,8 +656,8 @@ export default function Home() {
           icon={<Flame color="#e8832d" fill="#ffba53" />}
         >
           <p>
-            Answer an exercise each day to keep your streak going. Your learning
-            day follows India Standard Time.
+            Show up for just one question a day to keep your flame burning
+            bright. Resets daily at midnight IST.
           </p>
         </Modal>
       )}
@@ -585,7 +668,8 @@ export default function Home() {
           icon={<Gem color="#4495bc" fill="#a7dcf5" />}
         >
           <p>
-            Your demo learner’s gem collection. The gem shop is coming soon.
+            You’ve stacked up {l.gems} shiny gems from your progress so far.
+            Stay tuned—Pip’s gem shop is on the way!
           </p>
         </Modal>
       )}

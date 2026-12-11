@@ -278,7 +278,7 @@ def catalog(course):
     with closing(sqlite3.connect(":memory:")) as db:
         db.execute("CREATE TABLE missions(key TEXT PRIMARY KEY, content TEXT NOT NULL)")
         data = build(course, SCENES)
-        unit_ids = {1: [1, 2, 3]}.get(course, [course * 100])
+        unit_ids = [1, 2, 3] if course == 1 else [course * 100, course * 100 + 1, course * 100 + 2]
         for index, uid in enumerate(unit_ids, 1):
             steps = [
                 data[(index - 1) % len(data)]["steps"][0],

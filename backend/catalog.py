@@ -52,6 +52,16 @@ STARTERS = {
             "Write the American word for an underground city train.",
             ["subway"],
         ),
+        (
+            "Ask the price",
+            "How much is this?",
+            "Asking what something costs",
+            [("Cash", "Paper money"), ("Card", "Bank payment card"), ("Receipt", "Payment slip")],
+            "How ___ does this cost?",
+            "much",
+            "Write the word for the paper slip you get after paying.",
+            ["receipt"],
+        ),
     ],
     3: [
         (
@@ -84,6 +94,16 @@ STARTERS = {
             "Write “street” in Spanish.",
             ["calle"],
         ),
+        (
+            "Say thank you",
+            "Muchas gracias",
+            "Thank you very much",
+            [("Perdón", "Excuse me"), ("De nada", "You're welcome"), ("Sí", "Yes")],
+            "Muchas ___! (thanks)",
+            "gracias",
+            "Write “yes” in Spanish.",
+            ["sí", "si"],
+        ),
     ],
     4: [
         (
@@ -115,6 +135,16 @@ STARTERS = {
             "billet",
             "Write the French word for a train station.",
             ["gare"],
+        ),
+        (
+            "Introduce yourself",
+            "Je m’appelle Léa",
+            "My name is Lea",
+            [("Oui", "Yes"), ("Non", "No"), ("Salut", "Hi")],
+            "Je m’___ Léa. (name)",
+            "appelle",
+            "Write “yes” in French.",
+            ["oui"],
         ),
     ],
     5: [
@@ -156,6 +186,16 @@ STARTERS = {
             "What is the common nickname for the London Underground?",
             ["tube", "the tube"],
         ),
+        (
+            "Make polite small talk",
+            "Lovely weather today, isn’t it?",
+            "Friendly British small talk",
+            [("Pardon", "Excuse me"), ("Queue", "Waiting line"), ("Cheers", "Thanks")],
+            "Mind joining the ___? (line)",
+            "queue",
+            "Write the British word for a waiting line.",
+            ["queue"],
+        ),
     ],
     6: [
         (
@@ -187,6 +227,16 @@ STARTERS = {
             "역",
             "Write “bus” in Korean (romanization accepted).",
             ["버스", "beoseu"],
+        ),
+        (
+            "Express thanks",
+            "감사합니다",
+            "Thank you very much",
+            [("죄송합니다", "Sorry"), ("괜찮아요", "It's okay"), ("안녕히 가세요", "Goodbye")],
+            "___합니다 (Thank you).",
+            "감사",
+            "Write “thank you” in Korean (romanization accepted).",
+            ["감사합니다", "gamsahamnida", "kamsahamnida"],
         ),
     ],
     7: [
@@ -220,30 +270,600 @@ STARTERS = {
             "Write “station” in Japanese (romaji accepted).",
             ["駅", "えき", "eki"],
         ),
+        (
+            "Introduce yourself",
+            "はじめまして",
+            "Nice to meet you",
+            [("名前", "Name"), ("私", "I / me"), ("友達", "Friend")],
+            "はじめ___ (Nice to meet you).",
+            "まして",
+            "Write “nice to meet you” in Japanese (romaji accepted).",
+            ["はじめまして", "hajimemashite"],
+        ),
+    ],
+}
+
+EXTRA_UNITS = {
+    2: [
+        (
+            "Café & Dining",
+            "Order meals, ask for the bill, and share preferences.",
+            [
+                (
+                    "Ask for a table",
+                    "A table for two, please.",
+                    "Requesting seating for two",
+                    [("Menu", "Food list"), ("Table", "Dining seat"), ("Fork", "Eating utensil")],
+                    "Could we see the ___, please?",
+                    "menu",
+                    "Write the word for the list of dishes at a restaurant.",
+                    ["menu"],
+                ),
+                (
+                    "Order breakfast",
+                    "I’d like scrambled eggs and toast.",
+                    "Ordering a morning meal",
+                    [("Toast", "Toasted bread"), ("Juice", "Fruit drink"), ("Butter", "Dairy spread")],
+                    "Can I have orange ___, please?",
+                    "juice",
+                    "Write the word for a cold fruit drink.",
+                    ["juice"],
+                ),
+                (
+                    "Ask for the bill",
+                    "Could we get the check?",
+                    "Asking to pay after eating",
+                    [("Check", "Restaurant bill"), ("Tip", "Extra thank-you pay"), ("Water", "Drinking water")],
+                    "Could we get the ___, please?",
+                    "check",
+                    "Write the American word for a restaurant bill.",
+                    ["check", "bill"],
+                ),
+                (
+                    "Share dietary needs",
+                    "Do you have vegetarian options?",
+                    "Asking about meat-free dishes",
+                    [("Salad", "Fresh greens"), ("Soup", "Hot liquid dish"), ("Bread", "Baked loaf")],
+                    "I’ll have the vegetable ___. (hot bowl)",
+                    "soup",
+                    "Write the word for a bowl of hot broth or vegetables.",
+                    ["soup"],
+                ),
+            ],
+        ),
+        (
+            "Travel & Daily Life",
+            "Handle tickets, hotels, time, and polite requests.",
+            [
+                (
+                    "Buy a ticket",
+                    "One round-trip ticket, please.",
+                    "Buying a return journey",
+                    [("Ticket", "Travel pass"), ("Gate", "Boarding exit"), ("Seat", "Place to sit")],
+                    "Which ___ does the train leave from?",
+                    "gate",
+                    "Write the word for the pass needed to ride a train.",
+                    ["ticket"],
+                ),
+                (
+                    "Ask the time",
+                    "What time does the museum open?",
+                    "Checking opening hours",
+                    [("Morning", "Early day"), ("Noon", "12:00 PM"), ("Night", "Evening hours")],
+                    "The museum opens at ___. (12:00 PM)",
+                    "noon",
+                    "Write the word for 12:00 in the middle of the day.",
+                    ["noon"],
+                ),
+                (
+                    "Check into a hotel",
+                    "I have a reservation under Alex.",
+                    "Confirming a hotel booking",
+                    [("Key", "Door opener"), ("Room", "Place to stay"), ("Lobby", "Hotel entrance")],
+                    "Here is your room ___. (door opener)",
+                    "key",
+                    "Write the word for the entrance area of a hotel.",
+                    ["lobby"],
+                ),
+                (
+                    "Ask for help",
+                    "Could you speak a bit slower?",
+                    "Asking someone to slow down",
+                    [("Help", "Assistance"), ("Repeat", "Say again"), ("Understand", "Know the meaning")],
+                    "Could you ___ that, please? (say again)",
+                    "repeat",
+                    "Write the word that means to say something one more time.",
+                    ["repeat"],
+                ),
+            ],
+        ),
+    ],
+    3: [
+        (
+            "Café & Market",
+            "Order food, ask prices, and pay at local shops.",
+            [
+                (
+                    "Ask the price",
+                    "¿Cuánto cuesta?",
+                    "How much does it cost",
+                    [("Euro", "Currency"), ("Caro", "Expensive"), ("Barato", "Cheap")],
+                    "¿Cuánto ___ esto? (cost)",
+                    "cuesta",
+                    "Write “how much” in Spanish.",
+                    ["cuánto", "cuanto"],
+                ),
+                (
+                    "Order food",
+                    "Quiero una ensalada, por favor.",
+                    "I want a salad please",
+                    [("Pan", "Bread"), ("Queso", "Cheese"), ("Fruta", "Fruit")],
+                    "Quiero pan con ___. (cheese)",
+                    "queso",
+                    "Write “bread” in Spanish.",
+                    ["pan"],
+                ),
+                (
+                    "Ask for the bill",
+                    "La cuenta, por favor.",
+                    "The bill please",
+                    [("Mesa", "Table"), ("Cuenta", "Bill"), ("Carta", "Menu")],
+                    "La ___, por favor. (bill)",
+                    "cuenta",
+                    "Write “table” in Spanish.",
+                    ["mesa"],
+                ),
+                (
+                    "Count one to three",
+                    "Dos cafés, por favor.",
+                    "Two coffees please",
+                    [("Uno", "One"), ("Dos", "Two"), ("Tres", "Three")],
+                    "___ entradas, por favor. (three)",
+                    "tres",
+                    "Write “two” in Spanish.",
+                    ["dos"],
+                ),
+            ],
+        ),
+        (
+            "City & Travel",
+            "Buy tickets, check in, and navigate around town.",
+            [
+                (
+                    "Buy a ticket",
+                    "Un billete de ida a Madrid.",
+                    "A one-way ticket to Madrid",
+                    [("Tren", "Train"), ("Andén", "Platform"), ("Maleta", "Suitcase")],
+                    "El ___ sale a las diez. (train)",
+                    "tren",
+                    "Write “train” in Spanish.",
+                    ["tren"],
+                ),
+                (
+                    "Check into a hotel",
+                    "Tengo una reserva.",
+                    "I have a reservation",
+                    [("Llave", "Key"), ("Habitación", "Room"), ("Hotel", "Hotel")],
+                    "Aquí está su ___. (key)",
+                    "llave",
+                    "Write “room” in Spanish.",
+                    ["habitación", "habitacion"],
+                ),
+                (
+                    "Ask the time",
+                    "¿Qué hora es?",
+                    "What time is it",
+                    [("Hoy", "Today"), ("Mañana", "Morning"), ("Tarde", "Afternoon")],
+                    "¿Qué ___ es? (time)",
+                    "hora",
+                    "Write “today” in Spanish.",
+                    ["hoy"],
+                ),
+                (
+                    "Ask for help",
+                    "¿Puede repetir, por favor?",
+                    "Can you repeat please",
+                    [("Ayuda", "Help"), ("Despacio", "Slowly"), ("Claro", "Of course")],
+                    "Más ___, por favor. (slowly)",
+                    "despacio",
+                    "Write “help” in Spanish.",
+                    ["ayuda"],
+                ),
+            ],
+        ),
+    ],
+    4: [
+        (
+            "Café & Market",
+            "Order drinks, ask prices, and count in shops.",
+            [
+                (
+                    "Order a coffee",
+                    "Un café crème, s’il vous plaît.",
+                    "A coffee with cream please",
+                    [("Eau", "Water"), ("Thé", "Tea"), ("Café", "Coffee")],
+                    "Un ___ s’il vous plaît. (coffee)",
+                    "café",
+                    "Write “tea” in French.",
+                    ["thé", "the"],
+                ),
+                (
+                    "Ask the price",
+                    "C’est combien ?",
+                    "How much is it",
+                    [("Euro", "Euro"), ("Cher", "Expensive"), ("Prix", "Price")],
+                    "C’est ___ ? (how much)",
+                    "combien",
+                    "Write “price” in French.",
+                    ["prix"],
+                ),
+                (
+                    "Ask for the bill",
+                    "L’addition, s’il vous plaît.",
+                    "The check please",
+                    [("Table", "Table"), ("Menu", "Menu"), ("Addition", "Bill")],
+                    "L’___, s’il vous plaît. (bill)",
+                    "addition",
+                    "Write “table” in French.",
+                    ["table"],
+                ),
+                (
+                    "Count to three",
+                    "Deux croissants, merci.",
+                    "Two croissants thanks",
+                    [("Un", "One"), ("Deux", "Two"), ("Trois", "Three")],
+                    "___ baguettes, s’il vous plaît. (three)",
+                    "trois",
+                    "Write “two” in French.",
+                    ["deux"],
+                ),
+            ],
+        ),
+        (
+            "Around Paris",
+            "Ask directions, check into hotels, and ask for help.",
+            [
+                (
+                    "Ask for directions",
+                    "Où est le métro ?",
+                    "Where is the metro",
+                    [("Gauche", "Left"), ("Droite", "Right"), ("Rue", "Street")],
+                    "Tournez à ___. (left)",
+                    "gauche",
+                    "Write “right” (direction) in French.",
+                    ["droite"],
+                ),
+                (
+                    "Check into a hotel",
+                    "J’ai une réservation.",
+                    "I have a booking",
+                    [("Clé", "Key"), ("Chambre", "Room"), ("Hôtel", "Hotel")],
+                    "Voici votre ___. (key)",
+                    "clé",
+                    "Write “room” in French.",
+                    ["chambre"],
+                ),
+                (
+                    "Tell the time",
+                    "Quelle heure est-il ?",
+                    "What time is it",
+                    [("Matin", "Morning"), ("Soir", "Evening"), ("Aujourd’hui", "Today")],
+                    "Quelle ___ est-il ? (hour)",
+                    "heure",
+                    "Write “morning” in French.",
+                    ["matin"],
+                ),
+                (
+                    "Ask for help",
+                    "Pouvez-vous répéter ?",
+                    "Could you repeat that",
+                    [("Aide", "Help"), ("Lentement", "Slowly"), ("Pardon", "Excuse me")],
+                    "Parlez plus ___, s’il vous plaît. (slowly)",
+                    "lentement",
+                    "Write “excuse me” in French.",
+                    ["pardon", "excusez-moi"],
+                ),
+            ],
+        ),
+    ],
+    5: [
+        (
+            "Pub & High Street",
+            "Pay at the till, shop locally, and learn UK food words.",
+            [
+                (
+                    "Pay at the till",
+                    "Can I pay by card at the till?",
+                    "Paying at the checkout counter",
+                    [("Till", "Cash register"), ("Quid", "Pound sterling"), ("Receipt", "Paper slip")],
+                    "The total is five ___. (pounds)",
+                    "quid",
+                    "Write the British word for a checkout counter.",
+                    ["till"],
+                ),
+                (
+                    "Ask for the bill",
+                    "Could we have the bill, please?",
+                    "Asking to pay after dinner",
+                    [("Bill", "Restaurant check"), ("Starter", "Appetizer"), ("Pudding", "Dessert")],
+                    "Would you like a ___ after dinner? (dessert)",
+                    "pudding",
+                    "Write the British word for an appetizer.",
+                    ["starter"],
+                ),
+                (
+                    "Shop at the chemist",
+                    "Where is the nearest chemist?",
+                    "Looking for a pharmacy",
+                    [("Chemist", "Pharmacy"), ("Plaster", "Adhesive bandage"), ("Lift", "Elevator")],
+                    "Take the ___ to the second floor. (elevator)",
+                    "lift",
+                    "Write the British word for a pharmacy.",
+                    ["chemist"],
+                ),
+                (
+                    "Spot UK food words",
+                    "Crisps and aubergine are on the menu.",
+                    "British names for chips and eggplant",
+                    [("Crisps", "Potato chips"), ("Aubergine", "Eggplant"), ("Courgette", "Zucchini")],
+                    "A bag of salted ___, please. (potato chips)",
+                    "crisps",
+                    "Write the British word for zucchini.",
+                    ["courgette"],
+                ),
+            ],
+        ),
+        (
+            "Rail & Travel",
+            "Navigate UK platforms, hotels, and polite directions.",
+            [
+                (
+                    "Find the platform",
+                    "The coach leaves from platform four.",
+                    "Checking rail departure details",
+                    [("Platform", "Train track area"), ("Carriage", "Train car"), ("Timetable", "Schedule")],
+                    "Check the departure ___. (schedule)",
+                    "timetable",
+                    "Write the British word for a train car.",
+                    ["carriage"],
+                ),
+                (
+                    "Book a hotel room",
+                    "I’ve booked a double room for two nights.",
+                    "Confirming a two-night stay",
+                    [("Booking", "Reservation"), ("Keycard", "Room key"), ("Ground floor", "First floor")],
+                    "Your room is on the ___ floor. (street level)",
+                    "ground",
+                    "Write the UK term for a reservation.",
+                    ["booking"],
+                ),
+                (
+                    "Use UK time phrases",
+                    "Let’s meet at half past seven.",
+                    "Meeting at 7:30",
+                    [("Half past", "30 minutes after"), ("Fortnight", "Two weeks"), ("Quarter to", "15 minutes before")],
+                    "I’m visiting London for a ___. (two weeks)",
+                    "fortnight",
+                    "Write the British word for a two-week period.",
+                    ["fortnight"],
+                ),
+                (
+                    "Ask for directions",
+                    "Go straight on past the roundabout.",
+                    "Giving UK road directions",
+                    [("Roundabout", "Traffic circle"), ("Pavement", "Sidewalk"), ("Zebra crossing", "Crosswalk")],
+                    "Walk along the ___. (sidewalk)",
+                    "pavement",
+                    "Write the British word for a traffic circle.",
+                    ["roundabout"],
+                ),
+            ],
+        ),
+    ],
+    6: [
+        (
+            "Café & Dining",
+            "Order coffee, ask prices, and enjoy Korean food.",
+            [
+                (
+                    "Order coffee",
+                    "커피 한 잔 주세요",
+                    "One cup of coffee please",
+                    [("커피", "Coffee"), ("빵", "Bread"), ("주스", "Juice")],
+                    "___ 한 잔 주세요. (Coffee)",
+                    "커피",
+                    "Write “coffee” in Korean (romanization accepted).",
+                    ["커피", "keopi"],
+                ),
+                (
+                    "Ask the price",
+                    "얼마예요?",
+                    "How much is it",
+                    [("원", "Won"), ("카드", "Card"), ("현금", "Cash")],
+                    "이거 ___예요? (how much)",
+                    "얼마",
+                    "Write “how much is it?” in Korean (romanization accepted).",
+                    ["얼마예요", "eolmayeyo"],
+                ),
+                (
+                    "Say it is delicious",
+                    "정말 맛있어요",
+                    "It is really delicious",
+                    [("밥", "Rice / meal"), ("김치", "Kimchi"), ("국", "Soup")],
+                    "정말 ___있어요! (delicious)",
+                    "맛",
+                    "Write “delicious” in Korean (romanization accepted).",
+                    ["맛있어요", "masisseoyo"],
+                ),
+                (
+                    "Ask for the bill",
+                    "계산해 주세요",
+                    "Please check us out",
+                    [("영수증", "Receipt"), ("메뉴", "Menu"), ("자리", "Seat")],
+                    "___해 주세요. (calculate / pay)",
+                    "계산",
+                    "Write “menu” in Korean (romanization accepted).",
+                    ["메뉴", "menyu"],
+                ),
+            ],
+        ),
+        (
+            "Seoul & Travel",
+            "Navigate streets, hotels, time, and polite requests.",
+            [
+                (
+                    "Turn left or right",
+                    "왼쪽으로 가세요",
+                    "Go to the left",
+                    [("왼쪽", "Left"), ("오른쪽", "Right"), ("앞", "Front")],
+                    "___쪽으로 가세요. (right)",
+                    "오른",
+                    "Write “left” in Korean (romanization accepted).",
+                    ["왼쪽", "oenjjok"],
+                ),
+                (
+                    "Check into a hotel",
+                    "예약했어요",
+                    "I made a reservation",
+                    [("방", "Room"), ("열쇠", "Key"), ("호텔", "Hotel")],
+                    "___ 있어요. (room)",
+                    "방",
+                    "Write “hotel” in Korean (romanization accepted).",
+                    ["호텔", "hotel"],
+                ),
+                (
+                    "Ask the time",
+                    "지금 몇 시예요?",
+                    "What time is it now",
+                    [("오늘", "Today"), ("내일", "Tomorrow"), ("지금", "Now")],
+                    "___ 몇 시예요? (now)",
+                    "지금",
+                    "Write “today” in Korean (romanization accepted).",
+                    ["오늘", "oneul"],
+                ),
+                (
+                    "Ask for help",
+                    "도와주세요",
+                    "Please help me",
+                    [("천천히", "Slowly"), ("다시", "Again"), ("괜찮아요", "It's okay")],
+                    "___ 말해 주세요. (slowly)",
+                    "천천히",
+                    "Write “please help me” in Korean (romanization accepted).",
+                    ["도와주세요", "dowajuseyo"],
+                ),
+            ],
+        ),
+    ],
+    7: [
+        (
+            "Café & Dining",
+            "Order meals, ask prices, and thank your host.",
+            [
+                (
+                    "Order ramen",
+                    "ラーメンをください",
+                    "Ramen please",
+                    [("ご飯", "Rice"), ("麺", "Noodles"), ("コーヒー", "Coffee")],
+                    "___をください。 (coffee)",
+                    "コーヒー",
+                    "Write “coffee” in Japanese (romaji accepted).",
+                    ["コーヒー", "koohii", "kohi", "kōhī"],
+                ),
+                (
+                    "Ask the price",
+                    "いくらですか",
+                    "How much is it",
+                    [("円", "Yen"), ("カード", "Card"), ("現金", "Cash")],
+                    "これは___ですか。 (how much)",
+                    "いくら",
+                    "Write “how much” in Japanese (romaji accepted).",
+                    ["いくら", "ikura"],
+                ),
+                (
+                    "Say it is delicious",
+                    "おいしいです",
+                    "It is delicious",
+                    [("甘い", "Sweet"), ("辛い", "Spicy"), ("熱い", "Hot")],
+                    "とても___です！ (delicious)",
+                    "おいしい",
+                    "Write “delicious” in Japanese (romaji accepted).",
+                    ["おいしい", "oishii"],
+                ),
+                (
+                    "Ask for the bill",
+                    "お会計をお願いします",
+                    "The check please",
+                    [("メニュー", "Menu"), ("席", "Seat"), ("レシート", "Receipt")],
+                    "___をお願いします。 (check)",
+                    "お会計",
+                    "Write “menu” in Japanese (romaji accepted).",
+                    ["メニュー", "menyu", "menyū"],
+                ),
+            ],
+        ),
+        (
+            "Tokyo & Travel",
+            "Buy tickets, check in, tell time, and ask for help.",
+            [
+                (
+                    "Buy a train ticket",
+                    "切符を一枚ください",
+                    "One ticket please",
+                    [("切符", "Ticket"), ("電車", "Train"), ("出口", "Exit")],
+                    "___はどこですか。 (exit)",
+                    "出口",
+                    "Write “train” in Japanese (romaji accepted).",
+                    ["電車", "でんしゃ", "densha"],
+                ),
+                (
+                    "Check into a hotel",
+                    "予約しています",
+                    "I have a reservation",
+                    [("部屋", "Room"), ("鍵", "Key"), ("ホテル", "Hotel")],
+                    "___の鍵です。 (room)",
+                    "部屋",
+                    "Write “key” in Japanese (romaji accepted).",
+                    ["鍵", "かぎ", "kagi"],
+                ),
+                (
+                    "Ask the time",
+                    "今何時ですか",
+                    "What time is it now",
+                    [("今日", "Today"), ("明日", "Tomorrow"), ("今", "Now")],
+                    "___何時ですか。 (now)",
+                    "今",
+                    "Write “today” in Japanese (romaji accepted).",
+                    ["今日", "きょう", "kyou", "kyo"],
+                ),
+                (
+                    "Ask for help",
+                    "すみません、助けてください",
+                    "Excuse me please help",
+                    [("ゆっくり", "Slowly"), ("もう一度", "One more time"), ("大丈夫", "All right")],
+                    "___話してください。 (slowly)",
+                    "ゆっくり",
+                    "Write “slowly” in Japanese (romaji accepted).",
+                    ["ゆっくり", "yukkuri"],
+                ),
+            ],
+        ),
     ],
 }
 
 
-def seed_catalog(db):
-    for cid, (name, native, locale, flag) in COURSES.items():
-        db.execute("INSERT OR IGNORE INTO courses VALUES (?,?, 'Beginner')", (cid, name))
-        db.execute(
-            "INSERT OR IGNORE INTO course_details VALUES (?,?,?,?)", (cid, native, locale, flag)
-        )
-        if cid == 1 or db.execute("SELECT 1 FROM units WHERE course_id=?", (cid,)).fetchone():
-            continue
-        unit = cid * 100
-        db.execute(
-            "INSERT INTO units VALUES (?,?,?,?)",
-            (unit, cid, "Everyday " + name, "Practise three everyday conversations."),
-        )
-        for i, (goal, phrase, meaning, pairs, blank, word, prompt, answers) in enumerate(
-            STARTERS[cid], 1
-        ):
-            skill = unit + i
+def _seed_unit_lessons(db, cid, unit_id, unit_title, unit_desc, lessons, start_offset, prev_skill):
+    db.execute(
+        "INSERT OR IGNORE INTO units VALUES (?,?,?,?)",
+        (unit_id, cid, unit_title, unit_desc),
+    )
+    if unit_offset := start_offset:
+        _ = unit_offset
+    for i, (goal, phrase, meaning, pairs, blank, word, prompt, answers) in enumerate(lessons, 1):
+        skill = cid * 100 + start_offset + i
+        if not db.execute("SELECT 1 FROM skills WHERE id=?", (skill,)).fetchone():
             db.execute(
                 "INSERT INTO skills VALUES (?,?,?,?)",
-                (skill, unit, goal, skill - 1 if i > 1 else None),
+                (skill, unit_id, goal, prev_skill),
             )
             db.execute("INSERT INTO lessons VALUES (?,?,15)", (skill, skill))
             rng = random.Random(skill)
@@ -251,7 +871,8 @@ def seed_catalog(db):
             def mix(items, rng=rng):
                 return rng.sample(items, k=len(items))
 
-            choices = [lesson[2] for lesson in STARTERS[cid]]
+            choices = [lesson[2] for lesson in lessons]
+            bank_words = meaning.split() + [w for w in ("tomorrow", "garden") if w not in meaning.split()]
             exercises = [
                 (
                     "choice",
@@ -262,7 +883,7 @@ def seed_catalog(db):
                 (
                     "bank",
                     "Build the English meaning",
-                    {"text": phrase, "words": mix(meaning.split() + ["tomorrow", "garden"])},
+                    {"text": phrase, "words": mix(bank_words)},
                     [meaning],
                 ),
                 (
@@ -274,7 +895,7 @@ def seed_catalog(db):
                 (
                     "blank",
                     "Fill in the blank",
-                    {"text": blank, "options": mix([lesson[5] for lesson in STARTERS[cid]])},
+                    {"text": blank, "options": mix([lesson[5] for lesson in lessons])},
                     [word],
                 ),
                 ("typed", "Write your answer", {"text": prompt}, answers),
@@ -284,7 +905,45 @@ def seed_catalog(db):
                     "INSERT INTO exercises(lesson_id,position,kind,prompt,body,answers) VALUES (?,?,?,?,?,?)",
                     (skill, pos, kind, question, json.dumps(body), json.dumps(key)),
                 )
-            db.execute("INSERT INTO phrases VALUES (?,?,?,?)", (skill, cid, phrase, meaning))
+            db.execute("INSERT OR IGNORE INTO phrases VALUES (?,?,?,?)", (skill, cid, phrase, meaning))
+        prev_skill = skill
+    return prev_skill
+
+
+def seed_catalog(db):
+    for cid, (name, native, locale, flag) in COURSES.items():
+        db.execute("INSERT OR IGNORE INTO courses VALUES (?,?, 'Beginner')", (cid, name))
+        db.execute(
+            "INSERT OR IGNORE INTO course_details VALUES (?,?,?,?)", (cid, native, locale, flag)
+        )
+        if cid == 1:
+            continue
+        unit1_id = cid * 100
+        db.execute(
+            "UPDATE units SET description=? WHERE id=? AND description=?",
+            ("Practise four everyday conversations.", unit1_id, "Practise three everyday conversations."),
+        )
+        prev = _seed_unit_lessons(
+            db,
+            cid,
+            unit1_id,
+            "Everyday " + name,
+            "Practise four everyday conversations.",
+            STARTERS[cid],
+            0,
+            None,
+        )
+        for u_idx, (u_title, u_desc, u_lessons) in enumerate(EXTRA_UNITS[cid], 1):
+            prev = _seed_unit_lessons(
+                db,
+                cid,
+                cid * 100 + u_idx,
+                u_title,
+                u_desc,
+                u_lessons,
+                u_idx * 10,
+                prev,
+            )
     db.execute("INSERT OR IGNORE INTO enrollment VALUES (1,1)")
 
 

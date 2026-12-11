@@ -3,16 +3,21 @@ import "./globals.css";
 import { HelpChat } from "../components/HelpChat";
 
 export const metadata: Metadata = {
-  title: "Lingovia · Choose your language",
+  title: "Lingovia · Speak from day one",
   description:
-    "Choose a language, try an everyday conversation, and build your learning path with Pip.",
+    "Pick a language, hear real audio lessons, and build your daily streak with Pip.",
   icons: { icon: "/art/pip.webp" },
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("lingovia-theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}`,
+          }}
+        />
         {children}
         <HelpChat />
       </body>

@@ -2300,6 +2300,16 @@ input:focus-visible {
   color: #526654;
   font-size: 16px;
 }
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+}
+.welcome-actions .tour-entry {
+  margin-left: 0;
+}
 .catalog-layout {
   display: grid;
   grid-template-columns: 1.4fr 1fr;
@@ -2611,6 +2621,16 @@ input:focus-visible {
   font-weight: 850;
   text-decoration: none;
 }
+.demo-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e6f2e2;
+  color: #2b6745;
+  font-size: 12px;
+  font-weight: 850;
+  border: 1px solid #c9dec3;
+  white-space: nowrap;
+}
 .world-unit.banner {
   background: #285b46 linear-gradient(110deg, #235c41, #407b59 70%, #8ea27b);
 }
@@ -2917,6 +2937,15 @@ body:has(.cookie-banner) .pip-help {
   padding: 7px 12px;
   font-size: 13px;
 }
+.speed-group {
+  display: inline-flex;
+  gap: 4px;
+}
+.audio-btn.active {
+  background: #e6f2e8;
+  border-color: var(--green);
+  color: var(--green);
+}
 .audio-toggle {
   padding: 6px;
   border-radius: 9px;
@@ -2973,4 +3002,289 @@ body:has(.cookie-banner) .pip-help {
   margin-top: 4px;
   color: var(--muted);
   font-size: 14px;
+}
+
+/* Continuous path, skill rings, crowns & Duolingo parity polish */
+.unit-block {
+  margin-bottom: 24px;
+  scroll-margin-top: 20px;
+}
+.map-title.continuous-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--paper);
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.path-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.continue-btn {
+  padding: 8px 14px;
+  font-size: 13px;
+  min-height: 36px;
+}
+.skill-ring {
+  position: absolute;
+  width: 92px;
+  height: 92px;
+  left: -46px;
+  top: -46px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.skill-ring .ring-track {
+  fill: none;
+  stroke: #e2e8dd;
+  stroke-width: 6;
+}
+.skill-ring .ring-fill {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 258;
+  stroke-dashoffset: 258;
+  transition: stroke-dashoffset 0.35s ease;
+}
+.station.completed .skill-ring .ring-fill {
+  stroke: #58cc02;
+  stroke-dashoffset: 0;
+}
+.station.available .skill-ring .ring-fill {
+  stroke: #ffc20d;
+  stroke-dashoffset: 95;
+}
+.crown-pill {
+  position: absolute;
+  top: 22px;
+  left: 16px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  background: #fff9db;
+  color: #a97300;
+  border: 1.5px solid #ffc800;
+  box-shadow: 0 2px 0 #e5b400;
+}
+.crown-pill.available {
+  background: #fff;
+  color: #526654;
+  border-color: #cfd8c8;
+  box-shadow: 0 2px 0 #c1ccb9;
+}
+
+/* Signature Duolingo feedback, sprint timer & celebration summary */
+.primary {
+  background: #58cc02;
+  box-shadow: 0 4px 0 #46a302;
+}
+.primary:hover:not(:disabled) {
+  background: #4ec002;
+}
+.lesson-meter i {
+  background: linear-gradient(90deg, #58cc02, #7ce025);
+}
+.feedback.correct {
+  background: #d7ffb8;
+  color: #46a302;
+  border-top: 2px solid #a5ed6e;
+  animation: feedback-slide 0.22s ease-out;
+}
+.feedback.incorrect {
+  background: #ffdfe0;
+  color: #ea2b2b;
+  border-top: 2px solid #ffb2b2;
+  animation: shake 0.28s ease;
+}
+.incorrect .primary {
+  background: #ff4b4b;
+  box-shadow: 0 4px 0 #ea2b2b;
+}
+.incorrect .primary:hover:not(:disabled) {
+  background: #f03d3d;
+}
+@keyframes feedback-slide {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.sprint-toggle {
+  padding: 5px 10px;
+  font-size: 12px;
+  min-height: 30px;
+  white-space: nowrap;
+}
+.sprint-toggle.active {
+  background: #fff6d6;
+  color: #a97300;
+  border-color: #ffc20d;
+}
+.reward-summary {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.completion-goal {
+  background: #f5f9f2;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.completion-goal > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.unlocked-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: #e8f5fe;
+  color: #1876b5;
+  border: 1.5px solid #bce2fc;
+  font-size: 14px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+/* Desktop left navigation rail on /learn */
+@media (min-width: 1120px) {
+  body:has(.top) .top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  body:has(.top) .top nav[aria-label="Main navigation"] {
+    position: fixed;
+    left: 0;
+    top: 76px;
+    bottom: 0;
+    width: 210px;
+    padding: 22px 14px;
+    background: var(--paper);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    z-index: 15;
+  }
+  body:has(.top) .top nav[aria-label="Main navigation"] .nav {
+    justify-content: flex-start;
+    padding: 12px 14px;
+    border-radius: 12px;
+  }
+  body:has(.top) main.shell {
+    padding-left: 242px;
+    max-width: 1400px;
+  }
+}
+
+/* Dark mode support */
+[data-theme="dark"] {
+  --ink: #eef5ee;
+  --muted: #9eb3a3;
+  --green: #58cc02;
+  --bright: #58cc02;
+  --border: #2a3c33;
+  --paper: #131f1a;
+  color-scheme: dark;
+}
+[data-theme="dark"] .top,
+[data-theme="dark"] .side-card,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .modal-body,
+[data-theme="dark"] .course-ticket,
+[data-theme="dark"] .language-card,
+[data-theme="dark"] .guide-video-card,
+[data-theme="dark"] .question .speech,
+[data-theme="dark"] .choice,
+[data-theme="dark"] .word,
+[data-theme="dark"] .feedback,
+[data-theme="dark"] .completion-goal {
+  background: #1a2922;
+  color: var(--ink);
+  border-color: var(--border);
+}
+[data-theme="dark"] .choice.selected,
+[data-theme="dark"] .nav.active {
+  background: #233a2d;
+  color: #8ee045;
+  border-color: #58cc02;
+}
+[data-theme="dark"] .secondary {
+  background: #20322a;
+  color: var(--ink);
+  border-color: var(--border);
+}
+[data-theme="dark"] .map-title.continuous-bar {
+  background: var(--paper);
+}
+[data-theme="dark"] .demo-badge {
+  background: #1f3928;
+  color: #8ee045;
+  border-color: #365d43;
+}
+[data-theme="dark"] .unlocked-pill {
+  background: #182f42;
+  color: #7ccbff;
+  border-color: #295273;
+}
+[data-theme="dark"] .feedback.correct {
+  background: #193616;
+  color: #93ef5a;
+}
+[data-theme="dark"] .feedback.incorrect {
+  background: #3c1b1d;
+  color: #ff8e8e;
+}
+[data-theme="dark"] .crown-pill {
+  background: #332a12;
+  color: #ffd84d;
+  border-color: #a88300;
+}
+[data-theme="dark"] .word-slot,
+[data-theme="dark"] textarea {
+  background: #15221c;
+  color: var(--ink);
+  border-color: var(--border);
 }

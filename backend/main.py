@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, StrictBool, field_validator
 from . import accounts, fieldwork, hints, rules, passport
 from .accounts import POLICY
 from .catalog import COURSES, catalog
-from .db import ROOT, database
+from .db import ROOT
 from .hosted_db import delete_learner
 from .preview_cache import cached_preview
 from .security import allow_request, router
@@ -78,6 +78,8 @@ async def identify_learner(request: Request, call_next):
             return JSONResponse({"detail": "Action header required."}, status_code=403)
         length = request.headers.get("content-length", "0")
         if not length.isdigit() or int(length) > 8192:
+            return JSONResponse({"detail": "Request too large."}, status_code=413)
+        if len(await request.body()) > 8192:
             return JSONResponse({"detail": "Request too large."}, status_code=413)
     client = (request.headers.get("x-vercel-forwarded-for") if on_vercel else None) or (
         request.client.host if request.client else "local"
@@ -142,6 +144,7 @@ def preview(day, course_id=1):
             "consented": False,
             "metrics": False,
             "username": None,
+            "demo": False,
         }
 
 
@@ -206,13 +209,14 @@ def dashboard(request: Request, response: Response, course_id: int = 1):
             accepted = db.execute(
                 "SELECT speed_metrics FROM consent WHERE version=?", (POLICY,)
             ).fetchone()
+            acct = db.execute("SELECT username, digest FROM account").fetchone()
             return {
                 **rules.dashboard(db, today(), None if accepted else course_id),
                 "consented": bool(accepted),
                 "metrics": bool(accepted and accepted[0]),
-                "username": db.execute("SELECT username FROM account").fetchone()[0]
-                if accounts.identity(request)
-                else None,
+                "account_id": accounts.identity(request)[0],
+                "username": acct["username"],
+                "demo": acct["digest"] == b"demo",
             }
     except HTTPException as error:
         if error.status_code == 401:
@@ -284,29 +288,11 @@ def erase(request: Request, response: Response):
         return {"deleted": True}
     if on_vercel and request.state.visitor:
         delete_learner(request.state.visitor)
-    elif not on_vercel:
-        with database(True) as db:
-            for table in (
-                "submissions",
-                "field_runs",
-                "field_notes",
-                "heart_clock",
-                "hint_wallet",
-                "hint_receipts",
-                "field_turns",
-                "attempts",
-                "activity",
-                "completions",
-                "learner_achievements",
-                "consent",
-                "page_speed",
-            ):
-                db.execute(f"DELETE FROM {table}")
-            db.execute("UPDATE learners SET xp=0,hearts=5 WHERE id=1")
-    response.delete_cookie(
-        "lingovia_learner", secure=on_vercel, httponly=True, samesite="strict"
-    )
-    return {"deleted": True}
+        response.delete_cookie(
+            "lingovia_learner", secure=on_vercel, httponly=True, samesite="strict"
+        )
+        return {"deleted": True}
+    raise HTTPException(401, "Sign in first.")
 
 
 class Timing(BaseModel):
@@ -345,19 +331,54 @@ def answer(key: UUID, body: Answer, request: Request):
 @app.post("/api/sessions/{key}/complete")
 def complete(key: UUID, request: Request):
     with learner_database(request, write=True) as db:
-        result = rules.complete(db, str(key), today())
-        xp = db.execute("SELECT xp FROM learners WHERE id=1").fetchone()[0]
+        day = today()
+        result = rules.complete(db, str(key), day)
+        learner = db.execute("SELECT xp, goal FROM learners WHERE id=1").fetchone()
+        xp = learner["xp"]
         rank = (
             1
             + db.execute("SELECT COUNT(*) FROM rivals WHERE xp>=?", (xp,)).fetchone()[0]
         )
-        return {**result, "total_xp": xp, "rank": rank}
+        act = db.execute(
+            "SELECT xp FROM activity WHERE learner_id=1 AND day=?",
+            (day.isoformat(),),
+        ).fetchone()
+        unlocked = db.execute(
+            """SELECT s.title FROM skills s
+            WHERE s.prerequisite=(SELECT skill_id FROM lessons WHERE id=?)
+            AND s.id NOT IN (SELECT skill_id FROM completions WHERE learner_id=1)
+            LIMIT 1""",
+            (result["lesson_id"],),
+        ).fetchone()
+        return {
+            **result,
+            "total_xp": xp,
+            "rank": rank,
+            "daily_xp": act["xp"] if act else 0,
+            "goal": learner["goal"],
+            "next_skill": unlocked["title"] if unlocked else None,
+        }
 
 
 @app.post("/api/hearts/refill")
 def refill(request: Request):
     with learner_database(request, write=True) as db:
         return rules.heart_state(db)
+
+
+@app.post("/api/hearts/gems-refill")
+def refill_with_gems(request: Request):
+    with learner_database(request, write=True) as db:
+        hearts = rules.heart_state(db)["hearts"]
+        gems = db.execute("SELECT gems FROM learners WHERE id=1").fetchone()[0]
+        if hearts >= 5:
+            return {**rules.heart_state(db), "gems": gems}
+        if gems < 50:
+            raise HTTPException(409, "You need 50 gems to refill hearts.")
+        db.execute("UPDATE learners SET hearts=5, gems=gems-50 WHERE id=1")
+        db.execute("DELETE FROM heart_clock WHERE learner_id=1")
+        db.execute("UPDATE attempts SET status='closed' WHERE learner_id=1 AND status='empty'")
+        return {**rules.heart_state(db), "gems": gems - 50}
 
 
 def active_course(db):

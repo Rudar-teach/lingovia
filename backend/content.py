@@ -152,4 +152,17 @@ LESSONS = [
         "Write “cake” in Italian.",
         ["torta"],
     ),
+    (
+        3,
+        "Ask for the bill",
+        "Il conto, per favore",
+        "The bill, please",
+        "Posso pagare con la carta?",
+        "Can I pay by card?",
+        [("Conto", "Bill"), ("Tavolo", "Table"), ("Menu", "Menu")],
+        "Il ___, per favore.",
+        "conto",
+        "Write “table” in Italian.",
+        ["tavolo"],
+    ),
 ]

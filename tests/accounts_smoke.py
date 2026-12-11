@@ -55,14 +55,16 @@ def run(hosted_url=None):
                 "Japanese",
                 "Italian",
             ]
-            assert sum(c["lessons"] for c in courses) == 29
+            assert sum(c["lessons"] for c in courses) == 84
             for course in courses:
                 page.locator(".language-card").filter(has_text=course["native"]).click()
                 expect(page.locator(".ticket-cover h2")).to_have_text(course["name"])
                 expect(page.locator(".ticket-body li")).to_have_count(3)
                 assert len(set(course["goals"])) == 3
                 page.get_by_role("button", name="Try a sample question").click()
-                expect(page.locator(".sample-options button")).to_have_count(3)
+                expect(page.locator(".sample-options button")).to_have_count(
+                    3 if course["id"] == 1 else 4
+                )
             page.locator(".language-card").filter(has_text="Español").click()
             page.get_by_role("button", name="Try a sample question").click()
             page.get_by_role("button", name="A coffee please").click()
@@ -81,6 +83,7 @@ def run(hosted_url=None):
                 page.locator('input[autocomplete="new-password"]').fill(password)
                 page.get_by_role("checkbox").check()
                 page.get_by_role("button", name="Create account", exact=True).click()
+                page.locator('a[href="/learn/"]').click()
                 expect(page.get_by_text("Spanish course", exact=True)).to_be_visible()
                 assert dashboard(first)["learner"]["xp"] == 0
                 duplicate = {
@@ -142,6 +145,7 @@ def run(hosted_url=None):
                 phone.get_by_label("Username", exact=True).fill(username.upper())
                 phone.locator('input[autocomplete="current-password"]').fill(password)
                 phone.get_by_role("dialog").get_by_role("button", name="Log in", exact=True).click()
+                phone.locator('a[href="/learn/"]').click()
                 expect(phone.get_by_text("Korean course", exact=True)).to_be_visible()
                 assert dashboard(second)["learner"]["xp"] == 15
                 assert phone.evaluate("document.documentElement.scrollWidth <= innerWidth")

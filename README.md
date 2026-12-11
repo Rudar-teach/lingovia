@@ -1,16 +1,41 @@
 # Lingovia
 
-A language-learning demo built with Next.js, TypeScript, FastAPI, and SQLite. Choose a course on the home page, try a graded sample, and follow Pip through short lessons. The catalog contains 29 lessons and 145 exercises across seven tracks.
+A Duolingo-style language-learning application built with **Next.js (TypeScript)**, **FastAPI (Python)**, and **SQLite**. The catalog ships **84 lessons and 420 exercises across seven courses** (`3 units × 4 skills` per course, `5` interactive exercise types per lesson).
 
 ![Lingovia’s language chooser, with Log in, Sign up, and a playable course preview](docs/course-chooser.png)
 
-[Open the live Vercel demo](https://lingovia-ten.vercel.app) · [Verification and security report](docs/verification.md)
+- **Live Vercel demo:** https://lingovia-ten.vercel.app (also jump straight to [/learn/#learn](https://lingovia-ten.vercel.app/learn/#learn) and click **Try demo**)
+- **Public GitHub repository:** https://github.com/Rudar-teach/lingovia
+- **Verification & security report:** [docs/verification.md](docs/verification.md)
+
+## Quick Demo & Test Commands
+
+First-time reviewers can click **Try demo** on `/` or signed-out `/learn/#learn` with **no signup required**:
+- `POST /api/auth/demo` allocates an isolated per-visitor SQLite database (`demos` namespace) seeded with `120 XP`, a `7-day streak`, `5 hearts`, `250 gems`, completed/available/locked skills across 3 units, and no sharing across visitors or real accounts.
+- Normal **Log in** / **Sign up** (username + PBKDF2 password or Google Sign-In via Firebase Authentication) remains available at all times.
+
+Run the full verification suite locally from the repository root:
+
+```sh
+# 1. Frontend typecheck & static production build
+npm run typecheck --prefix frontend && npm run build --prefix frontend
+
+# 2. Backend unit tests (all 84 lessons / 420 exercises, streaks, locks, heart recovery, auth)
+backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -v
+
+# 3. End-to-end Playwright browser tests (signed-out demo flow, heart loss, accounts, passport, security)
+python tests/demo_smoke.py
+python tests/browser_smoke.py
+python tests/accounts_smoke.py
+python tests/passport_smoke.py
+python tests/security_smoke.py
+```
 
 ## Try the learning loop
 
-1. At **Choose a language**, pick a card to see a lesson count, three learning goals and a free sample. The new starter tracks have three five-exercise lessons each. Italian has eleven.
-2. Select **Sign up** to create a learner with a username, a password and 0 XP. **Log in** restores your current course and progress on another device. **Languages** lets you switch courses at any time. Each course has its own prerequisite chain, while XP, hearts and daily activity belong to the learner.
-3. For the seeded take-home demo, choose **Italian → Explore as a guest → Cookie choices**. Alex starts with two completed skills and 120 XP. Finish **At the café** to earn 15 XP, reach the daily goal and unlock **Everyday essentials**. Guest progress stays separate from a new account.
+1. Click **Try demo** on `/` or `/learn/#learn` (or click **Start learning** / **Sign up** / **Log in** to create a personal account). Demo visitors start immediately on the continuous three-unit trail with completed (`1 crown`), active (`Start lesson`), and locked nodes, a **Continue learning** jump button, and a light/dark theme toggle.
+2. **Start lesson** launches a 5-exercise session (`choice`, `bank`, `match`, `blank`, `typed`) with spoken instructions (`0.7×`, `1×`, `1.5×`), an optional **Timed (2:00)** sprint countdown, keyboard shortcuts (`1–4`, `Enter`), hints, wrong-answer heart deductions (`5` down to `0`, recoverable over time or with `50` gems), and a completion summary showing XP earned, daily-goal progress, and the newly unlocked skill.
+3. Without signing in, learners can browse all seven courses, test graded sample questions, and open **Video & audio guides** (`/guides/`).
 
 | Course | Examples of what you can practise |
 | --- | --- |
@@ -28,7 +53,7 @@ A language-learning demo built with Next.js, TypeScript, FastAPI, and SQLite. Ch
 
 Saved learners share three hints across course lessons, online field missions and journal review. One hint returns every five minutes until the balance reaches three. SQLite stores a refill deadline and one receipt per revealed clue, so retries and refreshes preserve the balance. The Hint button shows the remaining count and next refill time. Using a hint does not spend hearts or change XP.
 
-**Ask Pip** is available on the welcome screen, path, player, journal and guide. It matches questions to an app-specific help library and can read the current learner’s XP, rank, streak and hearts. Conversations stay in the tab. It uses no external model or API key. **Watch the tour** opens an original walkthrough, text transcript and two attributed links to Easy Spanish on YouTube.
+**Ask Pip** is available on the welcome screen, path, player, journal and guide. It matches questions to an app-specific help library and can read the current learner’s XP, rank, streak and hearts. Conversations stay in the tab. It uses no external model or API key. **Video & audio guides** (`/guides/`) hosts an original walkthrough, four AI-generated & narrated mini-lesson videos (Pillow + eSpeak NG), and seven credited YouTube beginner lessons. Course lessons also include spoken **Listen to instruction**, **Slow (0.7×)**, and **Hear answer** audio controls.
 
 ## Passport adventures
 
@@ -74,13 +99,25 @@ For frontend development, keep FastAPI running on port 8000 and run `npm run dev
 
 The default file is `backend/data/lingovia.sqlite3`. Startup also runs the seed. Repeating the seed preserves all learner progress. For a fresh demo, point `DATABASE_PATH` to a new file before starting the server. For example, set `$env:DATABASE_PATH = "backend/data/second-demo.sqlite3"` in PowerShell.
 
-## How a lesson works
+## How a lesson works (Code Walkthrough)
 
-1. The path reads the course and learner together from `GET /api/dashboard`. Each skill has a prerequisite. FastAPI checks it again when the learner starts a lesson.
-2. Starting a skill creates a session or resumes its active session. Its ID appears in the URL fragment so reloads reopen the right exercise. Starting a different skill closes the previous active session.
-3. The player sends the current exercise ID, the learner’s answer, and a request UUID. The server validates against its private answer key, advances on success, or deducts a heart on a mistake. It records the response so a network retry with the same UUID has the same effect as one submission.
-4. After the final exercise, completion saves the skill, XP, and daily activity together. A unique learner–skill key makes the first completion the only one that earns XP. The saved attempt also remembers its original award for completion retries.
-5. One activity row per learner and IST date records practice and daily XP. The streak counts uninterrupted dates through today, or through yesterday while today is still available. The rules receive the date as an argument so midnight and missed days can be tested directly.
+Tracing one answer from UI click to SQLite and idempotent completion:
+
+1. **Path & Start (`frontend/app/learn/page.tsx` → `POST /api/lessons/{lesson_id}/start` → `rules.start()`):**
+   The dashboard reads course units, skill states (`completed`, `available`, `locked`), learner totals, and leaderboard from `GET /api/dashboard`. When the learner clicks a skill, `rules.start()` verifies `skills.prerequisite` against `completions` (returning HTTP `403` if locked), confirms `hearts > 0` (HTTP `409` if `0`), and opens or resumes a UUID session in `attempts`. The session UUID appears in `#lesson/{id}` so page reloads restore the exact position.
+2. **Submission & Heart Deduction (`frontend/components/Player.tsx` → `POST /api/sessions/{key}/answers` → `rules.submit()`):**
+   - `Player.tsx` generates a client `request_id = crypto.randomUUID()` and sends `{ exercise_id, value, request_id }` to `backend/main.py` (`X-Lingovia-Action: 1` CSRF header checked by middleware).
+   - Inside a SQLite `BEGIN IMMEDIATE` transaction ([`backend/db.py`](backend/db.py)), `rules.submit()` ([`backend/rules.py`](backend/rules.py)) first checks `submissions(attempt_id, request_id)` — if that UUID already ran, it returns the cached response so retries never double-deduct a heart.
+   - Otherwise it grades against `exercises.answers` (`match` dict equality or Unicode-normalized string variants). On a correct answer, `attempts.position` increments. On a wrong answer, `rules.lose_heart()` decrements `learners.hearts` and writes a 5-minute refill timestamp into `heart_clock`; reaching `0` hearts transitions the attempt to `status='empty'` (`Out of hearts`).
+   - Verified in [`test_mistakes_and_lock`](backend/tests/test_rules.py) (`test_rules.py`), [`tests/browser_smoke.py`](tests/browser_smoke.py), and [`tests/demo_smoke.py`](tests/demo_smoke.py).
+3. **Completion Without Double XP (`POST /api/sessions/{key}/complete` → `rules.complete()`):**
+   - When `position == total`, `Player.tsx` posts to `/api/sessions/{key}/complete`.
+   - `rules.complete()` rejects early calls (`409`), marks `attempts.status = 'completed'`, and uses `INSERT OR IGNORE INTO completions(learner_id, skill_id, day)` — its primary key `(learner_id, skill_id)` guarantees only the first completion awards `15 XP`, sets `attempts.awarded`, updates `learners.xp` and daily `activity`, and returns `{ awarded, total_xp, daily_xp, goal, next_skill }`.
+   - If `/complete` is called a second time for the same attempt (`session["status"] == "completed"`), `rules.complete()` returns the saved attempt immediately (`awarded: 15`) **without** touching `learners.xp` or `activity` again. Replaying an already-completed skill creates a new attempt with `awarded: 0` ("Practice complete").
+   - Verified in `test_full_lesson` & `test_entire_seeded_course_and_replay` ([`backend/tests/test_rules.py`](backend/tests/test_rules.py)) and [`tests/accounts_smoke.py`](tests/accounts_smoke.py).
+4. **Daily Streak & Heart Regeneration (`rules.streak()`, `rules.heart_state()`):**
+   - `activity(learner_id, day, xp)` stores one row per IST calendar day; `rules.streak()` accepts `day` explicitly so midnight boundaries and missed days are unit-tested deterministically (`test_streak_dates`, `test_activity_across_midnight_and_gap`).
+   - `rules.heart_state()` derives elapsed 5-minute intervals from `heart_clock.next_at` on read (`test_five_minute_recovery`), or learners can spend `50` gems via `POST /api/hearts/gems-refill`.
 
 ## Key files
 
@@ -125,14 +162,14 @@ Interactive request and response schemas are available in the [local API explore
 | Method and path | Result |
 | --- | --- |
 | `GET /api/courses`, `GET · POST /api/courses/{id}/sample` | List courses or try a server-graded sample without registration. |
-| `POST /api/auth/signup`, `/api/auth/login`, `/api/auth/logout` | Create an account, obtain an HttpOnly session cookie or revoke that session. |
+| `POST /api/auth/demo`, `/signup`, `/login`, `/google`, `/logout` | Start an isolated seeded demo session (`demos` namespace), create an account, verify Firebase Google ID token, issue an `HttpOnly` session cookie, or revoke it. |
 | `POST /api/courses/{id}/select` | Save a learner’s current course without clearing completed skills. |
-| `GET /api/dashboard` | Course, ordered units and skills, learner totals, daily goal, leaderboard, achievements, and today’s phrase. |
+| `GET /api/dashboard` | Course, ordered units and skills, learner totals, `demo` flag, daily goal, leaderboard, achievements, and today’s phrase. |
 | `POST /api/lessons/{lesson_id}/start` | Create or resume an unlocked lesson. Locked lessons return 403 and empty hearts return 409. |
 | `GET /api/sessions/{id}` | Return the current exercise, position, status, and heart count. |
 | `POST /api/sessions/{id}/answers` | Accept `exercise_id`, `request_id` (UUID), and `value` (text or a mapping of pairs). Return correctness, correction, and updated session. |
-| `POST /api/sessions/{id}/complete` | Finish a fully answered lesson and return the saved award. Early completion returns 409. |
-| `POST /api/hearts/refill` | Return the current heart count and next recovery deadline. Recovery grants one heart every five minutes, up to five. |
+| `POST /api/sessions/{id}/complete` | Finish a fully answered lesson and return `awarded`, `total_xp`, `daily_xp`, `goal`, `rank`, and `next_skill`. Early completion returns 409. |
+| `POST /api/hearts/refill`, `POST /api/hearts/gems-refill` | Check 5-minute timed heart recovery, or spend `50` gems to refill hearts to `5/5`. |
 
 ## Verification
 
@@ -142,15 +179,18 @@ From the repository root with the backend environment active:
 python -m unittest discover -s backend/tests -v
 ```
 
-The rule tests grade all 145 seeded exercises across all 29 lessons. They also check replay XP, repeated completion, duplicate wrong-answer requests, locks, seed idempotence, and streaks across consecutive and missed days.
+The rule tests ([`backend/tests/test_rules.py`](backend/tests/test_rules.py)) grade all **420** seeded exercises across all **84** lessons, plus replay XP (`0`), repeated completion idempotency, duplicate wrong-answer requests, prerequisite locks, seed idempotence, and streaks across consecutive and missed days.
 
-For the end-to-end checks, build the frontend first. Install Playwright in the Python environment used to run the browser test:
+For end-to-end browser verification, build `frontend/` first and run the Playwright suite:
 
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
+python tests/demo_smoke.py
 python tests/browser_smoke.py
 python tests/accounts_smoke.py
+python tests/passport_smoke.py
+python tests/security_smoke.py
 ```
 
 The smoke test uses installed Microsoft Edge on Windows and Playwright Chromium elsewhere. To use the downloaded browser on Windows, set `$env:BROWSER_CHANNEL = "chromium"`. The test starts its own FastAPI process and temporary SQLite database and preserves the working demo. Set `BACKEND_PYTHON` if the backend interpreter lives outside `backend/.venv`.
@@ -159,7 +199,7 @@ The smoke test uses installed Microsoft Edge on Windows and Playwright Chromium 
 
 ## Vercel deployment
 
-Production uses a static Next.js export on Vercel’s CDN and a FastAPI function in iad1. The anonymous course preview sets no learner cookie. After an adult visitor accepts the terms, the API creates a private SQLite database for that browser. Each request opens a SQLite transaction against the current snapshot. Writes use the previous blob ETag as a condition, so a conflicting write cannot overwrite newer progress. SQLite remains the database engine. Vercel Blob provides durable file storage.
+Production uses a static Next.js export on Vercel’s CDN and a FastAPI function in iad1. The anonymous course preview sets no learner cookie. Signed-in learners (via Google Sign-In or username/password) get an isolated private SQLite database stored in private Vercel Blob storage. Each request opens a SQLite transaction against the current snapshot. Writes use the previous blob ETag as a condition, so a conflicting write cannot overwrite newer progress. SQLite remains the database engine. Vercel Blob provides durable file storage.
 
 The project is deployed via the Vercel CLI. Set up a project at the repository root, create a **private** Blob store in iad1, and connect it to Production. Vercel supplies `BLOB_READ_WRITE_TOKEN`. Set `LINGOVIA_BLOB_STORE_ID` to the store ID without the `store_` prefix. Deploy with `vercel deploy --prod`. The root requirements file mirrors the backend pins for the Vercel Python builder.
 
@@ -197,7 +237,7 @@ The named volume retains the learner when replacing the container. A managed hos
 
 ## Scope and trade-offs
 
-- Course previews are public. Learning and Passport require an account. Registered accounts get their own SQLite file in both environments. A case-insensitive nickname locates the account, and only a verified password or an active server-validated session grants access.
+- Course previews are public. Clicking **Try demo** creates a per-visitor SQLite file (`demos` namespace) with seeded progress, while registered accounts get their own separate SQLite file (`accounts` namespace). A case-insensitive nickname or Firebase Google UID locates a registered account, and only a verified password/token or an active server-validated session grants access.
 - Learner passwords use a random salt and PBKDF2-HMAC-SHA256 with 600,000 iterations. The server stores only the digest of each high-entropy session token. Sessions expire after 30 days. Hosted account files expire 30 days after their latest save. Email, recovery and guest-to-account data migration are outside the demo.
 - SQLite write transactions use `BEGIN IMMEDIATE` to serialize grading and rewards. This fits a single-instance demo with a durable local disk.
 - One lesson per skill makes the prerequisite graph straightforward. Completed lessons support practice with zero additional XP.

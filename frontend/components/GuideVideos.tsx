@@ -91,6 +91,7 @@ function AiVideoCard({ item }: { item: VideoLesson }) {
     const v = videoRef.current;
     const a = audioRef.current;
     if (!v || !a || muted) return;
+    a.playbackRate = v.playbackRate;
     a.currentTime = v.currentTime;
     void a.play().catch(() => {});
   }
@@ -103,6 +104,12 @@ function AiVideoCard({ item }: { item: VideoLesson }) {
     const v = videoRef.current;
     const a = audioRef.current;
     if (v && a) a.currentTime = v.currentTime;
+  }
+
+  function syncRate() {
+    const v = videoRef.current;
+    const a = audioRef.current;
+    if (v && a) a.playbackRate = v.playbackRate;
   }
 
   return (
@@ -126,6 +133,7 @@ function AiVideoCard({ item }: { item: VideoLesson }) {
         onPlay={syncPlay}
         onPause={syncPause}
         onSeeked={syncSeek}
+        onRateChange={syncRate}
         onEnded={syncPause}
       >
         <source src={item.video} type="video/webm" />

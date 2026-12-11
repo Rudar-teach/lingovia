@@ -17,21 +17,20 @@ export default function Policies() {
       <h2>Privacy and cookies</h2>
       <p>
         Anyone can browse courses or try sample questions without registering.
-        Saved learning is for adults aged 18 or older. Guests can enable an
-        essential cookie to keep progress on one browser. Optional accounts use
-        either Google Sign-In (verified through Firebase Authentication) or a
-        nickname and password to resume across devices. For password accounts,
-        we store a salted password hash, hashed session tokens, and a count of
-        recent failed sign-ins. A sign-in cookie lasts up to 30 days.
+        Saved learning is for adults aged 18 or older and requires signing in
+        with either Google Sign-In (verified through Firebase Authentication) or
+        a Lingovia nickname and password. For password accounts, we store a
+        salted password hash, hashed session tokens, and a count of recent
+        failed sign-ins. An essential HttpOnly sign-in cookie lasts up to 30
+        days.
       </p>
       <p>
         We record the policy version and acceptance time, selected course,
-        optional measurement preference, lesson answers, and progress. Use
+        optional measurement preference, lesson answers, and progress. Lingovia
+        does not store raw Google email addresses in its learner database. Use
         Privacy settings to download your learning records or permanently delete
-        your guest progress or account. Hosted records expire after 30 days
-        without a save. Clearing cookies removes access to a guest profile.
-        Account holders can sign in again with their password. The demo has no
-        email collection or password recovery.
+        your account. Hosted records expire after 30 days without a save.
+        Password accounts have no email recovery in this demo.
       </p>
       <h2>Providers and measurement</h2>
       <p>Passport adventures save completed mission answers, guesses, study notes, and stamps with your learner profile. The camera and microphone activities keep media in the open tab. The optional offline pack saves its questions and pending attempts on this device. Use Remove pack in the pack screen to clear them.</p>

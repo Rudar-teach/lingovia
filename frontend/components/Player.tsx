@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CircleCheck,
+  Gem,
   Heart,
   PartyPopper,
   RotateCcw,
+  Sparkles,
+  Timer,
   Volume2,
   VolumeX,
   X,
@@ -51,17 +54,19 @@ export function Player({
       ? localStorage.getItem("lingovia-audio") !== "off"
       : true,
   );
+  const [speed, setSpeed] = useState(1.5);
   const [speaking, setSpeaking] = useState(false);
+  const [sprint, setSprint] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(120);
   const retryId = useRef("");
   const inFlight = useRef(false);
   const shown = feedback?.session ?? session;
   const item = session.exercise;
   const targetLocale = localeForLanguage(session.language);
 
-  function readPrompt(rate = 0.92) {
+  function readPrompt(rate = speed) {
     if (!item || !hasSpeech()) return;
-    setSpeaking(true);
-    const parts = [{ text: item.prompt, lang: "en-US", rate: 0.95 }];
+    const parts = [{ text: item.prompt, lang: "en-US", rate }];
     if (item.text) {
       parts.push({
         text: item.text,
@@ -69,16 +74,20 @@ export function Player({
         rate,
       });
     }
-    if (!speakSequence(parts, () => setSpeaking(false))) setSpeaking(false);
+    if (
+      !speakSequence(
+        parts,
+        () => setSpeaking(false),
+        () => setSpeaking(true),
+      )
+    ) {
+      setSpeaking(false);
+    }
   }
 
-  function readSlow() {
-    if (!item || !hasSpeech()) return;
-    setSpeaking(true);
-    const line = item.text || item.prompt;
-    const lang = item.text && item.kind !== "typed" ? targetLocale : "en-US";
-    if (!speakText(line, lang, 0.72, () => setSpeaking(false)))
-      setSpeaking(false);
+  function changeSpeed(next: number) {
+    setSpeed(next);
+    if (audioOn && item) readPrompt(next);
   }
 
   function toggleAudio() {
@@ -141,6 +150,44 @@ export function Player({
   }, [item?.id, audioOn]);
   const finished = session.status === "completed";
   const empty = shown.status === "empty";
+  useEffect(() => {
+    if (!sprint || finished || empty) return;
+    const id = window.setInterval(() => {
+      setSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [sprint, finished, empty]);
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (finished || empty || leave || session.status === "closed" || busy) return;
+      const target = e.target as HTMLElement | null;
+      if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) {
+        if (e.key === "Enter" && !e.shiftKey && value !== null && !feedback) {
+          e.preventDefault();
+          void act();
+        }
+        return;
+      }
+      if (!feedback && item && (item.kind === "choice" || item.kind === "blank")) {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < (item.options?.length ?? 0) && /^[1-4]$/.test(e.key)) {
+          document.querySelectorAll<HTMLButtonElement>(".choices button.choice")[idx]?.click();
+          return;
+        }
+      }
+      if (
+        e.key === "Enter" &&
+        !(target instanceof HTMLButtonElement) &&
+        !(target instanceof HTMLAnchorElement) &&
+        (feedback || !item || value !== null)
+      ) {
+        e.preventDefault();
+        void act();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   return (
     <div className="player">
       <header className="lesson-header">
@@ -178,6 +225,21 @@ export function Player({
             <Heart />
             {meter.hearts}
           </span>
+          <button
+            type="button"
+            className={"secondary sprint-toggle" + (sprint ? " active" : "")}
+            aria-pressed={sprint}
+            title="Toggle 2-minute timed challenge"
+            onClick={() => {
+              if (!sprint) setSecondsLeft(120);
+              setSprint((v) => !v);
+            }}
+          >
+            <Timer size={15} />
+            {sprint
+              ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`
+              : "Timed"}
+          </button>
           <button
             type="button"
             className="icon-button audio-toggle"
@@ -219,13 +281,21 @@ export function Player({
                   <Volume2 size={16} />{" "}
                   {speaking ? "Stop audio" : "Listen to instruction"}
                 </button>
-                <button
-                  type="button"
-                  className="secondary audio-btn"
-                  onClick={readSlow}
-                >
-                  Slow (0.7×)
-                </button>
+                <div className="speed-group" role="group" aria-label="Speed multiplier">
+                  {[0.7, 1, 1.5].map((rate) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      className={
+                        "secondary audio-btn" + (speed === rate ? " active" : "")
+                      }
+                      aria-pressed={speed === rate}
+                      onClick={() => changeSpeed(rate)}
+                    >
+                      {rate}×
+                    </button>
+                  ))}
+                </div>
                 {!feedback && (
                   <HintButton
                     key={item.id}
@@ -249,8 +319,8 @@ export function Player({
           ) : (
             <div className="wrap-up">
               <img src="/art/pip.webp" alt="Pip celebrating" />
-              <h1>All five, nicely done!</h1>
-              <p>Finish your lesson to save your progress.</p>
+              <h1>Five for five—look at you go!</h1>
+              <p>Tap Finish lesson below to lock in your XP and streak.</p>
             </div>
           )}
         </section>
@@ -284,7 +354,7 @@ export function Player({
                         item && (item.kind === "blank" || item.kind === "typed")
                           ? targetLocale
                           : "en-US",
-                        0.85,
+                        speed,
                       )
                     }
                   >
@@ -295,8 +365,8 @@ export function Player({
             ) : (
               <span className="footer-hint">
                 {item
-                  ? "Choose your answer, then check it."
-                  : "Ready to finish?"}
+                  ? "Pick your answer and tap Check answer when ready."
+                  : "One tap away from your XP!"}
               </span>
             )}
           </div>
@@ -361,9 +431,49 @@ export function Player({
           <p>
             You finished <b>{session.title}</b>.
           </p>
-          <div className="reward">
-            <Zap size={20} fill="currentColor" />
-            {session.awarded ? `+${session.awarded} XP` : "Practice complete"}
+          <div className="reward-summary">
+            <div className="reward">
+              <Zap size={20} fill="currentColor" />
+              {session.awarded ? `+${session.awarded} XP` : "Practice complete"}
+            </div>
+            {typeof session.daily_xp === "number" &&
+              typeof session.goal === "number" && (
+                <div className="completion-goal">
+                  <div>
+                    <span>Daily goal</span>
+                    <b>
+                      {session.daily_xp} / {session.goal} XP
+                    </b>
+                  </div>
+                  <div
+                    className="meter"
+                    role="progressbar"
+                    aria-label="Updated daily XP goal"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.min(
+                      100,
+                      Math.round((session.daily_xp / session.goal) * 100),
+                    )}
+                  >
+                    <i
+                      style={{
+                        width:
+                          Math.min(
+                            100,
+                            Math.round((session.daily_xp / session.goal) * 100),
+                          ) + "%",
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            {session.next_skill && (
+              <div className="unlocked-pill" role="status">
+                <Sparkles size={16} />
+                Unlocked next: <b>{session.next_skill}</b>
+              </div>
+            )}
           </div>
           <button className="primary wide" onClick={exit}>
             Back to learning path <ArrowRight size={17} />
@@ -384,6 +494,26 @@ export function Player({
                 ". One heart returns every five minutes."}
           </p>
           {error && <p role="alert">{error}</p>}
+          {!meter.hearts && (
+            <button
+              type="button"
+              className="secondary wide"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError("");
+                try {
+                  await api("/hearts/gems-refill", "POST");
+                  exit();
+                } catch (e) {
+                  setError((e as Error).message);
+                  setBusy(false);
+                }
+              }}
+            >
+              <Gem size={16} /> Refill hearts (50 gems)
+            </button>
+          )}
           <button className="primary wide" onClick={exit}>
             Return to path
           </button>
@@ -391,7 +521,7 @@ export function Player({
       )}
       {session.status === "closed" && (
         <Modal title="Lesson closed" close={exit}>
-          <p>Another lesson was started for this learner.</p>
+          <p>Looks like you started another lesson in a different tab.</p>
           <button className="primary wide" onClick={exit}>
             Back to path
           </button>
@@ -399,7 +529,10 @@ export function Player({
       )}
       {leave && !finished && !empty && (
         <Modal title="Back to the trail?" close={() => setLeave(false)}>
-          <p>You can resume this lesson from its skill on the path.</p>
+          <p>
+            You’re doing great! If you step away now, you can pick right back up
+            from the path anytime.
+          </p>
           <button className="primary wide" onClick={() => setLeave(false)}>
             Keep learning
           </button>
