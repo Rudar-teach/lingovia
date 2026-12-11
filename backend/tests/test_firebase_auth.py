@@ -31,7 +31,7 @@ def _sign_token(private_key, *, kid="test-kid-1", project="lingovia-7d2ca", prov
         "aud": project,
         "sub": "google-uid-123",
         "email": "learner@example.com",
-        "name": "Rudar Salaria",
+        "name": "Alex Rivera",
         "auth_time": now - 10,
         "iat": now - 10,
         "exp": now + 3600,
@@ -63,7 +63,7 @@ class FirebaseAuthTests(unittest.TestCase):
             token = _sign_token(self.private_key)
             user = firebase_auth.verify_firebase_token(token)
             self.assertEqual(user["uid"], "google-uid-123")
-            self.assertEqual(user["name"], "Rudar Salaria")
+            self.assertEqual(user["name"], "Alex Rivera")
 
             expired = _sign_token(
                 self.private_key,
@@ -109,7 +109,7 @@ class FirebaseAuthTests(unittest.TestCase):
                 self.assertEqual(first.status_code, 200)
                 self.assertEqual(
                     first.json(),
-                    {"username": None, "needs_consent": True, "display_name": "Rudar Salaria"},
+                    {"username": None, "needs_consent": True, "display_name": "Alex Rivera"},
                 )
 
                 # Completing consent creates an isolated 0-XP account and sets session cookie.
@@ -121,10 +121,10 @@ class FirebaseAuthTests(unittest.TestCase):
                 self.assertEqual(created.status_code, 200)
                 self.assertEqual(
                     created.json(),
-                    {"username": "Rudar Salaria", "needs_consent": False},
+                    {"username": "Alex Rivera", "needs_consent": False},
                 )
                 dash = client.get("/api/dashboard").json()
-                self.assertEqual(dash["username"], "Rudar Salaria")
+                self.assertEqual(dash["username"], "Alex Rivera")
                 self.assertTrue(dash["consented"])
                 self.assertEqual(dash["course"]["id"], 3)
                 self.assertEqual(dash["learner"]["xp"], 0)
@@ -139,7 +139,7 @@ class FirebaseAuthTests(unittest.TestCase):
                 self.assertEqual(returning.status_code, 200)
                 self.assertEqual(
                     returning.json(),
-                    {"username": "Rudar Salaria", "needs_consent": False},
+                    {"username": "Alex Rivera", "needs_consent": False},
                 )
 
                 # Account deletion erases the Google user's database.
