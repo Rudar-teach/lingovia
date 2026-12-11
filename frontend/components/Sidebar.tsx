@@ -85,11 +85,11 @@ export function Sidebar({
             <BookOpen size={15} /> Phrase of the day
           </span>
           <div className="stamp" aria-hidden="true">
-            <span>ITALIA</span>
+            <span>{data.course.flag.toUpperCase()}</span>
             <img loading="lazy" src="/art/ruins.webp" alt="" />
           </div>
         </div>
-        <p lang="it">“{data.phrase.italian}”</p>
+        <p lang={data.course.locale}>“{data.phrase.italian}”</p>
         <small>{data.phrase.english}</small>
       </section>
     </aside>

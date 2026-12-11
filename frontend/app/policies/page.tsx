@@ -4,31 +4,33 @@ export const metadata: Metadata = { title: "Privacy and terms · Lingovia" };
 export default function Policies() {
   return (
     <main className="policy-page">
-      <a href="/">← Learning path</a>
+      <a href="/">← Choose a language</a>
       <h1>Privacy and terms</h1>
       <p>Effective December 12, 2026</p>
       <h2>About the demo</h2>
       <p>
-        Lingovia is a free, independent Italian-learning take-home project
+        Lingovia is a free, independent language-learning take-home project
         maintained by Rudar-teach. Course writing, code, and original artwork
         were developed with AI assistance. The named leaderboard competitors and
         achievements are seeded examples.
       </p>
       <h2>Privacy and cookies</h2>
       <p>
-        You can preview the course without registering. Saved learning is for
-        adults aged 18 or older. After you accept, an essential, secure browser
-        cookie identifies your private learner database for up to 30 days. We
-        record the policy version, acceptance time, optional measurement
-        preference, lesson sessions, grading results, and progress. We do not
-        ask for your name, email, or birth date.
+        Anyone can browse courses or try sample questions without registering.
+        Saved learning is for adults aged 18 or older. Guests can enable an
+        essential cookie to keep progress on one browser. An optional account
+        uses a nickname and password to resume across devices. We store a salted
+        password hash, hashed session tokens, and a count of recent failed
+        sign-ins. A sign-in cookie lasts up to 30 days.
       </p>
       <p>
-        Use Privacy settings to download your records, change measurement
-        preferences, or permanently delete saved progress. The hosted database
-        expires after 30 days without a save. Clearing your browser cookie
-        breaks the connection to that database. Use Delete my progress before
-        clearing cookies for immediate removal.
+        We record the policy version and acceptance time, selected course,
+        optional measurement preference, lesson answers, and progress. Use
+        Privacy settings to download your learning records or permanently delete
+        your guest progress or account. Hosted records expire after 30 days
+        without a save. Clearing cookies removes access to a guest profile.
+        Account holders can sign in again with their password. The demo has no
+        email collection or password recovery.
       </p>
       <h2>Providers and measurement</h2>
       <p>
@@ -78,7 +80,9 @@ export default function Policies() {
           Contact Rudar-teach
         </a>{" "}
         · <a href="/licenses/nunito.txt">Nunito license</a> ·{" "}
-        <a href="/licenses/lucide.txt">Lucide license</a> · <a href="/licenses/runtime.txt">Frontend code notices</a>
+        <a href="/licenses/lucide.txt">Lucide license</a> ·{" "}
+        <a href="/licenses/flags.txt">Flag artwork license</a> ·{" "}
+        <a href="/licenses/runtime.txt">Frontend code notices</a>
       </p>
     </main>
   );

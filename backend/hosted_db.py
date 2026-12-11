@@ -49,8 +49,8 @@ def write_snapshot(path, authorization, snapshot, etag, ttl_days=30):
 
 
 @contextmanager
-def hosted_database(visitor: UUID, write=False, create=False):
-    path = f"learners/{visitor}.sqlite3"
+def hosted_database(visitor: UUID | str, write=False, create=False, namespace="learners"):
+    path = f"{namespace}/{visitor}.sqlite3"
     authorization = {"Authorization": "Bearer " + os.environ["BLOB_READ_WRITE_TOKEN"]}
     snapshot, etag = read_snapshot(path, authorization)
     with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
@@ -63,18 +63,18 @@ def hosted_database(visitor: UUID, write=False, create=False):
             if not create:
                 raise HTTPException(401, "Your learning session expired. Refresh to begin again.")
             populate(db, today())
-        elif db.execute("PRAGMA user_version").fetchone()[0] == 0:
+        elif db.execute("PRAGMA user_version").fetchone()[0] < 2:
             populate(db, today())
-        db.execute("PRAGMA user_version = 1")
+        db.execute("PRAGMA user_version = 2")
         yield db
         db.commit()
         if snapshot is None or (write and db.total_changes):
             write_snapshot(path, authorization, db.serialize(), etag)
 
 
-def delete_learner(visitor: UUID):
+def delete_learner(visitor: UUID | str, namespace="learners"):
     store = os.environ["LINGOVIA_BLOB_STORE_ID"]
-    url = f"https://{store}.private.blob.vercel-storage.com/learners/{visitor}.sqlite3"
+    url = f"https://{store}.private.blob.vercel-storage.com/{namespace}/{visitor}.sqlite3"
     response = http.post(
         "https://vercel.com/api/blob/delete",
         json={"urls": [url]},

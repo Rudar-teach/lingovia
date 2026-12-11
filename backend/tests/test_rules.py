@@ -88,7 +88,10 @@ class LearningLoop(unittest.TestCase):
 
     def test_entire_seeded_course_and_replay(self):
         with database(True) as db:
-            for lesson in range(1, 12):
+            lessons = [row[0] for row in db.execute("SELECT id FROM lessons ORDER BY id")]
+            self.assertEqual(len(lessons), 29)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM exercises").fetchone()[0], 145)
+            for lesson in lessons:
                 key = start(db, lesson)["id"]
                 for item in db.execute(
                     "SELECT * FROM exercises WHERE lesson_id=? ORDER BY position", (lesson,)
@@ -104,10 +107,11 @@ class LearningLoop(unittest.TestCase):
                         submit(db, key, item["id"], value, str(item["id"]), DAY)["correct"]
                     )
                 self.assertEqual(complete(db, key, DAY)["awarded"], 0 if lesson <= 2 else 15)
-            data = dashboard(db, DAY)
-            self.assertTrue(
-                all(s["status"] == "completed" for u in data["units"] for s in u["skills"])
-            )
+            for course in range(1, 8):
+                data = dashboard(db, DAY, course)
+                self.assertTrue(
+                    all(s["status"] == "completed" for u in data["units"] for s in u["skills"])
+                )
 
 
 if __name__ == "__main__":

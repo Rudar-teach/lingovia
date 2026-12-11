@@ -1,7 +1,9 @@
+import json
 import os
 import sqlite3
 from contextlib import asynccontextmanager, closing, contextmanager
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
@@ -12,7 +14,9 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool, field_validator
 
-from . import rules
+from . import accounts, rules
+from .accounts import POLICY
+from .catalog import COURSES, catalog
 from .db import ROOT, database
 from .hosted_db import delete_learner, hosted_database
 from .preview_cache import cached_preview
@@ -37,11 +41,13 @@ app = FastAPI(
     openapi_url=None if on_vercel else "/openapi.json",
 )
 app.include_router(router)
+app.include_router(accounts.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[] if on_vercel else ["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "X-Lingovia-Action"],
+    allow_credentials=True,
 )
 
 
@@ -66,6 +72,7 @@ async def identify_learner(request: Request, call_next):
     client = (request.headers.get("x-vercel-forwarded-for") if on_vercel else None) or (
         request.client.host if request.client else "local"
     )
+    request.state.client_key = client
     if not allow_request(client, 180):
         return JSONResponse(
             {"detail": "Too many requests. Please try again shortly."}, status_code=429
@@ -84,7 +91,9 @@ async def identify_learner(request: Request, call_next):
 
 @contextmanager
 def learner_database(request, write=False):
-    if on_vercel:
+    if accounts.identity(request):
+        connection = accounts.signed_in(request, write)
+    elif on_vercel:
         if not request.state.visitor:
             raise HTTPException(403, "Accept the terms to save progress.")
         connection = hosted_database(request.state.visitor, write)
@@ -115,33 +124,93 @@ class Answer(BaseModel):
         raise ValueError("Answer too long.")
 
 
-POLICY = "2026-12-12"
-
-
-def preview(day):
+def preview(day, course_id=1):
     with closing(sqlite3.connect(":memory:")) as db:
         db.row_factory = sqlite3.Row
         populate(db, day)
-        return {**rules.dashboard(db, day), "consented": False, "metrics": False}
+        return {
+            **rules.dashboard(db, day, course_id),
+            "consented": False,
+            "metrics": False,
+            "username": None,
+        }
+
+
+@app.get("/api/courses")
+@lru_cache(maxsize=1)
+def list_courses():
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.row_factory = sqlite3.Row
+        populate(db, today())
+        return catalog(db)
+
+
+@app.post("/api/courses/{course_id}/select")
+def select_course(course_id: int, request: Request):
+    if course_id not in COURSES:
+        raise HTTPException(404, "Course not found.")
+    with learner_database(request, write=True) as db:
+        db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (course_id,))
+    return {"course_id": course_id}
+
+
+@lru_cache(maxsize=7)
+def first_question(course_id):
+    if course_id not in COURSES:
+        raise HTTPException(404, "Course not found.")
+    with closing(sqlite3.connect(":memory:")) as db:
+        populate(db, today())
+        row = db.execute(
+            """SELECT e.prompt,e.body,e.answers FROM exercises e JOIN lessons l ON e.lesson_id=l.id
+        JOIN skills s ON l.skill_id=s.id JOIN units u ON s.unit_id=u.id
+        WHERE u.course_id=? AND e.kind='choice' ORDER BY e.id LIMIT 1""",
+            (course_id,),
+        ).fetchone()
+        return {"prompt": row[0], **json.loads(row[1])}, json.loads(row[2])[0]
+
+
+@app.get("/api/courses/{course_id}/sample")
+def sample(course_id: int):
+    return first_question(course_id)[0]
+
+
+class SampleAnswer(BaseModel):
+    value: str = Field(min_length=1, max_length=128)
+
+
+@app.post("/api/courses/{course_id}/sample")
+def check_sample(course_id: int, body: SampleAnswer):
+    question, answer = first_question(course_id)
+    if body.value not in question["options"]:
+        raise HTTPException(400, "Choose one of the options.")
+    return {"correct": body.value == answer, "answer": answer}
 
 
 @app.get("/api/dashboard")
-def dashboard(request: Request):
-    if on_vercel and not request.state.visitor:
-        return cached_preview(today(), preview)
+def dashboard(request: Request, response: Response, course_id: int = 1):
+    if course_id not in COURSES:
+        raise HTTPException(404, "Course not found.")
+    if on_vercel and not request.state.visitor and not accounts.identity(request):
+        return cached_preview(today(), preview, course_id)
     try:
         with learner_database(request) as db:
             accepted = db.execute(
                 "SELECT speed_metrics FROM consent WHERE version=?", (POLICY,)
             ).fetchone()
             return {
-                **rules.dashboard(db, today()),
+                **rules.dashboard(db, today(), None if accepted else course_id),
                 "consented": bool(accepted),
                 "metrics": bool(accepted and accepted[0]),
+                "username": db.execute("SELECT username FROM account").fetchone()[0]
+                if accounts.identity(request)
+                else None,
             }
     except HTTPException as error:
         if error.status_code == 401:
-            return cached_preview(today(), preview)
+            response.delete_cookie(
+                accounts.COOKIE, httponly=True, secure=on_vercel, samesite="strict"
+            )
+            return cached_preview(today(), preview, course_id)
         raise
 
 
@@ -149,6 +218,7 @@ class Preferences(BaseModel):
     adult: StrictBool
     accepted: StrictBool
     metrics: StrictBool = False
+    course_id: int | None = None
 
 
 @app.post("/api/privacy/accept")
@@ -156,13 +226,24 @@ def accept(body: Preferences, request: Request, response: Response):
     if not body.adult or not body.accepted:
         raise HTTPException(400, "Adult eligibility and acceptance are required.")
     visitor = request.state.visitor or uuid4()
-    connection = hosted_database(visitor, write=True, create=True) if on_vercel else database(True)
+    if body.course_id is not None and body.course_id not in COURSES:
+        raise HTTPException(400, "Unknown course.")
+    signed = accounts.identity(request)
+    connection = (
+        accounts.signed_in(request, True)
+        if signed
+        else hosted_database(visitor, write=True, create=True)
+        if on_vercel
+        else database(True)
+    )
     with connection as db:
+        if body.course_id:
+            db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (body.course_id,))
         db.execute(
             "INSERT OR REPLACE INTO consent VALUES (1,?,?,?)",
             (POLICY, datetime.now(UTC).isoformat(), int(body.metrics)),
         )
-    if on_vercel:
+    if on_vercel and not signed:
         response.set_cookie(
             "lingovia_learner",
             str(visitor),
@@ -185,6 +266,7 @@ def export_data(request: Request):
         "learner_achievements",
         "consent",
         "page_speed",
+        "enrollment",
     )
     with learner_database(request) as db:
         return {
@@ -194,6 +276,9 @@ def export_data(request: Request):
 
 @app.post("/api/privacy/delete")
 def erase(request: Request, response: Response):
+    if accounts.identity(request):
+        accounts.erase_account(request, response)
+        return {"deleted": True}
     if on_vercel and request.state.visitor:
         delete_learner(request.state.visitor)
     elif not on_vercel:

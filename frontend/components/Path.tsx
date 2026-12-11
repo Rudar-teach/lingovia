@@ -14,12 +14,16 @@ import type { Skill, Unit } from "../lib/api";
 const offsets = [0, -50, -76, -30, 20];
 
 export function LearningPath({
+  course,
+  flag,
   units,
   index,
   setIndex,
   start,
   busy,
 }: {
+  course: string;
+  flag: string;
   units: Unit[];
   index: number;
   setIndex: (v: number) => void;
@@ -40,14 +44,29 @@ export function LearningPath({
     .join(" ");
   return (
     <section className="path-column" aria-label="Course units">
-      <div className={index===0?"banner":"banner later-unit"}>
+      <div
+        className={
+          course !== "Italian"
+            ? "banner world-unit"
+            : index === 0
+              ? "banner"
+              : "banner later-unit"
+        }
+      >
+        {course !== "Italian" && (
+          <img
+            className="course-postage"
+            src={"/flags/" + flag + ".webp"}
+            alt=""
+          />
+        )}
         <div className="balloon" aria-hidden="true">
           <i />
           <b />
         </div>
         <div className="banner-content">
           <span className="unit-pill">
-            <MapPin size={13} fill="currentColor" /> Unit {unit.id}
+            <MapPin size={13} fill="currentColor" /> Unit {index + 1}
           </span>
           <h2>{unit.title}</h2>
           <p>{unit.description}</p>
@@ -103,7 +122,7 @@ export function LearningPath({
           alt=""
         />
         <div className="pip-stop">
-          <span lang="it">Andiamo!</span>
+          <span>{course === "Italian" ? "Andiamo!" : "Let’s go!"}</span>
           <img
             src="/art/pip.webp"
             width="124"
@@ -179,16 +198,18 @@ export function LearningPath({
 
 export function PathHeading({
   course,
+  flag,
   children,
 }: {
   course: string;
+  flag: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="page-heading">
       <div>
         <div className="course-label">
-          <span className="flag" />
+          <img className="tiny-flag" src={"/flags/" + flag + ".webp"} alt="" />
           {course} course
         </div>
         <h1>Learning path</h1>

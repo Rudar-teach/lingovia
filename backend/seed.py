@@ -2,6 +2,7 @@ import json
 import random
 from datetime import date, datetime, timedelta, timezone
 
+from .catalog import seed_catalog
 from .content import LESSONS, UNITS
 from .db import ROOT, database
 
@@ -30,6 +31,7 @@ def populate(db, day):
             db.execute(statement)
     if db.execute("SELECT 1 FROM courses").fetchone():
         seed_phrases(db)
+        seed_catalog(db)
         return
     db.execute("INSERT INTO courses VALUES (1, 'Italian', 'Beginner')")
     seed_phrases(db)
@@ -115,6 +117,7 @@ def populate(db, day):
         ],
     )
     db.executemany("INSERT INTO learner_achievements VALUES (1,?)", [(1,), (2,)])
+    seed_catalog(db)
 
 
 def seed_phrases(db):

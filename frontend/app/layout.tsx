@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Lingovia · Learn Italian",
+  title: "Lingovia · Choose your language",
   description:
-    "Travel through Italy one lesson at a time with Pip, your language guide.",
+    "Choose a language, try an everyday conversation, and build your learning path with Pip.",
   icons: { icon: "/art/pip.webp" },
 };
 

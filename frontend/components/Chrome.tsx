@@ -25,11 +25,13 @@ export function Brand() {
   );
 }
 export function Header({
+  account,
   page,
   learner,
   go,
   open,
 }: {
+  account: string | null;
   page: Page;
   learner: Learner;
   go: (p: Page) => void;
@@ -63,6 +65,9 @@ export function Header({
             </button>
           ))}
         </nav>
+        <a className="course-switch" href="/">
+          Languages
+        </a>
         <div className="stats">
           <button
             title="Day streak"
@@ -101,6 +106,11 @@ export function Header({
             {learner.hearts}
           </button>
         </div>
+        {!account && (
+          <a className="auth-link" href="/?auth=login">
+            Log in
+          </a>
+        )}
         <button
           className="profile-button"
           aria-label="Open learner profile"

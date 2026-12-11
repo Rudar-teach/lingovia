@@ -101,7 +101,7 @@ export function Player({
         <button onClick={() => setLeave(true)} className="brand-button">
           <Brand />
         </button>
-        <span>Italian course</span>
+        <span>{session.language} course</span>
       </header>
       <main className="lesson-main">
         <div className="lesson-progress">
@@ -141,6 +141,7 @@ export function Player({
               <h1>{item.prompt}</h1>
               <span className="kind">{kinds[item.kind]}</span>
               <Exercises
+                language={session.language}
                 key={item.id + "-" + reset}
                 item={item}
                 disabled={busy || !!feedback}
@@ -153,7 +154,7 @@ export function Player({
           ) : (
             <div className="wrap-up">
               <img src="/art/pip.webp" alt="Pip celebrating" />
-              <h1>All five, ben fatto!</h1>
+              <h1>All five, nicely done!</h1>
               <p>Finish your lesson to save your progress.</p>
             </div>
           )}

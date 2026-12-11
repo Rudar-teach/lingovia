@@ -1,14 +1,28 @@
 # Lingovia
 
-An Italian learning trail built with Next.js, TypeScript, FastAPI, and SQLite. Follow Pip through three units, eleven skills, and fifty-five exercises. All illustrations and course material were created for this project.
+A language-learning demo built with Next.js, TypeScript, FastAPI, and SQLite. Choose a course on the home page, try a graded sample, and follow Pip through short lessons. The catalog contains 29 lessons and 145 exercises across seven tracks.
 
-![Lingovia’s Italian learning path, with its hillside town, skill trail, fox guide, and daily goal](docs/learning-path.png)
+![Lingovia’s language chooser, with Log in, Sign up, and a playable course preview](docs/course-chooser.png)
 
 [Open the live Vercel demo](https://lingovia-ten.vercel.app) · [Verification and security report](docs/verification.md)
 
 ## Try the learning loop
 
-On a fresh seed, Alex has completed two skills, earned 120 XP, and used 15 of today’s 30-XP goal. Choose **Cookie choices** to enable saved learning, or explore the path in preview mode. Open **At the café**, work through its five exercises, and return to the trail. A first completion awards 15 XP, finishes the daily goal, and unlocks **Everyday essentials**. Open **Profile** to see the saved totals.
+1. At **Choose a language**, pick a card to see a lesson count, three learning goals and a free sample. The new starter tracks have three five-exercise lessons each. Italian has eleven.
+2. Select **Sign up** to create a learner with a username, a password and 0 XP. **Log in** restores your current course and progress on another device. **Languages** lets you switch courses at any time. Each course has its own prerequisite chain, while XP, hearts and daily activity belong to the learner.
+3. For the seeded take-home demo, choose **Italian → Explore as a guest → Cookie choices**. Alex starts with two completed skills and 120 XP. Finish **At the café** to earn 15 XP, reach the daily goal and unlock **Everyday essentials**. Guest progress stays separate from a new account.
+
+| Course | Examples of what you can practise |
+| --- | --- |
+| English (US) | Introduce yourself, order a drink, ask for subway directions |
+| Spanish | Greet someone, order in a café, find the station |
+| French | Meet someone, order at a bakery, buy a train ticket |
+| British English | Use UK greetings, order a takeaway, understand Tube and rail vocabulary |
+| Korean | Greet someone politely, ask for water, locate a station |
+| Japanese | Exchange greetings, order tea, ask for directions |
+| Italian | Greet people, order coffee, explore a piazza and plan a journey |
+
+![Lingovia’s Italian learning path, with its hillside town, skill trail, fox guide, and daily goal](docs/learning-path.png)
 
 ## Run the production build locally
 
@@ -52,12 +66,15 @@ The default file is `backend/data/lingovia.sqlite3`. Startup also runs the seed.
 | --- | --- |
 | `backend/schema.sql` | Declares relational keys, prerequisites, uniqueness constraints, and the one-active-session index. |
 | `backend/content.py` | Holds the original seed manuscript. Each entry supplies the vocabulary and answers for one lesson. |
+| `backend/catalog.py` | Seeds the six starter tracks and language metadata. Builds the public course list and goals from SQLite. |
+| `backend/accounts.py` | Registers learners, verifies passwords, issues and revokes sessions, and opens each account’s private database. |
 | `backend/seed.py` | Builds the database, materializes exercises, and creates the learner’s starting history. Seeded shuffling gives reproducible choices. |
 | `backend/db.py` | Opens SQLite connections, enables foreign keys, and commits or rolls back each operation. |
 | `backend/rules.py` | Builds the path and implements starting, grading, retry handling, streaks, and completion. |
 | `backend/main.py` | Validates HTTP inputs, supplies transactions and dates to the rules, and serves the production frontend. |
 | `frontend/lib/api.ts` | Defines the response types and shared fetch/error handling. |
-| `frontend/app/page.tsx` | Loads the dashboard, restores lesson URLs, and coordinates navigation, profile, refill, and settings. |
+| `frontend/app/page.tsx`, `frontend/components/Welcome.tsx` | Show course choices, sample grading, guest entry, sign-up and login. |
+| `frontend/app/learn/page.tsx` | Loads the selected learning path, restores lesson URLs, and coordinates navigation, profile, refill, and settings. |
 | `frontend/components/Path.tsx` | Draws the unit banner, trail, and nodes using server-provided skill states. |
 | `frontend/components/Player.tsx` | Submits answers and drives feedback, continuation, completion, and empty-heart dialogs. |
 | `frontend/components/Exercises.tsx` | Collects choices, word-bank sequences, pairs, cloze selections, and typed responses. |
@@ -71,6 +88,8 @@ The default file is `backend/data/lingovia.sqlite3`. Startup also runs the seed.
 | `courses → units → skills` | Ordered course hierarchy. A skill’s nullable `prerequisite` references another skill. |
 | `skills → lessons → exercises` | Each skill has one lesson with ordered exercises. JSON columns hold type-specific prompt data and accepted answers. |
 | `courses → phrases` | Bilingual notebook phrases rotate by date. |
+| `course_details`, `enrollment` | Each course has a native label, locale and flag. Each learner has a current course. |
+| `account`, `login_sessions`, `login_limit` | A private account database contains one learner, a salted password verifier, expiring hashed session tokens and a sign-in failure counter. |
 | `learners → attempts → submissions` | Learners own their sessions. A session tracks exercise position, status, and XP awarded. Each answer request has a saved response. |
 | `learners → completions ← skills` | One recorded completion per learner and skill. |
 | `learners → activity` | One row per learning day supports daily XP and streak calculations. |
@@ -83,6 +102,9 @@ Interactive request and response schemas are available in the [local API explore
 
 | Method and path | Result |
 | --- | --- |
+| `GET /api/courses`, `GET · POST /api/courses/{id}/sample` | List courses or try a server-graded sample without registration. |
+| `POST /api/auth/signup`, `/api/auth/login`, `/api/auth/logout` | Create an account, obtain an HttpOnly session cookie or revoke that session. |
+| `POST /api/courses/{id}/select` | Save a learner’s current course without clearing completed skills. |
 | `GET /api/dashboard` | Course, ordered units and skills, learner totals, daily goal, leaderboard, achievements, and today’s phrase. |
 | `POST /api/lessons/{lesson_id}/start` | Create or resume an unlocked lesson. Locked lessons return 403 and empty hearts return 409. |
 | `GET /api/sessions/{id}` | Return the current exercise, position, status, and heart count. |
@@ -98,7 +120,7 @@ From the repository root with the backend environment active:
 python -m unittest discover -s backend/tests -v
 ```
 
-The five rule tests cover all eleven seeded lessons, all five exercise types, replay XP, repeated completion, repeated wrong-answer requests, locks, seed idempotence, and streaks across consecutive and missed days.
+The rule tests grade all 145 seeded exercises across all 29 lessons. They also check replay XP, repeated completion, duplicate wrong-answer requests, locks, seed idempotence, and streaks across consecutive and missed days.
 
 For the end-to-end checks, build the frontend first. Install Playwright in the Python environment used to run the browser test:
 
@@ -106,6 +128,7 @@ For the end-to-end checks, build the frontend first. Install Playwright in the P
 python -m pip install playwright
 python -m playwright install chromium
 python tests/browser_smoke.py
+python tests/accounts_smoke.py
 ```
 
 The smoke test uses installed Microsoft Edge on Windows and Playwright Chromium elsewhere. To use the downloaded browser on Windows, set `$env:BROWSER_CHANNEL = "chromium"`. The test starts its own FastAPI process and temporary SQLite database and preserves the working demo. Set `BACKEND_PYTHON` if the backend interpreter lives outside `backend/.venv`.
@@ -152,11 +175,12 @@ The named volume retains the learner when replacing the container. A managed hos
 
 ## Scope and trade-offs
 
-- Local and Docker runs use one shared demo learner. Vercel isolates copies of that seeded learner by browser. Clearing a cookie loses access to that browser’s copy.
+- Local and Docker runs use one shared guest learner. Vercel isolates guests by browser. Registered accounts get their own SQLite file in both environments. A case-insensitive nickname locates the account, and only a verified password or an active server-validated session grants access.
+- Learner passwords use a random salt and PBKDF2-HMAC-SHA256 with 600,000 iterations. The server stores only the digest of each high-entropy session token. Sessions expire after 30 days. Hosted account files expire 30 days after their latest save. Email, recovery and guest-to-account data migration are outside the demo.
 - SQLite write transactions use `BEGIN IMMEDIATE` to serialize grading and rewards. This fits a single-instance demo with a durable local disk.
 - One lesson per skill makes the prerequisite graph straightforward. Completed lessons support practice with zero additional XP.
 - Typed answers support listed variants, Unicode normalization, case and whitespace differences, and common sentence punctuation. Alternatives outside the seed answer list receive a correction.
 - The refill is free and immediate. Gems, competitors, and achievements are seeded. Settings are placeholders.
 - The production frontend is a static Next.js export. FastAPI owns the changing state, which allows a single deployment and same-origin requests.
 
-Nunito is self-hosted under the SIL Open Font License. Lucide icons include ISC and MIT notices. Both licenses ship in [frontend/public/licenses](frontend/public/licenses). The mascot, map, scenery, and wordmark are original.
+Nunito is self-hosted under the SIL Open Font License. Lucide icons include ISC and MIT notices. Country flags are WebP exports of flag-icons 7.5.0 under MIT. Notices ship in [frontend/public/licenses](frontend/public/licenses). The mascot, map, scenery, and wordmark are original.

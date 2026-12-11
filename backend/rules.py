@@ -22,14 +22,25 @@ def streak(days, day):
     return count
 
 
-def dashboard(db, day):
+def dashboard(db, day, course_id=None):
     learner = dict(db.execute("SELECT * FROM learners WHERE id=?", (LEARNER,)).fetchone())
     activity = dict(db.execute("SELECT day,xp FROM activity WHERE learner_id=?", (LEARNER,)))
     learner.update(streak=streak(activity, day), daily_xp=activity.get(day.isoformat(), 0))
     done = {
         r[0] for r in db.execute("SELECT skill_id FROM completions WHERE learner_id=?", (LEARNER,))
     }
-    course = dict(db.execute("SELECT * FROM courses WHERE id=1").fetchone())
+    course_id = (
+        course_id
+        or db.execute("SELECT course_id FROM enrollment WHERE learner_id=?", (LEARNER,)).fetchone()[
+            0
+        ]
+    )
+    course = dict(
+        db.execute(
+            "SELECT c.*,d.flag,d.locale FROM courses c JOIN course_details d ON d.course_id=c.id WHERE c.id=?",
+            (course_id,),
+        ).fetchone()
+    )
     units = [
         {**u, "skills": []}
         for u in db.execute(
@@ -83,7 +94,8 @@ def attempt(db, attempt_id):
 def state(db, attempt_id):
     row = attempt(db, attempt_id)
     lesson = db.execute(
-        "SELECT s.title,l.xp FROM skills s JOIN lessons l ON l.skill_id=s.id WHERE l.id=?",
+        """SELECT s.title,c.name language FROM skills s JOIN lessons l ON l.skill_id=s.id
+        JOIN units u ON s.unit_id=u.id JOIN courses c ON c.id=u.course_id WHERE l.id=?""",
         (row["lesson_id"],),
     ).fetchone()
     total = db.execute(
@@ -105,6 +117,7 @@ def state(db, attempt_id):
     return {
         **row,
         "title": lesson["title"],
+        "language": lesson["language"],
         "total": total,
         "exercise": current,
         "hearts": hearts,
@@ -192,6 +205,8 @@ def complete(db, key, day):
         (LEARNER, lesson["skill_id"], day.isoformat()),
     ).rowcount
     reward = lesson["xp"] if first else 0
+    if first:
+        db.execute("INSERT OR IGNORE INTO learner_achievements VALUES (?,1)", (LEARNER,))
     db.execute("UPDATE learners SET xp=xp+? WHERE id=?", (reward, LEARNER))
     db.execute(
         """INSERT INTO activity VALUES (?,?,?) ON CONFLICT(learner_id,day)

@@ -23,9 +23,16 @@ export type Learner = {
 };
 export type Rival = { name: string; xp: number; me: boolean };
 export type Dashboard = {
+  username: string | null;
   consented: boolean;
   metrics: boolean;
-  course: { name: string; level: string };
+  course: {
+    id: number;
+    name: string;
+    level: string;
+    flag: string;
+    locale: string;
+  };
   learner: Learner;
   units: Unit[];
   board: Rival[];
@@ -43,6 +50,7 @@ export type Exercise = {
   right?: string[];
 };
 export type Session = {
+  language: string;
   id: string;
   lesson_id: number;
   position: number;
@@ -82,6 +90,7 @@ async function request<T>(
       ? `http://${location.hostname}:8000`
       : "");
   const response = await fetch(`${origin}/api${path}`, {
+    credentials: "include",
     method,
     cache: "no-store",
     signal: AbortSignal.timeout(25000),

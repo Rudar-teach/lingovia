@@ -3,10 +3,12 @@ import { Check, RotateCcw } from "lucide-react";
 import type { Exercise, Value } from "../lib/api";
 
 export function Exercises({
+  language,
   item,
   disabled,
   change,
 }: {
+  language: string;
   item: Exercise;
   disabled: boolean;
   change: (v: Value | null) => void;
@@ -58,8 +60,8 @@ export function Exercises({
         <textarea
           autoFocus
           maxLength={512}
-          aria-label="Your answer in Italian"
-          placeholder="Type in Italian…"
+          aria-label={"Your answer in " + language}
+          placeholder={"Type in " + language + "…"}
           value={choice}
           onChange={(e) => choose(e.target.value)}
           rows={3}
@@ -96,7 +98,7 @@ export function Exercises({
       {item.kind === "match" && (
         <>
           <p className="instruction">
-            Choose an Italian word, then its English match.
+            Choose an expression, then its matching meaning.
           </p>
           <div className="pairs">
             <div>

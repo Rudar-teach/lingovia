@@ -77,6 +77,8 @@ def run(hosted_url=None):
         expect.set_options(timeout=20000 if hosted_url else 5000)
         with nullcontext() if hosted_url else server(port, path):
             page.goto(url)
+            page.get_by_role("button", name="Italian Italiano").click()
+            page.get_by_role("button", name="Explore as a guest").click()
             expect(page.get_by_role("heading", name="Learning path")).to_be_visible()
             page.get_by_role("button", name="Cookie choices").click()
             page.get_by_label("I’m 18 or older.").check()
@@ -159,7 +161,7 @@ def run(hosted_url=None):
                 "PASS all exercise controls, resume after refresh, XP retries, unlock, goal, profile, leaderboard"
             )
         with nullcontext() if hosted_url else server(port, path):
-            page.goto(url)
+            page.goto(url + "/learn/")
             expect(
                 page.get_by_role("button", name="Everyday essentials, available")
             ).to_be_visible()

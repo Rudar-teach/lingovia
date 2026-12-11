@@ -41,6 +41,7 @@ export function Privacy({
       } else {
         await api("/privacy/accept", "POST", {
           adult,
+          course_id: data.course.id,
           accepted: agree,
           metrics,
         });
@@ -59,8 +60,9 @@ export function Privacy({
       close={close}
     >
       <p>
-        A private learner cookie remembers your progress on this device. You can
-        explore the path without it.
+        {data.username
+          ? "Your account saves progress across devices. An essential cookie keeps you signed in on this browser."
+          : "A private learner cookie remembers your progress on this device. You can explore the path without it."}
       </p>
       <div className="privacy-options">
         <label>
@@ -110,12 +112,23 @@ export function Privacy({
           >
             Download my data
           </button>
+          {confirm && (
+            <p role="alert">
+              {data.username
+                ? "This permanently removes your username, all sessions, and progress in every course."
+                : "This permanently removes your guest progress in every course."}
+            </p>
+          )}
           <button
             className="danger-link"
             disabled={busy}
             onClick={() => (confirm ? act("delete") : setConfirm(true))}
           >
-            {confirm ? "Confirm permanent deletion" : "Delete my progress"}
+            {confirm
+              ? "Confirm permanent deletion"
+              : data.username
+                ? "Delete my account and progress"
+                : "Delete my progress"}
           </button>
           {confirm && (
             <button className="secondary" onClick={() => setConfirm(false)}>

@@ -7,8 +7,8 @@ ROOT = Path(__file__).parent
 
 
 @contextmanager
-def database(write=False):
-    path = Path(os.environ.get("DATABASE_PATH", ROOT / "data" / "lingovia.sqlite3"))
+def database(write=False, path=None):
+    path = path or Path(os.environ.get("DATABASE_PATH", ROOT / "data" / "lingovia.sqlite3"))
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path, timeout=15, isolation_level=None)
     db.row_factory = sqlite3.Row
