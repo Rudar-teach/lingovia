@@ -14,7 +14,7 @@ from playwright.sync_api import expect, sync_playwright
 ACTION = {"X-Lingovia-Action": "1"}
 
 
-def run(hosted_url=None):
+def run(hosted_url=None, correct_only=False):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -71,15 +71,16 @@ def run(hosted_url=None):
         page1.get_by_role("button", name="Timed", exact=True).click()
         expect(page1.locator(".sprint-toggle.active")).to_be_visible()
 
-        # Verify keyboard shortcut 1 selects first choice, then trigger wrong answer & heart loss (5 -> 4)
-        page1.keyboard.press("1")
-        expect(page1.locator(".choices button.choice").first).to_have_attribute("aria-pressed", "true")
-        page1.get_by_role("button", name="See you later").click()
-        page1.get_by_role("button", name="Check answer").click()
-        expect(page1.get_by_role("heading", name="Let’s try that again")).to_be_visible()
-        expect(page1.get_by_text("Correct answer: A coffee")).to_be_visible()
-        expect(page1.locator(".lesson-progress .heart")).to_have_text("4")
-        page1.get_by_role("button", name="Try again").click()
+        if not correct_only:
+            # Verify keyboard shortcut 1 selects first choice, then trigger wrong answer & heart loss (5 -> 4)
+            page1.keyboard.press("1")
+            expect(page1.locator(".choices button.choice").first).to_have_attribute("aria-pressed", "true")
+            page1.get_by_role("button", name="See you later").click()
+            page1.get_by_role("button", name="Check answer").click()
+            expect(page1.get_by_role("heading", name="Let’s try that again")).to_be_visible()
+            expect(page1.get_by_text("Correct answer: A coffee")).to_be_visible()
+            expect(page1.locator(".lesson-progress .heart")).to_have_text("4")
+            page1.get_by_role("button", name="Try again").click()
 
         # Finish all 5 exercises of "At the café"
         page1.get_by_role("button", name="A coffee").click()
@@ -107,11 +108,15 @@ def run(hosted_url=None):
         expect(complete_dialog.get_by_text("135 total XP", exact=False)).to_be_visible()
         expect(complete_dialog.get_by_text("30 / 30 XP", exact=True)).to_be_visible()
         expect(complete_dialog.get_by_text("Unlocked next: Everyday essentials")).to_be_visible()
+        expect(page1.get_by_text("Your progress is saved.", exact=True)).to_be_attached()
+        expect(page1.get_by_role("button", name="Finish lesson", include_hidden=True)).to_have_count(0)
+        key = page1.url.split("lesson/")[1]
+        assert ctx1.request.post(url + "/api/sessions/" + key + "/complete", headers=ACTION).ok
         complete_dialog.get_by_role("button", name="Back to learning path").click()
 
         # Verify updated XP, heart count, completion, and next-skill unlock
         expect(page1.get_by_role("button", name="135 total XP", exact=True)).to_be_visible()
-        expect(page1.get_by_role("button", name="4 hearts", exact=True)).to_be_visible()
+        expect(page1.get_by_role("button", name="5 hearts" if correct_only else "4 hearts", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="7 day streak", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="At the café, completed")).to_be_visible()
         expect(page1.get_by_role("button", name="Everyday essentials, available")).to_be_visible()
@@ -119,15 +124,16 @@ def run(hosted_url=None):
         # Refresh and confirm progress survives, plus refill hearts using 50 gems
         page1.reload(wait_until="networkidle")
         expect(page1.get_by_role("button", name="135 total XP", exact=True)).to_be_visible()
-        expect(page1.get_by_role("button", name="4 hearts", exact=True)).to_be_visible()
+        expect(page1.get_by_role("button", name="5 hearts" if correct_only else "4 hearts", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="7 day streak", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="At the café, completed")).to_be_visible()
         expect(page1.get_by_role("button", name="Everyday essentials, available")).to_be_visible()
-        page1.get_by_role("button", name="4 hearts", exact=True).click()
-        page1.get_by_role("button", name="Refill hearts (50 gems)").click()
-        expect(page1.get_by_role("button", name="5 hearts", exact=True)).to_be_visible()
-        expect(page1.get_by_role("button", name="200 gems", exact=True)).to_be_visible()
-        print("PASS /learn/#learn Try demo, heart loss, completion, XP, unlock, and refresh persistence", flush=True)
+        if not correct_only:
+            page1.get_by_role("button", name="4 hearts", exact=True).click()
+            page1.get_by_role("button", name="Refill hearts (50 gems)").click()
+            expect(page1.get_by_role("button", name="5 hearts", exact=True)).to_be_visible()
+            expect(page1.get_by_role("button", name="200 gems", exact=True)).to_be_visible()
+        print("PASS lesson completion retry, XP, unlock, and refresh persistence", flush=True)
 
         # Visitor 2: fresh signed-out browser at homepage / -> Try demo (Spanish) is completely isolated
         ctx2 = browser.new_context(viewport={"width": 390, "height": 844})
@@ -135,9 +141,12 @@ def run(hosted_url=None):
         page2.on("pageerror", lambda err: errors.append(str(err)))
         page2.goto(url + "/", wait_until="networkidle")
         assert page2.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page2.get_by_role("button", name="Switch to dark mode").click()
+        assert page2.evaluate("document.documentElement.dataset.theme") == "dark"
         page2.locator(".language-card").filter(has_text="Español").click()
         page2.get_by_role("button", name="Try demo").click()
         expect(page2.get_by_role("heading", name="Learning path")).to_be_visible()
+        assert page2.evaluate("document.documentElement.dataset.theme") == "dark"
         expect(page2.get_by_text("Spanish course", exact=True)).to_be_visible()
         expect(page2.get_by_role("button", name="120 total XP", exact=True)).to_be_visible()
         expect(page2.get_by_role("button", name="7 day streak", exact=True)).to_be_visible()
@@ -147,6 +156,7 @@ def run(hosted_url=None):
         expect(page2.get_by_role("button", name="Find the station, available")).to_be_visible()
         expect(page2.get_by_role("button", name="Say thank you, locked")).to_be_visible()
         assert page2.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page2.get_by_role("button", name="Switch to light mode").click()
 
         # Real user isolation check
         real_ctx = browser.new_context(viewport={"width": 1280, "height": 800})
@@ -183,4 +193,6 @@ def run(hosted_url=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--url")
-    run(parser.parse_args().url)
+    parser.add_argument("--correct-only", action="store_true")
+    args = parser.parse_args()
+    run(args.url, args.correct_only)

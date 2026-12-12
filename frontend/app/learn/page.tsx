@@ -30,6 +30,8 @@ import {
   GuideButton,
   Header,
   Modal,
+  ThemeToggle,
+  useTheme,
   type Page,
 } from "../../components/Chrome";
 import { LearningPath, PathHeading } from "../../components/Path";
@@ -58,19 +60,7 @@ export default function Home() {
   const measured = useRef(false);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
-  const [dark, setDark] = useState(() =>
-    typeof window !== "undefined"
-      ? document.documentElement.dataset.theme === "dark"
-      : false,
-  );
-  function toggleDark() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.dataset.theme = next ? "dark" : "";
-    try {
-      localStorage.setItem("lingovia-theme", next ? "dark" : "light");
-    } catch {}
-  }
+  const { dark, toggleDark } = useTheme();
   async function refillWithGems() {
     if (busy) return;
     setBusy(true);
@@ -249,6 +239,7 @@ export default function Home() {
               <Brand />
             </a>
             <nav aria-label="Account">
+              <ThemeToggle dark={dark} toggle={toggleDark} />
               <button
                 className="secondary"
                 onClick={() => setAuthMode("login")}

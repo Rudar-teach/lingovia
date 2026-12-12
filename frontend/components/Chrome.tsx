@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BookOpen,
   Flame,
@@ -13,6 +13,52 @@ import {
   Zap,
 } from "lucide-react";
 import type { Learner } from "../lib/api";
+
+export function useTheme() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    setDark(document.documentElement.dataset.theme === "dark");
+    function onStorage(e: StorageEvent) {
+      if (e.key === "lingovia-theme") {
+        const next = e.newValue === "dark";
+        document.documentElement.dataset.theme = next ? "dark" : "";
+        setDark(next);
+      }
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+  function toggleDark() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.dataset.theme = next ? "dark" : "";
+    try {
+      localStorage.setItem("lingovia-theme", next ? "dark" : "light");
+    } catch {}
+  }
+  return { dark, toggleDark };
+}
+
+export function ThemeToggle({
+  dark,
+  toggle,
+}: {
+  dark: boolean;
+  toggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="icon-button theme-toggle"
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-pressed={dark}
+      title={dark ? "Light mode" : "Dark mode"}
+      onClick={toggle}
+    >
+      {dark ? <Sun size={18} /> : <Moon size={18} />}
+    </button>
+  );
+}
 
 export type Page = "learn" | "league" | "profile";
 export function Brand() {
@@ -119,18 +165,7 @@ export function Header({
             {learner.hearts} {timer && <small>{timer}</small>}
           </button>
         </div>
-        {toggleDark && (
-          <button
-            type="button"
-            className="icon-button theme-toggle"
-            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-            aria-pressed={dark}
-            title={dark ? "Light mode" : "Dark mode"}
-            onClick={toggleDark}
-          >
-            {dark ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
-        )}
+        {toggleDark && <ThemeToggle dark={dark} toggle={toggleDark} />}
         {demo && <span className="demo-badge">Demo</span>}
         {(!account || demo) && (
           <a className="auth-link" href="/?auth=login">

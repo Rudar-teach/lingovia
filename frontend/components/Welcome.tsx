@@ -14,7 +14,7 @@ import {
 import { api, type Dashboard } from "../lib/api";
 import { speakSequence } from "../lib/speech";
 import { AccountForm, type AuthMode } from "./AccountForm";
-import { Brand } from "./Chrome";
+import { Brand, ThemeToggle, useTheme } from "./Chrome";
 
 type Course = {
   id: number;
@@ -171,6 +171,7 @@ export function Welcome() {
   }, [retry]);
   const course = courses.find((c) => c.id === id);
   const signedIn = Boolean(account?.username && !account?.demo);
+  const { dark, toggleDark } = useTheme();
   async function enter() {
     if (!course || busy) return;
     if (!signedIn) {
@@ -208,6 +209,7 @@ export function Welcome() {
             <Brand />
           </a>
           <nav aria-label="Account">
+            <ThemeToggle dark={dark} toggle={toggleDark} />
             {signedIn ? (
               <a className="secondary" href="/learn/">
                 {account!.username}’s path <ArrowRight size={16} />

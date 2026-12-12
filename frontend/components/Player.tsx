@@ -22,7 +22,7 @@ import {
   speakText,
   stopSpeaking,
 } from "../lib/speech";
-import { Brand, Modal } from "./Chrome";
+import { Brand, Modal, ThemeToggle, useTheme } from "./Chrome";
 import { Exercises } from "./Exercises";
 import { HintButton } from "./HintButton";
 
@@ -58,6 +58,7 @@ export function Player({
   const [speaking, setSpeaking] = useState(false);
   const [sprint, setSprint] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(120);
+  const { dark, toggleDark } = useTheme();
   const retryId = useRef("");
   const inFlight = useRef(false);
   const shown = feedback?.session ?? session;
@@ -194,7 +195,10 @@ export function Player({
         <button onClick={() => setLeave(true)} className="brand-button">
           <Brand />
         </button>
-        <span>{session.language} course</span>
+        <div className="lesson-header-meta">
+          <span>{session.language} course</span>
+          <ThemeToggle dark={dark} toggle={toggleDark} />
+        </div>
       </header>
       <main className="lesson-main">
         <div className="lesson-progress">
@@ -319,13 +323,13 @@ export function Player({
           ) : (
             <div className="wrap-up">
               <img src="/art/pip.webp" alt="Pip celebrating" />
-              <h1>Five for five—look at you go!</h1>
-              <p>Tap Finish lesson below to lock in your XP and streak.</p>
+              <h1>{finished ? "Lesson complete" : "All exercises complete"}</h1>
+              <p>{finished ? "Your progress is saved." : "Finish the lesson to save your progress."}</p>
             </div>
           )}
         </section>
       </main>
-      <footer
+      {!finished && <footer
         className={
           "feedback " +
           (feedback ? (feedback.correct ? "correct" : "incorrect") : "")
@@ -387,7 +391,7 @@ export function Player({
             <ArrowRight size={17} />
           </button>
         </div>
-      </footer>
+      </footer>}
       {finished && (
         <Modal
           title="Lesson complete!"

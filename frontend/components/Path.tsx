@@ -47,7 +47,12 @@ export function LearningPath({
     }
     const target = unitRefs.current[index];
     if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+        block: "start",
+      });
     }
   }, [index]);
 
@@ -55,7 +60,12 @@ export function LearningPath({
     setIndex(next);
     const target = unitRefs.current[next];
     if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+        block: "start",
+      });
     }
   }
 

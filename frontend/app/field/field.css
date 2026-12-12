@@ -280,3 +280,49 @@
     box-shadow: none;
   }
 }
+
+[data-theme="dark"] .field {
+  background: #0f1714;
+  color: #eff6f0;
+}
+[data-theme="dark"] .field-nav a,
+[data-theme="dark"] .field footer a {
+  color: #8ce646;
+}
+[data-theme="dark"] .field button,
+[data-theme="dark"] .field select,
+[data-theme="dark"] .field input:not([type="checkbox"]):not([type="range"]),
+[data-theme="dark"] .field textarea {
+  background: #1f2f29;
+  color: #eff6f0;
+  border-color: #324a40;
+  box-shadow: 0 2px 0 #0a100e;
+}
+[data-theme="dark"] .field button:hover,
+[data-theme="dark"] .field button[aria-pressed="true"],
+[data-theme="dark"] .field .selected {
+  background: #21402a;
+  border-color: #58cc02;
+  color: #b4f584;
+}
+[data-theme="dark"] .field-panel,
+[data-theme="dark"] .mission-grid button {
+  background: #17231f;
+  border-color: #2a3e36;
+  box-shadow: 0 4px 0 #0a100e;
+}
+[data-theme="dark"] .field-hero {
+  box-shadow: 0 6px 0 #0a100e;
+}
+[data-theme="dark"] .field-feedback,
+[data-theme="dark"] .field-message {
+  background: #182b22;
+  border-left-color: #58cc02;
+}
+[data-theme="dark"] .field-room,
+[data-theme="dark"] .street,
+[data-theme="dark"] .tracepad,
+[data-theme="dark"] .mouth {
+  background: #1f2f29;
+  color: #eff6f0;
+}
