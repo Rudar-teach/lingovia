@@ -207,11 +207,13 @@ export function Modal({
   children,
   close,
   icon,
+  className,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   icon?: ReactNode;
+  className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -224,7 +226,7 @@ export function Modal({
   return (
     <dialog
       ref={dialog}
-      className="modal"
+      className={className ? `modal ${className}` : "modal"}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();

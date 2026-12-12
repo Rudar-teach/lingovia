@@ -150,6 +150,7 @@ export function Player({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, audioOn]);
   const finished = session.status === "completed";
+  const earnedXp = session.awarded ?? 0;
   const empty = shown.status === "empty";
   useEffect(() => {
     if (!sprint || finished || empty) return;
@@ -396,94 +397,112 @@ export function Player({
       </footer>}
       {finished && (
         <Modal
+          className="modal-complete"
           title="Lesson complete!"
           close={exit}
-          icon={<PartyPopper size={32} />}
+          icon={<PartyPopper size={22} />}
         >
-          <div className="confetti" aria-hidden="true">
-            ✦　✧　✦
-          </div>
-          <img className="reward-fox" src="/art/pip.webp" alt="" />
-          <p>
-            {session.total_xp} total XP · Leaderboard position #{session.rank}
-          </p>
-          <p>Choose tomorrow’s field mission</p>
-          {["rail", "cafe"].map((k) => (
-            <button
-              className="secondary"
-              aria-pressed={planned === k}
-              key={k}
-              onClick={async () => {
-                try {
-                  await api("/field/note", "POST", {
-                    name: "tomorrow",
-                    value: k,
-                  });
-                  setPlanned(k);
-                } catch (e) {
-                  setError((e as Error).message);
-                }
-              }}
-            >
-              {k === "rail" ? "Train station" : "Café conversation"}
-            </button>
-          ))}
-          {planned && (
-            <p role="status">
-              Saved in your <a href="/field/">travel journal</a>.
-            </p>
-          )}
-          {error && <p role="alert">{error}</p>}
-          <p>
-            You finished <b>{session.title}</b>.
-          </p>
-          <div className="reward-summary">
-            <div className="reward">
-              <Zap size={20} fill="currentColor" />
-              {session.awarded ? `+${session.awarded} XP` : "Practice complete"}
+          <div className="completion-hero">
+            <img className="reward-fox" src="/art/pip.webp" alt="" />
+            <div className={"reward" + (earnedXp > 0 ? "" : " replay")}>
+              <Zap size={18} fill="currentColor" />
+              {earnedXp > 0 ? `+${earnedXp} XP` : "0 XP"}
             </div>
-            {typeof session.daily_xp === "number" &&
-              typeof session.goal === "number" && (
-                <div className="completion-goal">
-                  <div>
-                    <span>Daily goal</span>
-                    <b>
-                      {session.daily_xp} / {session.goal} XP
-                    </b>
+          </div>
+          <div className="completion-meta">
+            <p className="completion-lesson">
+              You finished <b>{session.title}</b>.
+            </p>
+            <p className="completion-stats">
+              {session.total_xp} total XP · Leaderboard position #{session.rank}
+            </p>
+          </div>
+          {(typeof session.daily_xp === "number" &&
+            typeof session.goal === "number") ||
+          session.next_skill ? (
+            <div className="reward-summary">
+              {typeof session.daily_xp === "number" &&
+                typeof session.goal === "number" && (
+                  <div className="completion-goal">
+                    <div>
+                      <span>Daily goal</span>
+                      <b>
+                        {session.daily_xp} / {session.goal} XP
+                      </b>
+                    </div>
+                    <div
+                      className="meter"
+                      role="progressbar"
+                      aria-label="Updated daily XP goal"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.min(
+                        100,
+                        Math.round((session.daily_xp / session.goal) * 100),
+                      )}
+                    >
+                      <i
+                        style={{
+                          width:
+                            Math.min(
+                              100,
+                              Math.round((session.daily_xp / session.goal) * 100),
+                            ) + "%",
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div
-                    className="meter"
-                    role="progressbar"
-                    aria-label="Updated daily XP goal"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.min(
-                      100,
-                      Math.round((session.daily_xp / session.goal) * 100),
-                    )}
-                  >
-                    <i
-                      style={{
-                        width:
-                          Math.min(
-                            100,
-                            Math.round((session.daily_xp / session.goal) * 100),
-                          ) + "%",
-                      }}
-                    />
-                  </div>
+                )}
+              {session.next_skill && (
+                <div className="unlocked-pill" role="status">
+                  <Sparkles size={16} />
+                  Unlocked next: <b>{session.next_skill}</b>
                 </div>
               )}
-            {session.next_skill && (
-              <div className="unlocked-pill" role="status">
-                <Sparkles size={16} />
-                Unlocked next: <b>{session.next_skill}</b>
-              </div>
-            )}
-          </div>
-          <button className="primary wide" onClick={exit}>
+            </div>
+          ) : null}
+          {error && (
+            <p className="completion-error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="primary wide completion-cta" onClick={exit}>
             Back to learning path <ArrowRight size={17} />
           </button>
+          <div className="completion-mission">
+            <p className="completion-mission-title">
+              <span className="mission-optional">Optional</span>
+              Choose tomorrow’s field mission
+            </p>
+            <div className="completion-mission-actions">
+              {["rail", "cafe"].map((k) => (
+                <button
+                  type="button"
+                  className="secondary"
+                  aria-pressed={planned === k}
+                  key={k}
+                  onClick={async () => {
+                    try {
+                      await api("/field/note", "POST", {
+                        name: "tomorrow",
+                        value: k,
+                      });
+                      setPlanned(k);
+                    } catch (e) {
+                      setError((e as Error).message);
+                    }
+                  }}
+                >
+                  {k === "rail" ? "Train station" : "Café conversation"}
+                </button>
+              ))}
+            </div>
+            {planned && (
+              <p className="completion-mission-status" role="status">
+                Saved in your <a href="/field/">travel journal</a>.
+              </p>
+            )}
+          </div>
         </Modal>
       )}
       {empty && (
