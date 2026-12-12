@@ -55,7 +55,7 @@ def _seed_italian_lesson(db, i, row):
         ),
         (
             "bank",
-            "Translate this sentence",
+            "Translate into English",
             {
                 "text": sentence,
                 "words": shuffled(rng, translation.split() + ["island", "green"]),
@@ -99,6 +99,15 @@ def populate(db, day):
         for i, row in enumerate(LESSONS, 1):
             if not db.execute("SELECT 1 FROM skills WHERE id=?", (i,)).fetchone():
                 _seed_italian_lesson(db, i, row)
+        # Update existing learner snapshots without replacing exercise or attempt IDs.
+        db.execute("""UPDATE exercises SET prompt=CASE
+            WHEN lesson_id BETWEEN 201 AND 212 OR lesson_id BETWEEN 501 AND 512
+            THEN 'Describe the meaning in English' ELSE 'Translate into English' END
+            WHERE kind='bank' AND prompt IN ('Translate this sentence','Build the English meaning')""")
+        db.execute("UPDATE exercises SET body=json_set(body,'$.text',?) WHERE lesson_id=1 AND kind='blank' AND json_extract(body,'$.text')=?",
+                   ("Buona ___! (good evening)", "Buona ___!"))
+        db.execute("UPDATE exercises SET answers=? WHERE lesson_id=402 AND kind='typed' AND answers=?",
+                   (json.dumps(["pain", "le pain", "du pain"]), json.dumps(["pain"])))
         seed_phrases(db)
         seed_catalog(db)
         seed_scenes(db)

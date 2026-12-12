@@ -1,12 +1,20 @@
 # Lingovia
 
-A Duolingo-style language-learning application built with **Next.js (TypeScript)**, **FastAPI (Python)**, and **SQLite**. The catalog ships **84 lessons and 420 exercises across seven courses** (`3 units × 4 skills` per course, `5` interactive exercise types per lesson).
+A Duolingo-style language-learning application built with **Next.js (TypeScript)**, **FastAPI (Python)**, and **SQLite**. The catalog ships **84 lessons and 420 exercises across seven courses** (`3 units, 12 skills` per course, `5` interactive exercise types per lesson).
 
 ![Lingovia’s language chooser, with Log in, Sign up, and a playable course preview](docs/course-chooser.png)
 
 - **Live Vercel demo:** https://lingovia-ten.vercel.app (also jump straight to [/learn/#learn](https://lingovia-ten.vercel.app/learn/#learn) and click **Try demo**)
 - **Public GitHub repository:** https://github.com/Rudar-teach/lingovia
 - **Verification & security report:** [docs/verification.md](docs/verification.md)
+
+## Follow one answer through the app
+
+In **Try demo**, choose **Continue learning** and open the café lesson. For *Un tè per favore*, tap **A**, **tea**, **please**, then check the translation. Finish the lesson and refresh the path. The seeded learner moves from 120 to 135 XP and unlocks *Everyday essentials*.
+
+1. [Player](frontend/components/Player.tsx) sends the exercise ID, the selected words and a request ID to FastAPI. Retrying a failed submission reuses its request ID.
+2. [Lesson rules](backend/rules.py) check the current exercise in SQLite. A duplicate request returns the saved response. A correct answer advances the attempt by one exercise.
+3. On completion, the backend inserts the learner and skill into [completions](backend/schema.sql). That unique pair determines whether XP is awarded. A repeated completion of the same attempt returns its saved result. After refresh, the dashboard reads the stored completion to unlock the next skill. [Rule tests](backend/tests/test_rules.py) · [Browser test](tests/demo_smoke.py)
 
 ## Quick Demo & Test Commands
 

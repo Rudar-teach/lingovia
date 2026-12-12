@@ -17,7 +17,7 @@ LESSONS = [
         "A domani",
         "See you tomorrow",
         [("Ciao", "Hello"), ("Grazie", "Thanks"), ("Arrivederci", "Goodbye")],
-        "Buona ___!",
+        "Buona ___! (good evening)",
         "sera",
         "Say “hello” in Italian.",
         ["ciao", "salve"],

@@ -124,7 +124,7 @@ STARTERS = {
             "Une ___, s’il vous plaît. (baguette)",
             "baguette",
             "Write “bread” in French.",
-            ["pain"],
+            ["pain", "le pain", "du pain"],
         ),
         (
             "Buy a train ticket",
@@ -882,7 +882,7 @@ def _seed_unit_lessons(db, cid, unit_id, unit_title, unit_desc, lessons, start_o
                 ),
                 (
                     "bank",
-                    "Build the English meaning",
+                    "Describe the meaning in English" if cid in (2, 5) else "Translate into English",
                     {"text": phrase, "words": mix(bank_words)},
                     [meaning],
                 ),

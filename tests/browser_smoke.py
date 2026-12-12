@@ -139,7 +139,7 @@ def run(hosted_url=None):
                 page.get_by_role("button", name="Leave lesson").click()
                 page.get_by_role("button", name="Keep learning").click()
                 page.reload()
-                expect(page.get_by_role("heading", name="Translate this sentence")).to_be_visible()
+                expect(page.get_by_role("heading", name="Translate into English")).to_be_visible()
                 page.get_by_role("button", name="green", exact=True).click()
                 page.locator(".word-slot").get_by_role("button", name="green", exact=True).click()
                 for word in ["See", "you", "tomorrow"]:

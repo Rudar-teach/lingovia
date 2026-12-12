@@ -59,6 +59,18 @@ class LearningLoop(unittest.TestCase):
         self.addCleanup(env.stop)
         seed(DAY)
 
+    def test_existing_lesson_content_upgrades(self):
+        with database(True) as db:
+            db.execute("UPDATE exercises SET prompt='Translate this sentence' WHERE kind='bank' AND lesson_id IN (3,201)")
+            db.execute("UPDATE exercises SET answers=? WHERE kind='typed' AND lesson_id=402", (json.dumps(["pain"]),))
+        seed(DAY)
+        with database() as db:
+            for lesson, prompt in [(3,"Translate into English"), (201,"Describe the meaning in English")]:
+                row = db.execute("SELECT prompt FROM exercises WHERE lesson_id=? AND kind='bank'", (lesson,)).fetchone()
+                self.assertEqual(row["prompt"], prompt)
+            row = db.execute("SELECT answers FROM exercises WHERE lesson_id=402 AND kind='typed'").fetchone()
+            self.assertIn("du pain", json.loads(row["answers"]))
+
     def test_full_lesson(self):
         with database(True) as db:
             key = start(db, 3)["id"]

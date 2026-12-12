@@ -347,7 +347,9 @@ export function Player({
                 </h3>
                 <p>
                   {feedback.correct
-                    ? "That’s correct."
+                    ? item?.kind === "bank" && item.text
+                        ? item.text + " → " + feedback.solution
+                        : "That’s correct."
                     : "Correct answer: " + feedback.solution}{" "}
                   <button
                     type="button"
