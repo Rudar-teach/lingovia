@@ -66,12 +66,10 @@ export function GuestPreview({ data, dark, toggleDark, authenticate, selectCours
         <img src="/art/guest-globe.webp" width="264" height="264" alt="" />
         <div className="guest-preview-card">
           <span className="atlas-symbol"><Globe2 size={25} aria-hidden="true" /></span>
-          <h1>{lesson ? lesson.completed ? "Demo complete!" : lesson.title : choosing ? "Choose your language" : "Try one lesson"}</h1>
-          <p>{lesson
-            ? lesson.completed ? "Create an account or log in to open the full course." : `${data.course.name} · One lesson with five exercises`
-            : "Pick a language and play one lesson. Log in or sign up to unlock the full course."}</p>
+          <h1>{choosing ? "Choose your language" : "Try the browser demo"}</h1>
+          <p>Pick a language, complete lessons, earn XP, and unlock the next skills right in your browser.</p>
           {data.cloud_unavailable && (
-            <p className="guest-storage-note" role="status">Cloud saving is paused. The demo still works in this browser.</p>
+            <p className="guest-storage-note" role="status">Cloud account saving is paused right now. Your browser demo progress stays in this browser for 24 hours.</p>
           )}
           {error && <p className="form-error" role="alert">{error}</p>}
           {choosing && !lesson ? (

@@ -43,6 +43,7 @@ import {
   GuideButton,
   Header,
   Modal,
+  ThemeToggle,
   useTheme,
   type Page,
 } from "../../components/Chrome";
@@ -172,16 +173,19 @@ export default function Home() {
           started.current = null;
           return;
         }
-        const [dashboard, loaded] = await Promise.all([
-          api<Dashboard>(
-            "/dashboard?course_id=" +
-              (Number(new URLSearchParams(location.search).get("course")) || 1),
-          ),
+        const urlCourse = Number(new URLSearchParams(location.search).get("course")) || 0;
+        const [rawDashboard, loaded] = await Promise.all([
+          api<Dashboard>("/dashboard?course_id=" + (urlCourse || 1)),
           id ? api<Session>("/sessions/" + id).then(
             (session) => ({ session }),
             (error: Error) => ({ error }),
           ) : null,
         ]);
+        let dashboard = rawDashboard;
+        if (urlCourse && dashboard.username && dashboard.course.id !== urlCourse && !id) {
+          await api(`/courses/${urlCourse}/select`, "POST");
+          dashboard = await api<Dashboard>("/dashboard?course_id=" + urlCourse);
+        }
         started.current = null;
         if (!current || version !== ticket) return;
         setData(dashboard);
@@ -328,7 +332,75 @@ export default function Home() {
         </div>
       </main>
     );
-  if (!data.username || (data.demo && !session)) {
+  if (!data.username) {
+    if (page === "league") {
+      return (
+        <>
+          <header className="welcome-nav">
+            <div>
+              <a href="/" aria-label="Lingovia home"><Brand /></a>
+              <nav aria-label="Account">
+                <ThemeToggle dark={dark} toggle={toggleDark} />
+                <button type="button" className="secondary" onClick={() => setAuthMode("login")}>Log in</button>
+                <button type="button" className="primary" onClick={() => setAuthMode("signup")}>Sign up</button>
+              </nav>
+            </div>
+          </header>
+          <main className="shell">
+            <p className="temporary-notice" role="status">
+              Leaderboard preview · Start the browser demo or sign up to earn XP and climb the league.{" "}
+              <button
+                type="button"
+                className="text-link"
+                onClick={async () => {
+                  await api("/auth/demo", "POST", { course_id: data.course.id });
+                  setReload((v) => v + 1);
+                }}
+              >
+                {data.cloud_unavailable ? "Try browser demo →" : "Try demo →"}
+              </button>
+            </p>
+            <div className="page-heading">
+              <div>
+                <div className="course-label">
+                  <Trophy size={17} /> Rankings preview
+                </div>
+                <h1>Leaderboard</h1>
+              </div>
+              <a href="/learn/#learn" className="secondary">
+                Back to path
+              </a>
+            </div>
+            <section className="panel full-board">
+              <span className="league-emblem">
+                <Shield fill="currentColor" />
+                <Gem />
+              </span>
+              <h2>{data.league_tier || "Sapphire"} League</h2>
+              <p>Top 3 promote, Bottom 3 demote · Earn XP in lessons to move up.</p>
+              <BoardRows rows={data.board} highlightZones />
+            </section>
+            {data.timed_board && (
+              <section className="panel timed-board timed-leaderboard">
+                <h3>Timed Sprint High Scores</h3>
+                <TimedBoardRows rows={data.timed_board} />
+              </section>
+            )}
+          </main>
+          {authMode && (
+            <AccountForm
+              mode={authMode}
+              setMode={setAuthMode}
+              courseId={data.course.id}
+              courseName={data.course.name}
+              isDemo={false}
+              redirectTo={authDestination}
+              close={() => setAuthMode(null)}
+            />
+          )}
+        </>
+      );
+    }
     return (
       <>
         <GuestPreview
@@ -367,7 +439,7 @@ export default function Home() {
         key={session.id}
         initial={session}
         exit={() => go("learn")}
-        startNext={data.demo ? undefined : launchLesson}
+        startNext={launchLesson}
         preview={!!data.demo}
         courseId={data.course.id}
         unitArt={unit ? artForUnit(data.course.name, unitIndex) : undefined}
@@ -400,8 +472,8 @@ export default function Home() {
       />
       <main className="shell">
         {data.temporary && data.demo && (
-          <p className="temporary-notice">
-            Temporary demo · Progress stays in this browser for 24 hours after your last activity. Exiting clears it.
+          <p className="temporary-notice" role="status">
+            Browser demo · Cloud account saving is paused right now, so your XP, hearts, streak, and unlocked lessons stay in this browser for 24 hours (exiting clears them).
           </p>
         )}
         {page === "learn" && (

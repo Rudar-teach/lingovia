@@ -222,22 +222,15 @@ def _initialize_learner(db, display_name, salt, digest, course_id):
 
 def _initialize_demo(db, course_id):
     db.execute("INSERT INTO account VALUES (1,'Demo visitor',?,?)", (b"", b"demo"))
-    db.execute("UPDATE learners SET name='Demo visitor' WHERE id=1")
+    for table in ("completions", "activity", "learner_achievements", "skill_crowns"):
+        db.execute(f"DELETE FROM {table}")
+    db.execute("UPDATE learners SET name='Demo visitor',xp=0 WHERE id=1")
     db.execute("INSERT INTO consent VALUES(1,?,?,0)", (POLICY, datetime.now(UTC).isoformat()))
     select_demo_course(db, course_id)
 
 
 def select_demo_course(db, course_id):
     db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (course_id,))
-    if course_id != 1:
-        day = today()
-        db.executemany(
-            "INSERT OR IGNORE INTO completions VALUES (1,?,?)",
-            [
-                (course_id * 100 + 1, (day - timedelta(days=1)).isoformat()),
-                (course_id * 100 + 2, day.isoformat()),
-            ],
-        )
 
 
 @router.post("/demo")
@@ -254,12 +247,6 @@ def start_demo(response: Response, request: Request, body: DemoStart | None = No
     ):
         try:
             with signed_in(request, True) as db:
-                current_course = db.execute("SELECT course_id FROM enrollment WHERE learner_id=1").fetchone()[0]
-                if course_id != current_course and db.execute(
-                    "SELECT 1 FROM attempts WHERE learner_id=1 AND lesson_id=? AND mode='normal'",
-                    (demo_lesson(db)["id"],),
-                ).fetchone():
-                    raise HTTPException(409, "Your demo lesson has started. Sign in to try another language.")
                 select_demo_course(db, course_id)
             return {"username": "Demo visitor", "demo": True, "course_id": course_id}
         except HTTPException as error:

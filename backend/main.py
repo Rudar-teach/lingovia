@@ -96,14 +96,32 @@ async def identify_learner(request: Request, call_next):
         request.state.visitor = None
     if on_vercel:
         guest_recovery.load(request)
-    # Demo cookies grant access only to the preview and account entry points.
+    # Demo cookies grant access to courses, lessons, sessions, and browser-demo practice.
     if accounts.is_demo(request) and not (
-        path in {"/api/dashboard", "/api/courses", "/api/privacy/delete", "/api/privacy/export"}
+        path in {
+            "/api/dashboard",
+            "/api/courses",
+            "/api/privacy/delete",
+            "/api/privacy/export",
+            "/api/hearts/gems-refill",
+            "/api/hearts/earn",
+            "/api/gems/claim",
+            "/api/settings/goal",
+            "/api/bookmarks",
+        }
         or path.startswith("/api/auth/")
-        or re.fullmatch(r"/api/lessons/\d+/start|/api/sessions/[0-9a-f-]+(?:/answers|/complete)?", path)
+        or re.fullmatch(
+            r"/api/courses/\d+/(?:sample|select)"
+            r"|/api/lessons/\d+/start"
+            r"|/api/sessions/[0-9a-f-]+(?:/answers|/complete|/timed-finish)?"
+            r"|/api/quests/[a-zA-Z0-9_-]+/claim"
+            r"|/api/bookmarks/\d+/delete"
+            r"|/api/hints/.*",
+            path,
+        )
     ):
         return JSONResponse(
-            {"detail": "Log in or sign up to use the full course."},
+            {"detail": "Log in or sign up to use this account feature."},
             status_code=403,
             headers={"Cache-Control": "private, no-store"},
         )
@@ -235,27 +253,6 @@ def dashboard(request: Request, response: Response, course_id: int = 1):
                 "SELECT speed_metrics FROM consent WHERE version=?", (POLICY,)
             ).fetchone()
             acct = db.execute("SELECT username, digest FROM account").fetchone()
-            if acct["digest"] == b"demo":
-                course = active_course(db)
-                lesson = accounts.demo_lesson(db)
-                return {
-                    **cached_preview(today(), preview, course),
-                    "username": acct["username"],
-                    "demo": True,
-                    "consented": bool(accepted),
-                    "temporary": bool(getattr(request.state, "practice", None)),
-                    "demo_lesson": {
-                        "id": lesson["id"],
-                        "title": lesson["title"],
-                        "completed": bool(db.execute(
-                            "SELECT 1 FROM attempts WHERE lesson_id=? AND mode='normal' AND status='completed'",
-                            (lesson["id"],),
-                        ).fetchone()),
-                    },
-                    "learner": rules.dashboard(db, today())["learner"],
-                    "units": [],
-                    "board": [],
-                }
             return {
                 **rules.dashboard(db, today(), None if accepted else course_id),
                 "consented": bool(accepted),
@@ -406,14 +403,6 @@ def require_demo_attempt(db, request, key, timed=False):
 def start(lesson_id: int, request: Request, timing: Timing | None = None):
     with learner_database(request, write=True) as db:
         mode = timing.mode if timing else "normal"
-        require_demo_lesson(db, request, lesson_id, mode)
-        if accounts.is_demo(request):
-            completed = db.execute(
-                "SELECT 1 FROM attempts WHERE learner_id=1 AND lesson_id=? AND status='completed' AND mode='normal'",
-                (lesson_id,),
-            ).fetchone()
-            if completed:
-                raise HTTPException(409, "You've completed the demo. Sign in to keep learning.")
         result = rules.start(db, lesson_id, mode)
         if (
             timing
@@ -430,9 +419,8 @@ def start(lesson_id: int, request: Request, timing: Timing | None = None):
 @app.get("/api/sessions/{key}")
 def session(key: UUID, request: Request):
     with learner_database(request) as db:
-        require_demo_attempt(db, request, key)
         state = rules.state(db, str(key))
-        if state["status"] == "completed" and not accounts.is_demo(request):
+        if state["status"] == "completed":
             return _completion_payload(db, state, today())
         return state
 
@@ -440,7 +428,6 @@ def session(key: UUID, request: Request):
 @app.post("/api/sessions/{key}/answers")
 def answer(key: UUID, body: Answer, request: Request):
     with learner_database(request, write=True) as db:
-        require_demo_attempt(db, request, key, body.timed)
         return rules.submit(
             db,
             str(key),
@@ -457,7 +444,6 @@ def answer(key: UUID, body: Answer, request: Request):
 @app.post("/api/sessions/{key}/complete")
 def complete(key: UUID, request: Request, body: CompleteOptions | None = None):
     with learner_database(request, write=True) as db:
-        require_demo_attempt(db, request, key, bool(body and body.timed))
         day = today()
         result = rules.complete(
             db,
@@ -466,7 +452,7 @@ def complete(key: UUID, request: Request, body: CompleteOptions | None = None):
             timed=body.timed if body else False,
             seconds_left=body.seconds_left if body else 0,
         )
-        return result if accounts.is_demo(request) else _completion_payload(db, result, day)
+        return _completion_payload(db, result, day)
 
 
 @app.post("/api/sessions/{key}/timed-finish")

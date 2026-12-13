@@ -224,7 +224,7 @@ class FirebaseAuthTests(unittest.TestCase):
                 dash = client.get("/api/dashboard").json()
                 self.assertEqual(dash["username"], "Alex Rivera")
                 self.assertFalse(dash["demo"])
-                self.assertEqual(dash["learner"]["xp"], 120)
+                self.assertEqual(dash["learner"]["xp"], 0)
 
                 # 3. Re-submitting Google auth keeps session without re-consent
                 relogin = client.post("/api/auth/google", json={"id_token": token}, headers=headers)

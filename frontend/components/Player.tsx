@@ -916,7 +916,7 @@ export function Player({
             </p>
           )}
           <button className="primary completion-cta wide" onClick={exit}>
-            {preview ? "Continue to sign up or log in" : "Back to learning path"} <ArrowRight size={17} />
+            Back to learning path <ArrowRight size={17} />
           </button>
           {!timedOut && !!session.next_lesson_id && startNext && (
             <button className="secondary wide" onClick={continueToNext} disabled={busy}>

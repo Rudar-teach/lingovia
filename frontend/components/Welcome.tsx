@@ -222,8 +222,17 @@ export function Welcome() {
     navigate(course.id);
   }
 
-  function tryDemo() {
-    if (course && !busy) location.assign("/learn/?preview=1&course=" + course.id);
+  async function tryDemo() {
+    if (!course || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api("/auth/demo", "POST", { course_id: course.id });
+      location.assign("/learn/?course=" + course.id + "#learn");
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
   }
   return (
     <div className="welcome">
@@ -281,7 +290,7 @@ export function Welcome() {
             under a minute.
           </p>
           {storagePaused && (
-            <p role="status">Saved accounts are temporarily unavailable. Demo progress stays in this browser while the session lasts.</p>
+            <p role="status">Saved accounts are temporarily unavailable (cloud storage paused). Browser demo progress stays in this browser for 24 hours.</p>
           )}
           <div className="welcome-actions">
             {(!signedIn || storagePaused) && (
