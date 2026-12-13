@@ -5323,6 +5323,16 @@ body:has(.player) .pip-chat {
   pointer-events: none;
 }
 .station-label h3 { overflow-wrap: anywhere; }
+.top-inner > .stats { min-width: 0; }
+@media (min-width: 701px) and (max-width: 1050px) {
+  .top .top-inner {
+    height: auto;
+    min-height: 76px;
+    flex-wrap: wrap;
+    padding-block: 12px;
+  }
+  .top .top-inner > .stats { flex-wrap: wrap; }
+}
 .station-actions :is(.mode-chip, .start) {
   min-height: 32px;
   font-size: .8rem;

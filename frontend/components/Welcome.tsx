@@ -193,15 +193,14 @@ export function Welcome() {
   const { dark, toggleDark } = useTheme();
   const storagePaused = account?.cloud_unavailable || account?.temporary;
 
-  function navigate(courseId: number, demo: boolean) {
+  function navigate(courseId: number) {
     const ticket = ++navigationVersion.current;
     setBusy(true);
     setError("");
     navigationQueue.current = navigationQueue.current.then(async () => {
       if (ticket !== navigationVersion.current) return;
       try {
-        if (demo) await api("/auth/demo", "POST", { course_id: courseId });
-        else await api("/courses/" + courseId + "/select", "POST");
+        await api("/courses/" + courseId + "/select", "POST");
         if (ticket === navigationVersion.current) {
           location.assign("/learn/?course=" + courseId + "#learn");
         }
@@ -220,11 +219,11 @@ export function Welcome() {
       setMode("signup");
       return;
     }
-    navigate(course.id, false);
+    navigate(course.id);
   }
 
   function tryDemo() {
-    if (course && !busy) navigate(course.id, true);
+    if (course && !busy) location.assign("/learn/?preview=1&course=" + course.id);
   }
   return (
     <div className="welcome">

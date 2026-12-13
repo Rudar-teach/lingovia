@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -15,11 +15,19 @@ import {
   Star,
   Timer,
 } from "lucide-react";
-import { PipCompass } from "./PipCompass";
 import { artForUnit, UnitIllustration } from "./TravelDetails";
 import type { Skill, Unit } from "../lib/api";
 
 const offsets = [0, -52, -78, -32, 24];
+
+export function scrollToUnit(target: HTMLDivElement | null | undefined) {
+  target?.scrollIntoView({
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+    block: "start",
+  });
+}
 
 export function LearningPath({
   course,
@@ -32,6 +40,7 @@ export function LearningPath({
   openGuide,
   testOutUnit,
   shareSprint,
+  targets,
 }: {
   course: string;
   flag: string;
@@ -43,8 +52,10 @@ export function LearningPath({
   openGuide?: (unit: Unit, unitNum: number) => void;
   testOutUnit?: (unit: Unit) => void;
   shareSprint?: (s: Skill) => void;
+  targets?: RefObject<(HTMLDivElement | null)[]>;
 }) {
-  const unitRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const localTargets = useRef<(HTMLDivElement | null)[]>([]);
+  const unitRefs = targets ?? localTargets;
   const mounted = useRef(false);
   const nextSkill = units
     .flatMap((u, unitIndex) =>
@@ -57,32 +68,15 @@ export function LearningPath({
       mounted.current = true;
       return;
     }
-    const target = unitRefs.current[index];
-    if (target) {
-      target.scrollIntoView({
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-        block: "start",
-      });
-    }
-  }, [index]);
+    scrollToUnit(unitRefs.current[index]);
+  }, [index, unitRefs]);
 
   function jumpTo(next: number) {
     setIndex(next);
-    const target = unitRefs.current[next];
-    if (target) {
-      target.scrollIntoView({
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-        block: "start",
-      });
-    }
+    scrollToUnit(unitRefs.current[next]);
   }
 
   return (
-    <>
     <section className="path-column" aria-label="Course units">
       <div className="map-title continuous-bar">
         <div>
@@ -421,8 +415,6 @@ export function LearningPath({
         );
       })}
     </section>
-    <PipCompass units={units} targets={unitRefs} jump={jumpTo} />
-    </>
   );
 }
 

@@ -77,12 +77,14 @@ export function Sidebar({
   claimQuest,
   openModal,
   startPractice,
+  children,
 }: {
   data: Dashboard;
   league: () => void;
   claimQuest?: (id: string) => void;
   openModal?: (m: string) => void;
   startPractice?: (kind: "weak_words" | "listening") => void;
+  children?: React.ReactNode;
 }) {
   const { learner: l, inventory } = data;
   const pct = Math.min(100, Math.round((l.daily_xp / l.goal) * 100));
@@ -291,6 +293,7 @@ export function Sidebar({
           <Volume2 size={14} /> Listen to phrase
         </button>
       </section>
+      {children}
     </aside>
   );
 }

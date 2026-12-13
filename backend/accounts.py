@@ -45,6 +45,23 @@ def identity(request):
     return None
 
 
+def is_demo(request):
+    account = identity(request)
+    return bool(account and (
+        account[2] == "demos"
+        or (account[2] == "practice" and request.state.practice[3])
+    ))
+
+
+def demo_lesson(db):
+    return db.execute(
+        """SELECT l.id, s.title FROM lessons l JOIN skills s ON l.skill_id=s.id
+           JOIN units u ON u.id=s.unit_id
+           WHERE u.course_id=(SELECT course_id FROM enrollment WHERE learner_id=1)
+           ORDER BY s.id LIMIT 1 OFFSET 2"""
+    ).fetchone()
+
+
 def local_file(key, namespace="accounts"):
     path = Path(os.environ.get("DATABASE_PATH", ROOT / "data" / "lingovia.sqlite3"))
     return path.parent / f"{path.stem}-{namespace}" / f"{key}.sqlite3"
@@ -237,6 +254,12 @@ def start_demo(response: Response, request: Request, body: DemoStart | None = No
     ):
         try:
             with signed_in(request, True) as db:
+                current_course = db.execute("SELECT course_id FROM enrollment WHERE learner_id=1").fetchone()[0]
+                if course_id != current_course and db.execute(
+                    "SELECT 1 FROM attempts WHERE learner_id=1 AND lesson_id=? AND mode='normal'",
+                    (demo_lesson(db)["id"],),
+                ).fetchone():
+                    raise HTTPException(409, "Your demo lesson has started. Sign in to try another language.")
                 select_demo_course(db, course_id)
             return {"username": "Demo visitor", "demo": True, "course_id": course_id}
         except HTTPException as error:

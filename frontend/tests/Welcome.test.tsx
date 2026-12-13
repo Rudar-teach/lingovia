@@ -84,11 +84,11 @@ describe("Welcome", () => {
 
     await user.click(screen.getByRole("button", { name: "Close dialog" }));
 
-    // Try demo allocates demo session and navigates to learning path
+    // Selecting a language on the guest picker creates the session.
     await user.click(screen.getByRole("button", { name: "Try demo" }));
     await waitFor(() => {
-      expect(mockApi).toHaveBeenCalledWith("/auth/demo", "POST", { course_id: 3 });
-      expect(window.location.assign).toHaveBeenCalledWith("/learn/?course=3#learn");
+      expect(mockApi).not.toHaveBeenCalledWith("/auth/demo", "POST", expect.anything());
+      expect(window.location.assign).toHaveBeenCalledWith("/learn/?preview=1&course=3");
     });
   });
 

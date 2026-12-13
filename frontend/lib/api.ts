@@ -76,6 +76,7 @@ export type Dashboard = {
   account_id?: string;
   username: string | null;
   demo?: boolean;
+  demo_lesson?: { id: number; title: string; completed: boolean };
   consented: boolean;
   metrics: boolean;
   course: {

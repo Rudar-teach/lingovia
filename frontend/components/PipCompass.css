@@ -1,36 +1,31 @@
-.pip-compass { display: none; }
+/* Match the full-width Phrase of the Day card at sidebar breakpoints. */
+.sidebar .pip-compass {
+  display: grid;
+  grid-column: 1 / -1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 20px;
+  padding: 16px;
+  text-align: center;
+  box-shadow: 0 3px var(--border);
+}
 
-@media (min-width: 1051px) and (min-height: 560px) {
-  .dashboard-grid:has(.pip-compass) {
-    grid-template-rows: auto 1fr;
-  }
-  .dashboard-grid:has(.pip-compass) .path-column { grid-row: 1 / 3; }
-  .dashboard-grid:has(.pip-compass) .sidebar { grid-area: 1 / 2; }
-  .path-column .unit-block { scroll-margin-top: 100px; }
-  .pip-compass {
-    display: grid;
-    grid-area: 2 / 2;
-    position: sticky;
-    top: 28px;
-    align-self: start;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--ink);
-    border-radius: 20px;
-    padding: 16px;
-    text-align: center;
-    box-shadow: 0 3px var(--border);
-  }
+.dashboard-grid:has(.pip-compass) .unit-block { scroll-margin-top: 100px; }
+
+/* Dock Ask Pip below the learning page so the launcher and chat clear the cards. */
+body:has(.pip-compass) > .pip-help {
+  position: static;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  padding: 0 max(16px, env(safe-area-inset-right)) 16px;
 }
-@media (min-width: 1360px) and (min-height: 560px) {
-  .shell:has(.pip-compass) { max-width: 1580px; }
-  .shell .dashboard-grid:has(.pip-compass) {
-    grid-template-columns: minmax(0, 1fr) 302px 248px;
-    grid-template-rows: auto;
-  }
-  .dashboard-grid:has(.pip-compass) .path-column { grid-row: 1; }
-  .pip-compass { grid-area: 1 / 3; }
+body:has(.pip-compass) > .pip-help .pip-chat {
+  position: static;
 }
+
 .pip-compass h2 {
   display: flex;
   align-items: center;

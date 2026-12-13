@@ -64,6 +64,7 @@ export function Player({
   opensUnit = false,
   courseId = 1,
   earnHeart,
+  preview = false,
 }: {
   initial: Session;
   exit: () => void;
@@ -72,6 +73,7 @@ export function Player({
   opensUnit?: boolean;
   courseId?: number;
   earnHeart?: () => void;
+  preview?: boolean;
 }) {
   const [session, setSession] = useState(initial);
   const [value, setValue] = useState<Value | null>(null);
@@ -357,7 +359,7 @@ export function Player({
             <Heart />
             {meter.hearts}
           </span>
-          {!isLegendary && (
+          {!preview && !isLegendary && (
             <button
               type="button"
               className={"secondary sprint-toggle" + (sprint ? " active" : "")}
@@ -446,7 +448,7 @@ export function Player({
                     <Languages size={15} /> Reading
                   </button>
                 )}
-                {!feedback &&
+                {!preview && !feedback &&
                   (isLegendary ? (
                     <span className="no-hints-pill">
                       <Crown size={14} /> No hints in Legendary
@@ -531,7 +533,7 @@ export function Player({
                   >
                     <Volume2 size={14} /> Hear answer
                   </button>
-                  {item?.text && (
+                  {!preview && item?.text && (
                     <button
                       type="button"
                       className="text-link inline-audio"
@@ -713,14 +715,14 @@ export function Player({
             </p>
           )}
           <button className="primary completion-cta wide" onClick={exit}>
-            Back to learning path <ArrowRight size={17} />
+            {preview ? "Continue to sign up or log in" : "Back to learning path"} <ArrowRight size={17} />
           </button>
           {!timedOut && !!session.next_lesson_id && startNext && (
             <button className="secondary wide" onClick={continueToNext} disabled={busy}>
               {busy ? "Starting lesson…" : "Start next lesson"} <ArrowRight size={17} />
             </button>
           )}
-          <div className="completion-mission">
+          {!preview && <div className="completion-mission">
             <p className="completion-mission-title">
               <span className="mission-optional">Optional</span>
               Choose tomorrow’s field mission
@@ -753,7 +755,7 @@ export function Player({
                 Saved in your <a href="/field/">travel journal</a>.
               </p>
             )}
-          </div>
+          </div>}
         </Modal>
       )}
       {empty && (

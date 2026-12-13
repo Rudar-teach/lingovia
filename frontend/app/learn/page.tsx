@@ -43,11 +43,12 @@ import {
   GuideButton,
   Header,
   Modal,
-  ThemeToggle,
   useTheme,
   type Page,
 } from "../../components/Chrome";
-import { LearningPath, PathHeading } from "../../components/Path";
+import { LearningPath, PathHeading, scrollToUnit } from "../../components/Path";
+import { GuestPreview } from "../../components/GuestPreview";
+import { PipCompass } from "../../components/PipCompass";
 import { BoardRows, Sidebar, TimedBoardRows } from "../../components/Sidebar";
 
 const Player = dynamic(() =>
@@ -85,6 +86,7 @@ export default function Home() {
   const [data, setData] = useState<Dashboard | null>(null);
   const [page, setPage] = useState<Page>("learn");
   const [unit, setUnit] = useState(0);
+  const unitTargets = useRef<(HTMLDivElement | null)[]>([]);
   const [session, setSession] = useState<Session | null>(null);
   const [modal, setModal] = useState("");
   const [guideUnit, setGuideUnit] = useState<{ unit: Unit; num: number } | null>(null);
@@ -94,9 +96,9 @@ export default function Home() {
     title: string;
   } | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [authDestination, setAuthDestination] = useState("/learn/");
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
-  const [gateError, setGateError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
   const pendingSkill = useRef<{ skill: Skill; mode: "normal" | "timed" | "legendary" } | null>(null);
@@ -175,25 +177,28 @@ export default function Home() {
             "/dashboard?course_id=" +
               (Number(new URLSearchParams(location.search).get("course")) || 1),
           ),
-          id ? api<Session>("/sessions/" + id).catch((err) => {
-            if (err.message.includes("Saved accounts are temporarily unavailable")) {
-              if (current && version === ticket) history.replaceState(null, "", "#learn");
-              return null;
-            }
-            throw err;
-          }) : null,
+          id ? api<Session>("/sessions/" + id).then(
+            (session) => ({ session }),
+            (error: Error) => ({ error }),
+          ) : null,
         ]);
         started.current = null;
         if (!current || version !== ticket) return;
         setData(dashboard);
-        setSession(loaded);
-        if (loaded) setModal("");
+        if (loaded && "error" in loaded && dashboard.username && !dashboard.demo &&
+            !loaded.error.message.includes("Saved accounts are temporarily unavailable")) {
+          throw loaded.error;
+        }
+        const currentLesson = loaded && "session" in loaded ? loaded.session : null;
+        if (id && !currentLesson) history.replaceState(null, "", "#learn");
+        setSession(currentLesson);
+        if (currentLesson) setModal("");
         const nextUnit = dashboard.units.findIndex((u) =>
           u.skills.some((s) => s.status === "available"),
         );
         setUnit(nextUnit < 0 ? dashboard.units.length - 1 : nextUnit);
         setPage(hash === "league" || hash === "profile" ? hash : "learn");
-        if (clearModal && !loaded) window.scrollTo(0, 0);
+        if (clearModal && !currentLesson) window.scrollTo(0, 0);
       } catch (err) {
         if (current && version === ticket) setError((err as Error).message);
       }
@@ -204,7 +209,16 @@ export default function Home() {
     void route(false);
     window.addEventListener("hashchange", onHash);
     const unsubscribeSync = onProgressChanged(() => setReload((v) => v + 1));
-    const chParam = new URLSearchParams(location.search).get("challenge");
+    const params = new URLSearchParams(location.search);
+    const auth = params.get("auth");
+    if (auth === "login" || auth === "signup") {
+      setAuthMode(auth);
+      setAuthDestination(params.get("from") === "guides" ? "/guides/" : "/learn/");
+      params.delete("auth");
+      params.delete("from");
+      history.replaceState(null, "", location.pathname + (params.size ? "?" + params : "") + location.hash);
+    }
+    const chParam = params.get("challenge");
     if (chParam) setChallengeParam(chParam);
     return () => {
       current = false;
@@ -222,19 +236,6 @@ export default function Home() {
     location.hash = p;
   }, []);
   const meter = useHearts(data?.learner.hearts, data?.learner.next_heart_at);
-  async function startDemo() {
-    if (busy || !data) return;
-    setBusy(true);
-    setGateError("");
-    try {
-      await api("/auth/demo", "POST", { course_id: data.course.id });
-      setReload((v) => v + 1);
-    } catch (err) {
-      setGateError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
   async function launchLesson(lessonId: number, body?: object) {
     const result = await api<Session>(`/lessons/${lessonId}/start`, "POST", body);
     started.current = result;
@@ -327,101 +328,35 @@ export default function Home() {
         </div>
       </main>
     );
-  if (!data.username)
+  if (!data.username || (data.demo && !session)) {
     return (
-      <div className="welcome">
-        <header className="welcome-nav">
-          <div>
-            <a aria-label="Lingovia home" href="/">
-              <Brand />
-            </a>
-            <nav aria-label="Account">
-              <ThemeToggle dark={dark} toggle={toggleDark} />
-              {!data.cloud_unavailable && <>
-              <button
-                className="secondary"
-                onClick={() => setAuthMode("login")}
-              >
-                Log in
-              </button>
-              <button
-                className="primary"
-                onClick={() => setAuthMode("signup")}
-              >
-                Sign up
-              </button>
-              </>}
-            </nav>
-          </div>
-        </header>
-        <main className="shell">
-          <section className="panel auth-gate">
-            <div className="course-label">
-              <img
-                className="tiny-flag"
-                src={"/flags/" + data.course.flag + ".webp"}
-                width="23"
-                height="16"
-                alt=""
-              />
-              {data.course.name} course
-            </div>
-            <h1>Jump straight into the interactive demo</h1>
-            <p>
-              Try {data.course.name} immediately with seeded progress, XP, a
-              7-day streak, and hearts—no signup required. Or sign in to save
-              progress across devices.
-            </p>
-            {data.cloud_unavailable && (
-              <p className="temporary-notice" role="status">
-                Saved accounts are temporarily unavailable. Demo progress stays in this browser while the session lasts.
-              </p>
-            )}
-            {gateError && (
-              <p className="form-error" role="alert">
-                {gateError}
-              </p>
-            )}
-            <div className="auth-gate-actions">
-              <button
-                type="button"
-                className="primary"
-                disabled={busy}
-                onClick={startDemo}
-              >
-                <Play size={16} fill="currentColor" />
-                {busy ? "Starting demo…" : data.cloud_unavailable ? "Try browser demo" : "Try demo"}
-              </button>
-              {!data.cloud_unavailable && (
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => setAuthMode("signup")}
-              >
-                Sign in or create account <ArrowRight size={17} />
-              </button>
-              )}
-              <a className="secondary" href="/">
-                Choose a language
-              </a>
-            </div>
-          </section>
-        </main>
+      <>
+        <GuestPreview
+          data={data}
+          dark={dark}
+          toggleDark={toggleDark}
+          authenticate={setAuthMode}
+          selectCourse={async (courseId) => {
+            await api("/auth/demo", "POST", { course_id: courseId });
+            history.replaceState(null, "", "/learn/?course=" + courseId + "#learn");
+            setReload((version) => version + 1);
+          }}
+          launch={launchLesson}
+        />
         {authMode && (
           <AccountForm
-            key={authMode}
             mode={authMode}
             setMode={setAuthMode}
             courseId={data.course.id}
             courseName={data.course.name}
             isDemo={Boolean(data.demo)}
-            notice={`Sign in first to start learning ${data.course.name}.`}
-            redirectTo="/learn/"
+            redirectTo={authDestination}
             close={() => setAuthMode(null)}
           />
         )}
-      </div>
+      </>
     );
+  }
   if (session) {
     const unitIndex = data.units.findIndex((unit) =>
       unit.skills.some((skill) => skill.lesson_id === session.lesson_id),
@@ -432,7 +367,9 @@ export default function Home() {
         key={session.id}
         initial={session}
         exit={() => go("learn")}
-        startNext={launchLesson}
+        startNext={data.demo ? undefined : launchLesson}
+        preview={!!data.demo}
+        courseId={data.course.id}
         unitArt={unit ? artForUnit(data.course.name, unitIndex) : undefined}
         opensUnit={unit?.skills[0]?.lesson_id === session.lesson_id}
       />
@@ -504,6 +441,7 @@ export default function Home() {
                 course={data.course.name}
                 flag={data.course.flag}
                 units={data.units}
+                targets={unitTargets}
                 index={unit}
                 setIndex={setUnit}
                 start={start}
@@ -532,7 +470,16 @@ export default function Home() {
                         : "Listening-Only Drill",
                   })
                 }
-              />
+              >
+                <PipCompass
+                  units={data.units}
+                  targets={unitTargets}
+                  jump={(next) => {
+                    setUnit(next);
+                    scrollToUnit(unitTargets.current[next]);
+                  }}
+                />
+              </Sidebar>
             </div>
           </>
         )}

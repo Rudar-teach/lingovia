@@ -10,7 +10,7 @@ A Duolingo-style language-learning application built with **Next.js (TypeScript)
 
 ## Follow one answer through the app
 
-In **Try demo**, choose **Continue learning** and open the café lesson. For *Un tè per favore*, tap **A**, **tea**, **please**, then check the translation. Finish the lesson and refresh the path. The seeded learner moves from 120 to 135 XP and unlocks *Everyday essentials*.
+In **Try demo**, choose **Italian** and start **At the café**. For *Un tè per favore*, tap **A**, **tea**, **please**, then check the translation. Finish the lesson to see your result. Log in to open the full trail, or create an account and choose whether to bring your preview progress along.
 
 1. [Player](frontend/components/Player.tsx) sends the exercise ID, the selected words and a request ID to FastAPI. Retrying a failed submission reuses its request ID.
 2. [Lesson rules](backend/rules.py) check the current exercise in SQLite. A duplicate request returns the saved response. A correct answer advances the attempt by one exercise.
@@ -18,11 +18,10 @@ In **Try demo**, choose **Continue learning** and open the café lesson. For *Un
 
 ## Review without an account
 
-1. Open [Lingovia’s signed-out learning path](https://lingovia-ten.vercel.app/learn/#learn) and choose **Try demo**. During a cloud storage outage the action is **Try browser demo**.
-2. Choose **Continue learning** in the Italian course. Finish **At the café** using multiple choice, the word bank, matching, fill in the blank, and a typed answer. A wrong answer costs one heart. You can retry the same exercise.
-3. The seeded learner starts at **120 XP**, a **7-day streak**, **5 hearts**, and **250 gems**. A first successful normal completion adds **15 XP** and opens **Everyday essentials**. Refresh to verify **135 XP** and the unlock. A retry of the completion call adds no XP.
-4. Open the homepage to change courses. In English, finishing **Ask for directions** opens **Ask the price**. Switching to Spanish and back keeps English skill completions. XP, daily activity, and hearts are shared across courses. **Exit demo** ends the active demo session.
-5. With healthy storage, account signup and login use private persisted SQLite snapshots. The outage demo keeps encrypted progress in the current browser for up to 24 hours since the last saved change, with finite cookie capacity. It cannot restore permanent accounts or sync across devices.
+1. Open [Lingovia’s guest preview](https://lingovia-ten.vercel.app/learn/#learn) and choose **Try demo** or **Try browser demo** during a storage outage.
+2. Select **Italian**, choose **Continue**, and start **At the café**. Complete all five exercise types. Refresh mid-lesson to resume.
+3. On completion, choose **Continue to sign up or log in**. The learning trail, Passport, and video guides open after signing in.
+4. With healthy storage, registered accounts use private SQLite snapshots. During a storage outage, supported browser sessions keep encrypted progress in the current browser for up to 24 hours since the last saved change. They cannot restore permanent accounts or sync across devices.
 
 The live link points to the submitted deployment. To review this copy, build the frontend and start FastAPI with a fresh database as described below. Then open [the local learning path](http://localhost:8000/learn/#learn). With the server running and Playwright installed, `python tests/local_reviewer_smoke.py` checks the English lesson, the XP award, and course switching. `python tests/local_ui_smoke.py` checks loading recovery and both themes at desktop and mobile widths.
 
@@ -45,7 +44,7 @@ python tests/security_smoke.py
 
 ## Try the learning loop
 
-1. Click **Try demo** on `/` or `/learn/#learn` (or click **Start learning** / **Sign up** / **Log in** to create a personal account). Demo visitors start immediately on the continuous five-unit trail (`Beginner A1` → `Intermediate B1`) with completed (1–5 crown stars), active (`Start lesson`), and locked nodes, unit **Guidebook** drawers + printable PDF cheat sheets, **Jump here?** unit placement tests, **Continue learning** quick jump, and a light/dark theme toggle.
+1. Log in or sign up to open the full course. The trail shows completed, available, and locked skills. Use **Continue learning** or select an available lesson.
 2. **Start lesson** launches a 5-exercise session (`choice`, `bank`, `match`, `blank`, `typed`) with spoken instructions (`0.7×`, `1×`, `1.5×`), word-by-word tap glosses, Japanese/Korean romanization toggles, bookmarkable phrasebook notes, typo & accent forgiveness feedback, an optional **Timed (2:00)** combo sprint countdown (`+2 XP` → `+3 XP` → `+4 XP` multiplier and persisted high scores), a **Legendary** challenge option (`+40 XP` on mastery, zero hints), optional voice pronunciation checks, Web Audio chimes & mobile haptics, keyboard shortcuts (`1–4`, `Enter`), hints, wrong-answer heart deductions (`5` down to `0`, recoverable over time, with `50` gems, or via free heart-practice drills), plus Pip's Gem Shop (Streak Freezes, 2× XP Boosters, Wagers, Pip outfits), Daily Quests, Kana & Hangul / Verb Conjugation / Story drills, 30-day activity heatmaps, Anki/CSV exports, friends & classrooms, and celebratory lesson completion cards with confetti burst.
 3. Without signing in, learners can browse all seven courses, test graded sample questions, and open **Video & audio guides** (`/guides/`).
 

@@ -32,8 +32,8 @@ export default function Field() {
       })
       .catch(async () => {
         try {
-          const d = await api<{ username: string | null }>("/dashboard");
-          if (!d.username) {
+          const d = await api<{ username: string | null; demo?: boolean }>("/dashboard");
+          if (!d.username || d.demo) {
             location.replace("/?auth=login");
             return;
           }
