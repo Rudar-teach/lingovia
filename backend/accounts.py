@@ -13,6 +13,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field, StrictBool
 
+from . import guest_recovery
 from .catalog import COURSES
 from .db import ROOT, database
 from .firebase_auth import verify_firebase_token
@@ -32,6 +33,8 @@ def fingerprint(text):
 
 
 def identity(request):
+    if getattr(request.state, "practice", None):
+        return request.state.practice[0], "", "practice"
     value = request.cookies.get(COOKIE, "")
     if re.fullmatch(r"demo\.[a-f0-9]{64}\.[a-f0-9]{64}", value):
         _, key, token = value.split(".")
@@ -74,6 +77,10 @@ def signed_in(request, write=False):
     if not account:
         raise HTTPException(401, "Sign in again.")
     key, token, namespace = account
+    if namespace == "practice":
+        with guest_recovery.database(request, write) as db:
+            yield db
+        return
     with account_db(key, write, namespace=namespace) as db:
         row = db.execute(
             "SELECT 1 FROM login_sessions WHERE token_hash=? AND expires>?",
@@ -110,6 +117,8 @@ class DemoStart(BaseModel):
 
 
 def set_session(db, key, response, namespace="accounts"):
+    if HOSTED:
+        guest_recovery.clear(response)
     token = secrets.token_hex(32)
     now = int(time.time())
     db.execute("DELETE FROM login_sessions WHERE expires<=?", (now,))
@@ -200,9 +209,15 @@ def start_demo(response: Response, request: Request, body: DemoStart | None = No
     if not allow_request("demo:" + request.state.client_key, 30, 300):
         raise HTTPException(429, "Too many demo requests. Try again later.")
     key = fingerprint("demo:" + secrets.token_hex(32))
-    with account_db(key, True, True, namespace="demos") as db:
-        _initialize_demo(db, course_id)
-        set_session(db, key, response, namespace="demos")
+    try:
+        with account_db(key, True, True, namespace="demos") as db:
+            _initialize_demo(db, course_id)
+            set_session(db, key, response, namespace="demos")
+    except HTTPException as error:
+        if error.status_code != 503 or not HOSTED:
+            raise
+        with guest_recovery.database(request, True, key) as db:
+            _initialize_demo(db, course_id)
     return {"username": "Demo visitor", "demo": True, "course_id": course_id}
 
 
@@ -289,6 +304,9 @@ def login(body: Credentials, request: Request, response: Response):
 
 @router.post("/logout")
 def logout(request: Request, response: Response):
+    if getattr(request.state, "practice", None):
+        request.state.practice_update = ""
+        return {"logged_out": True}
     account = identity(request)
     if account:
         key, token, namespace = account
@@ -305,6 +323,9 @@ def logout(request: Request, response: Response):
 
 
 def erase_account(request, response):
+    if getattr(request.state, "practice", None):
+        request.state.practice_update = ""
+        return
     key, _, namespace = identity(request)
     with signed_in(request, True) as db:
         # Revoke all sessions before releasing the write transaction.

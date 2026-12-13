@@ -24,6 +24,8 @@ def read_snapshot(path, authorization):
     response = http.get(url, headers={**authorization, "Accept-Encoding": "identity"})
     if response.status_code == 404:
         return None, None
+    if response.status_code == 403:
+        raise HTTPException(503, "Saved accounts are temporarily unavailable. Try the browser demo.")
     response.raise_for_status()
     return response.content, response.headers["ETag"]
 

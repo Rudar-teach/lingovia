@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StrictBool, field_validator
 
-from . import accounts, fieldwork, hints, rules, passport
+from . import guest_recovery, accounts, fieldwork, hints, rules, passport
 from .accounts import POLICY
 from .catalog import COURSES, catalog
 from .db import ROOT
@@ -93,10 +93,14 @@ async def identify_learner(request: Request, call_next):
         request.state.visitor = UUID(request.cookies.get("lingovia_learner", ""))
     except ValueError:
         request.state.visitor = None
+    if on_vercel:
+        guest_recovery.load(request)
     with tracer.start_as_current_span(request.method) as span:
         response = await call_next(request)
         route = request.scope.get("route")
         span.update_name(request.method + " " + getattr(route, "path", "unmatched"))
+    if response.status_code < 400:
+        guest_recovery.save(request, response)
     response.headers["Cache-Control"] = "private, no-store"
     return response
 
@@ -219,9 +223,12 @@ def dashboard(request: Request, response: Response, course_id: int = 1):
                 "metrics": bool(accepted and accepted[0]),
                 "account_id": accounts.identity(request)[0],
                 "username": acct["username"],
+                "temporary": bool(getattr(request.state, "practice", None)),
                 "demo": acct["digest"] == b"demo",
             }
     except HTTPException as error:
+        if error.status_code == 503:
+            return {**cached_preview(today(), preview, course_id), "temporary": True}
         if error.status_code == 401:
             response.delete_cookie(
                 accounts.COOKIE, httponly=True, secure=on_vercel, samesite="strict"

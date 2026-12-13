@@ -171,7 +171,13 @@ export default function Home() {
             "/dashboard?course_id=" +
               (Number(new URLSearchParams(location.search).get("course")) || 1),
           ),
-          id ? api<Session>("/sessions/" + id) : null,
+          id ? api<Session>("/sessions/" + id).catch((err) => {
+            if (err.message.includes("Saved accounts are temporarily unavailable")) {
+              if (current && version === ticket) history.replaceState(null, "", "#learn");
+              return null;
+            }
+            throw err;
+          }) : null,
         ]);
         started.current = null;
         if (!current || version !== ticket) return;
@@ -356,6 +362,7 @@ export default function Home() {
               7-day streak, and hearts—no signup required. Or sign in to save
               progress across devices.
             </p>
+            {data.temporary && <p role="status">Saved accounts are temporarily unavailable. Try a separate demo in this browser.</p>}
             {gateError && (
               <p className="form-error" role="alert">
                 {gateError}
@@ -439,6 +446,7 @@ export default function Home() {
         open={setModal}
       />
       <main className="shell">
+        {data.temporary && <p role="status">Temporary demo · Progress stays in this browser for 24 hours after your last activity. Exiting clears it.</p>}
         {page === "learn" && (
           <>
             <PathHeading course={data.course.name} flag={data.course.flag}>

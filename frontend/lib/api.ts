@@ -71,6 +71,7 @@ export type Classroom = {
   members: { name: string; xp: number; streak: number; me: number }[];
 };
 export type Dashboard = {
+  temporary?: boolean;
   account_id?: string;
   username: string | null;
   demo?: boolean;
