@@ -108,6 +108,11 @@ describe("Player", () => {
     expect(screen.getByText(/Unlocked next:/)).toBeInTheDocument();
     expect(document.querySelectorAll(".confetti-burst i").length).toBeGreaterThan(0);
 
+    // Optional Café Rush button appears after Italian "At the café"
+    await user.click(screen.getByRole("button", { name: /Play Café Rush/i }));
+    expect(await screen.findByRole("dialog", { name: "Café Rush" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close Café Rush" }));
+
     await user.click(screen.getByRole("button", { name: /Back to learning path/i }));
     expect(exit).toHaveBeenCalledTimes(1);
   });

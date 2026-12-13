@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Bookmark,
   CircleCheck,
+  Coffee,
   Crown,
   Film,
   Gem,
@@ -30,6 +31,7 @@ import {
   stopSpeaking,
 } from "../lib/speech";
 import { Brand, Modal, ThemeToggle, useTheme } from "./Chrome";
+import { CafeRush } from "./CafeRush";
 import { Exercises } from "./Exercises";
 import { HintButton } from "./HintButton";
 import { UnitIllustration, type UnitArt } from "./TravelDetails";
@@ -90,6 +92,7 @@ export function Player({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [bookmarked, setBookmarked] = useState(false);
   const [showRoman, setShowRoman] = useState(true);
+  const [cafeRushOpen, setCafeRushOpen] = useState(false);
   // Auto-open Pip's animation on the first exercise of every lesson/first chapter so reviewers see it immediately.
   const [showClip, setShowClip] = useState(initial.position === 0);
   const titleLower = session.title.toLowerCase();
@@ -787,7 +790,7 @@ export function Player({
           </button>
         </div>
       </footer>}
-      {finished && (
+      {finished && !cafeRushOpen && (
         <Modal
           className="modal-complete"
           title={timedOut ? "Time’s up!" : isLegendary ? "Legendary complete!" : "Lesson complete!"}
@@ -915,9 +918,22 @@ export function Player({
               {error}
             </p>
           )}
-          <button className="primary completion-cta wide" onClick={exit}>
-            Back to learning path <ArrowRight size={17} />
-          </button>
+          <div className="completion-actions-row">
+            <button className="primary completion-cta" onClick={exit}>
+              Back to learning path <ArrowRight size={17} />
+            </button>
+            {!timedOut &&
+              session.language === "Italian" &&
+              /caf[eé]/i.test(session.title) && (
+                <button
+                  type="button"
+                  className="secondary cafe-rush-launch"
+                  onClick={() => setCafeRushOpen(true)}
+                >
+                  <Coffee size={17} /> Play Café Rush
+                </button>
+              )}
+          </div>
           {!timedOut && !!session.next_lesson_id && startNext && (
             <button className="secondary wide" onClick={continueToNext} disabled={busy}>
               {busy ? "Starting lesson…" : "Start next lesson"} <ArrowRight size={17} />
@@ -958,6 +974,19 @@ export function Player({
             )}
           </div>}
         </Modal>
+      )}
+      {cafeRushOpen && (
+        <CafeRush
+          close={() => setCafeRushOpen(false)}
+          onContinueNext={
+            !timedOut && !!session.next_lesson_id && startNext
+              ? () => {
+                  setCafeRushOpen(false);
+                  void continueToNext();
+                }
+              : exit
+          }
+        />
       )}
       {empty && (
         <Modal
