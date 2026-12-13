@@ -194,6 +194,82 @@ const AI_VIDEOS: VideoLesson[] = [
       { text: "!", meaning: "Have a great trip!" },
     ],
   },
+  {
+    id: "cafe-trace",
+    language: "Café Guide",
+    flag: "it",
+    locale: "it-IT",
+    title: "Café Ordering · Animated Pip Guide",
+    description:
+      "Trace café essentials C (Caffè), T (Tea), and P (Per favore) with Pip's studio narration.",
+    video: "/media/cafe-ordering-tracing.webm",
+    audio: "/audio/trace-cafe.wav",
+    phrases: [
+      { text: "Un caffè, per favore!", meaning: "A coffee, please!" },
+      { text: "Un tè", meaning: "A tea" },
+    ],
+  },
+  {
+    id: "station-trace",
+    language: "Station Guide",
+    flag: "es",
+    locale: "es-ES",
+    title: "Train Station · Animated Pip Guide",
+    description:
+      "Trace station vocabulary S (Station), T (Ticket), and Platform 4 with Pip.",
+    video: "/media/station-tickets-tracing.webm",
+    audio: "/audio/trace-station.wav",
+    phrases: [
+      { text: "Dov'è la stazione?", meaning: "Where is the station?" },
+      { text: "Binario 4", meaning: "Platform 4" },
+    ],
+  },
+  {
+    id: "bakery-trace",
+    language: "Bakery & Market",
+    flag: "fr",
+    locale: "fr-FR",
+    title: "Bakery & Market · Animated Pip Guide",
+    description:
+      "Trace B (Baguette), M (Market), and € (How much?) with animated stroke order.",
+    video: "/media/bakery-market-tracing.webm",
+    audio: "/audio/trace-bakery.wav",
+    phrases: [
+      { text: "Une baguette, s'il vous plaît.", meaning: "A baguette, please." },
+      { text: "Quanto costa?", meaning: "How much does it cost?" },
+    ],
+  },
+  {
+    id: "greetings-trace",
+    language: "Greetings Guide",
+    flag: "gb",
+    locale: "en-GB",
+    title: "First Greetings · Animated Pip Guide",
+    description:
+      "Trace H (Hello), N (Nice to meet you), and W (Welcome) for your very first lesson.",
+    video: "/media/greetings-intro-tracing.webm",
+    audio: "/audio/trace-greetings.wav",
+    phrases: [
+      { text: "Hello! Nice to meet you!", meaning: "Universal first greeting" },
+      { text: "Welcome!", meaning: "Benvenuto!" },
+    ],
+  },
+  {
+    id: "directions-trace",
+    language: "Directions Guide",
+    flag: "it",
+    locale: "it-IT",
+    title: "Travel Directions · Animated Pip Guide",
+    description:
+      "Trace L (Left), R (Right), and ↑ (Straight ahead) to navigate any city plaza.",
+    video: "/media/travel-directions-tracing.webm",
+    audio: "/audio/trace-directions.wav",
+    phrases: [
+      { text: "A sinistra", meaning: "To the left" },
+      { text: "A destra", meaning: "To the right" },
+      { text: "Sempre dritto", meaning: "Straight ahead" },
+    ],
+  },
 ];
 
 function AiVideoCard({ item }: { item: VideoLesson }) {

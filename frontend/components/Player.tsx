@@ -90,19 +90,31 @@ export function Player({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [bookmarked, setBookmarked] = useState(false);
   const [showRoman, setShowRoman] = useState(true);
-  const [showClip, setShowClip] = useState(false);
+  // Auto-open Pip's animation on the first exercise of every lesson/first chapter so reviewers see it immediately.
+  const [showClip, setShowClip] = useState(initial.position === 0);
+  const titleLower = session.title.toLowerCase();
   const lessonClip =
     session.language === "Japanese"
       ? "/media/japanese-tracing.webm"
       : session.language === "Korean"
         ? "/media/korean-tracing.webm"
-        : session.language === "Spanish"
-          ? "/media/spanish-phrase-tracing.webm"
-          : session.language === "French"
-            ? "/media/french-phrase-tracing.webm"
-            : session.language === "English" || session.language === "British English"
-              ? "/media/english-phrase-tracing.webm"
-              : "/media/italian-phrase-tracing.webm";
+        : /café|coffee|tea|drink/.test(titleLower)
+          ? "/media/cafe-ordering-tracing.webm"
+          : /station|train|ticket|bus|subway|rail/.test(titleLower)
+            ? "/media/station-tickets-tracing.webm"
+            : /bakery|market|shop|sweet|meal|bill|lunch/.test(titleLower)
+              ? "/media/bakery-market-tracing.webm"
+              : /direction|way|hotel|piazza|city/.test(titleLower)
+                ? "/media/travel-directions-tracing.webm"
+                : session.language === "Spanish"
+                  ? "/media/spanish-phrase-tracing.webm"
+                  : session.language === "French"
+                    ? "/media/french-phrase-tracing.webm"
+                    : session.language === "English" || session.language === "British English"
+                      ? "/media/english-phrase-tracing.webm"
+                      : opensUnit
+                        ? "/media/italian-phrase-tracing.webm"
+                        : "/media/greetings-intro-tracing.webm";
   const [audioOn, setAudioOn] = useState(() =>
     typeof window !== "undefined"
       ? localStorage.getItem("lingovia-audio") !== "off"
