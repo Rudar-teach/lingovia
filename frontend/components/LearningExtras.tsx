@@ -375,8 +375,15 @@ const SCRIPTS = [
 
 export function ScriptTrainerModal({ close }: { close: () => void }) {
   const [selected, setSelected] = useState(SCRIPTS[0]);
+  const [showVideo, setShowVideo] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
+
+  const traceVideo = selected.group.includes("Japanese")
+    ? "/media/japanese-tracing.webm"
+    : selected.group.includes("Korean")
+      ? "/media/korean-tracing.webm"
+      : "/media/romance-accents-tracing.webm";
 
   function clearCanvas() {
     const c = canvasRef.current;
@@ -406,6 +413,27 @@ export function ScriptTrainerModal({ close }: { close: () => void }) {
       <p className="script-caption">
         {selected.group}: trace <b>{selected.char}</b> ({selected.sound}) below
       </p>
+      <button
+        type="button"
+        className="text-link"
+        onClick={() => setShowVideo((v) => !v)}
+      >
+        {showVideo ? "Hide tracing video" : "Watch animated tracing video"}
+      </button>
+      {showVideo && (
+        <video
+          key={traceVideo}
+          controls
+          autoPlay
+          loop
+          muted
+          playsInline
+          style={{ width: "100%", borderRadius: 12, marginBottom: 10 }}
+          aria-label={`${selected.group} animated tracing guide`}
+        >
+          <source src={traceVideo} type="video/webm" />
+        </video>
+      )}
       <div className="trace-pad-wrap">
         <span className="trace-watermark" aria-hidden="true">
           {selected.char}

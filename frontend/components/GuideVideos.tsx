@@ -80,6 +80,56 @@ const AI_VIDEOS: VideoLesson[] = [
       { text: "안녕하세요", meaning: "Annyeonghaseyo · Hello (Korean)" },
     ],
   },
+  {
+    id: "jp-trace",
+    language: "Japanese Tracing",
+    flag: "jp",
+    locale: "ja-JP",
+    title: "Japanese Kana · Animated Stroke Tracing",
+    description:
+      "Watch stroke-by-stroke animated tracing for Hiragana (あ・い・う) and Katakana (カ) with numbered stroke order and voice guidance.",
+    video: "/media/japanese-tracing.webm",
+    audio: "/audio/trace-japanese.wav",
+    phrases: [
+      { text: "あ", meaning: "a · 3 strokes (ありがとう)" },
+      { text: "い", meaning: "i · 2 strokes (いいえ)" },
+      { text: "う", meaning: "u · 2 strokes (うみ)" },
+      { text: "カ", meaning: "ka · 2 strokes (カフェ)" },
+    ],
+  },
+  {
+    id: "kr-trace",
+    language: "Korean Tracing",
+    flag: "kr",
+    locale: "ko-KR",
+    title: "Korean Hangul · Animated Stroke Tracing",
+    description:
+      "Follow animated stroke-order tracing for foundational Hangul consonants and vowels (ㄱ・ㄴ・ㅁ・ㅏ) with spoken pronunciation.",
+    video: "/media/korean-tracing.webm",
+    audio: "/audio/trace-korean.wav",
+    phrases: [
+      { text: "ㄱ", meaning: "Giyeok (g / k) · 1 stroke" },
+      { text: "ㄴ", meaning: "Nieun (n) · 1 stroke" },
+      { text: "ㅁ", meaning: "Mieum (m) · 3 strokes" },
+      { text: "ㅏ", meaning: "Vowel a · 2 strokes" },
+    ],
+  },
+  {
+    id: "romance-trace",
+    language: "Accents Tracing",
+    flag: "it",
+    locale: "it-IT",
+    title: "Romance Accents · Animated Stroke Tracing",
+    description:
+      "Master writing and placing Italian grave accents (è), Spanish tildes (ñ), and French cedillas (ç) with animated stroke paths.",
+    video: "/media/romance-accents-tracing.webm",
+    audio: "/audio/trace-romance.wav",
+    phrases: [
+      { text: "è", meaning: "Italian grave e (caffè · tè)" },
+      { text: "ñ", meaning: "Spanish eñe (español · mañana)" },
+      { text: "ç", meaning: "French cédille (français · garçon)" },
+    ],
+  },
 ];
 
 function AiVideoCard({ item }: { item: VideoLesson }) {

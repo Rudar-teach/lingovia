@@ -107,11 +107,11 @@ export default function Guides() {
         <a href="/field/?mission=cafe">Try the café mission →</a>
       </p>
 
-      <h2>AI-generated language mini-lessons</h2>
+      <h2>AI-generated language &amp; tracing mini-lessons</h2>
       <p>
-        Bite-sized visual lessons with built-in AI voice narration—press play to
-        hear real phrases, follow along with the cards, and repeat aloud. (100%
-        original Lingovia media built with Pillow &amp; eSpeak NG.)
+        Bite-sized visual lessons and animated stroke-order tracing guides
+        (Japanese Kana, Korean Hangul, and Romance accents) with built-in voice
+        narration—press play to watch, trace along, and repeat aloud.
       </p>
       <GuideVideos />
 
