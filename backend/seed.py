@@ -98,6 +98,11 @@ def populate(db, day):
             db.execute("ALTER TABLE attempts ADD COLUMN mode TEXT NOT NULL DEFAULT 'normal'")
         if "sprint_xp" not in cols:
             db.execute("ALTER TABLE attempts ADD COLUMN sprint_xp INTEGER NOT NULL DEFAULT 0")
+        db.executemany(
+            "INSERT OR IGNORE INTO units VALUES (?,1,?,?)",
+            [(i, *u) for i, u in enumerate(UNITS, 1)],
+        )
+        db.execute("INSERT OR IGNORE INTO learner_inventory(learner_id) VALUES (1)")
         db.execute("INSERT OR IGNORE INTO heart_clock SELECT id,unixepoch()+300 FROM learners WHERE hearts<5")
         db.execute("UPDATE rivals SET xp=130 WHERE id=2 AND xp=150")
         db.execute("UPDATE rivals SET xp=10 WHERE id=4 AND xp=80")
@@ -123,6 +128,7 @@ def populate(db, day):
     for i, row in enumerate(LESSONS, 1):
         _seed_italian_lesson(db, i, row)
     db.execute("INSERT INTO learners VALUES (1,'Alex Morgan',120,5,250,30)")
+    db.execute("INSERT OR IGNORE INTO learner_inventory(learner_id) VALUES (1)")
     for offset, points in enumerate([15, 15, 15, 15, 15, 15, 30]):
         db.execute(
             "INSERT INTO activity VALUES (1,?,?)",
@@ -132,6 +138,7 @@ def populate(db, day):
         "INSERT INTO completions VALUES (1,?,?)",
         [(1, (day - timedelta(days=1)).isoformat()), (2, day.isoformat())],
     )
+    db.executemany("INSERT OR IGNORE INTO skill_crowns VALUES (1,?,1)", [(1,), (2,)])
     db.executemany(
         "INSERT INTO rivals VALUES (?,?,?)",
         [(1, "Sofia R.", 185), (2, "Marco B.", 130), (3, "Nina K.", 95), (4, "Leo D.", 10)],

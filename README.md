@@ -1,6 +1,6 @@
 # Lingovia
 
-A Duolingo-style language-learning application built with **Next.js (TypeScript)**, **FastAPI (Python)**, and **SQLite**. The catalog ships **84 lessons and 420 exercises across seven courses** (`3 units, 12 skills` per course, `5` interactive exercise types per lesson).
+A Duolingo-style language-learning application built with **Next.js (TypeScript)**, **FastAPI (Python)**, and **SQLite**. The catalog ships **175 lessons and 875 exercises across seven courses** (`5 units, 25 skills` per course from Beginner A1 through Intermediate B1, `5` interactive exercise types per lesson).
 
 ![Lingovia’s language chooser, with Log in, Sign up, and a playable course preview](docs/course-chooser.png)
 
@@ -19,8 +19,8 @@ In **Try demo**, choose **Continue learning** and open the café lesson. For *Un
 ## Quick Demo & Test Commands
 
 First-time reviewers can click **Try demo** on `/` or signed-out `/learn/#learn` with **no signup required**:
-- `POST /api/auth/demo` allocates an isolated per-visitor SQLite database (`demos` namespace) seeded with `120 XP`, a `7-day streak`, `5 hearts`, `250 gems`, completed/available/locked skills across 3 units, and no sharing across visitors or real accounts.
-- Normal **Log in** / **Sign up** (username + PBKDF2 password or Google Sign-In via Firebase Authentication) remains available at all times.
+- `POST /api/auth/demo` allocates an isolated per-visitor SQLite database (`demos` namespace) seeded with `120 XP`, a `7-day streak`, `5 hearts`, `250 gems`, completed/available/locked skills across 5 units, and optional progress carry-over when signing up for a real account (`migrate_demo`).
+- Normal **Log in** / **Sign up** (username + PBKDF2 password or Google Sign-In / email recovery via Firebase Authentication) remains available at all times.
 
 Run the full verification suite locally from the repository root:
 
@@ -28,7 +28,7 @@ Run the full verification suite locally from the repository root:
 # 1. Frontend typecheck, contract & React component tests, and static production build
 npm run typecheck --prefix frontend && npm test --prefix frontend && npm run build --prefix frontend
 
-# 2. Backend unit tests (all 84 lessons / 420 exercises, timed sprint, legendary mode, streaks, locks, heart recovery, auth)
+# 2. Backend unit tests (all 175 lessons / 875 exercises, timed combo sprint, legendary mode, quests, shop, practice hubs, streaks, locks)
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -v
 
 # 3. End-to-end Playwright browser tests (signed-out demo flow, heart loss, accounts, passport, security)
@@ -41,8 +41,8 @@ python tests/security_smoke.py
 
 ## Try the learning loop
 
-1. Click **Try demo** on `/` or `/learn/#learn` (or click **Start learning** / **Sign up** / **Log in** to create a personal account). Demo visitors start immediately on the continuous three-unit trail with completed (visual crown stars), active (`Start lesson`), and locked nodes, a **Continue learning** jump button, and a light/dark theme toggle.
-2. **Start lesson** launches a 5-exercise session (`choice`, `bank`, `match`, `blank`, `typed`) with spoken instructions (`0.7×`, `1×`, `1.5×`), an optional **Timed (2:00)** sprint countdown (`+2 XP` per correct answer and persisted high scores), a **Legendary** challenge option (harder typed production exercises, zero hints, `+40 XP` on first mastery), keyboard shortcuts (`1–4`, `Enter`), hints, wrong-answer heart deductions (`5` down to `0`, recoverable over time or with `50` gems), and a celebratory completion summary with confetti burst showing XP earned, daily-goal progress, and the newly unlocked skill.
+1. Click **Try demo** on `/` or `/learn/#learn` (or click **Start learning** / **Sign up** / **Log in** to create a personal account). Demo visitors start immediately on the continuous five-unit trail (`Beginner A1` → `Intermediate B1`) with completed (1–5 crown stars), active (`Start lesson`), and locked nodes, unit **Guidebook** drawers + printable PDF cheat sheets, **Jump here?** unit placement tests, **Continue learning** quick jump, and a light/dark theme toggle.
+2. **Start lesson** launches a 5-exercise session (`choice`, `bank`, `match`, `blank`, `typed`) with spoken instructions (`0.7×`, `1×`, `1.5×`), word-by-word tap glosses, Japanese/Korean romanization toggles, bookmarkable phrasebook notes, typo & accent forgiveness feedback, an optional **Timed (2:00)** combo sprint countdown (`+2 XP` → `+3 XP` → `+4 XP` multiplier and persisted high scores), a **Legendary** challenge option (`+40 XP` on mastery, zero hints), optional voice pronunciation checks, Web Audio chimes & mobile haptics, keyboard shortcuts (`1–4`, `Enter`), hints, wrong-answer heart deductions (`5` down to `0`, recoverable over time, with `50` gems, or via free heart-practice drills), plus Pip's Gem Shop (Streak Freezes, 2× XP Boosters, Wagers, Pip outfits), Daily Quests, Kana & Hangul / Verb Conjugation / Story drills, 30-day activity heatmaps, Anki/CSV exports, friends & classrooms, and celebratory lesson completion cards with confetti burst.
 3. Without signing in, learners can browse all seven courses, test graded sample questions, and open **Video & audio guides** (`/guides/`).
 
 | Course | Examples of what you can practise |
@@ -266,7 +266,7 @@ From the repository root with the backend environment active:
 python -m unittest discover -s backend/tests -v
 ```
 
-The rule tests ([`backend/tests/test_rules.py`](backend/tests/test_rules.py)) grade all **420** seeded exercises across all **84** lessons, plus replay XP (`0`), repeated completion idempotency, duplicate wrong-answer requests, prerequisite locks, seed idempotence, and streaks across consecutive and missed days.
+The rule tests ([`backend/tests/test_rules.py`](backend/tests/test_rules.py)) grade all **875** seeded exercises across all **175** lessons, plus replay XP (`0`), repeated completion idempotency, duplicate wrong-answer requests, prerequisite locks, seed idempotence, shop/quest/practice/bookmark endpoints, typo forgiveness, and streaks across consecutive and missed days.
 
 For end-to-end browser verification, build `frontend/` first and run the Playwright suite:
 
@@ -325,11 +325,11 @@ The named volume retains the learner when replacing the container. A managed hos
 ## Scope and trade-offs
 
 - Course previews are public. Clicking **Try demo** creates a per-visitor SQLite file (`demos` namespace) with seeded progress, while registered accounts get their own separate SQLite file (`accounts` namespace). A case-insensitive nickname or Firebase Google UID locates a registered account, and only a verified password/token or an active server-validated session grants access.
-- Learner passwords use a random salt and PBKDF2-HMAC-SHA256 with 600,000 iterations. The server stores only the digest of each high-entropy session token. Sessions expire after 30 days. Hosted account files expire 30 days after their latest save. Email, recovery and guest-to-account data migration are outside the demo.
+- Learner passwords use a random salt and PBKDF2-HMAC-SHA256 with 600,000 iterations. The server stores only the digest of each high-entropy session token. Sessions expire after 30 days. Hosted account files expire 30 days after their latest save. Guest demo progress can optionally migrate into a newly registered account via `migrate_demo`, and Firebase provides Google Sign-In plus optional password reset / magic email links.
 - SQLite write transactions use `BEGIN IMMEDIATE` to serialize grading and rewards. This fits a single-instance demo with a durable local disk.
-- One lesson per skill makes the prerequisite graph straightforward. Completed lessons support practice with zero additional XP.
-- Typed answers support listed variants, Unicode normalization, case and whitespace differences, and common sentence punctuation. Alternatives outside the seed answer list receive a correction.
-- The server calculates regeneration from a persisted deadline, including time spent offline. The browser shows a countdown. Gems, competitors, and achievements are seeded. Settings are placeholders.
-- The production frontend is a static Next.js export. FastAPI owns the changing state, which allows a single deployment and same-origin requests.
+- One lesson per skill makes the prerequisite graph straightforward. Completed lessons support practice with zero additional XP (or up to 5 crown levels / Legendary mastery).
+- Typed answers support listed variants, Unicode normalization, case and whitespace differences, common sentence punctuation, and 1-character typo/accent forgiveness notes.
+- The server calculates regeneration from a persisted deadline, including time spent offline. The browser shows a countdown and syncs progress across open tabs via `BroadcastChannel`. Settings control appearance, Daily XP goals (`15/30/50/75`), Web Audio SFX, mobile haptics, and `.ics` daily practice reminders.
+- The production frontend is an installable static Next.js PWA export (`manifest.json` + `sw.js`). FastAPI owns the changing state, which allows a single deployment and same-origin requests.
 
 Nunito is self-hosted under the SIL Open Font License. Lucide icons include ISC and MIT notices. Country flags are WebP exports of flag-icons 7.5.0 under MIT. Notices ship in [frontend/public/licenses](frontend/public/licenses). The mascot, map, scenery, and wordmark are original.

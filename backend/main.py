@@ -122,6 +122,7 @@ class Answer(BaseModel):
     request_id: UUID
     timed: bool = False
     seconds_left: int | None = Field(default=None, ge=0, le=120)
+    combo: int = Field(default=0, ge=0, le=50)
 
     @field_validator("value")
     @classmethod
@@ -277,6 +278,12 @@ def export_data(request: Request):
         "field_turns",
         "timed_runs",
         "legendary_completions",
+        "learner_inventory",
+        "skill_crowns",
+        "quest_claims",
+        "bookmarks",
+        "story_runs",
+        "friends",
     )
     with learner_database(request) as db:
         return {
@@ -371,6 +378,7 @@ def answer(key: UUID, body: Answer, request: Request):
             today(),
             timed=body.timed,
             seconds_left=body.seconds_left,
+            combo=body.combo,
         )
 
 
@@ -703,6 +711,122 @@ def question_hint(
             else None
         )
         return hints.wallet(db, scope, clue)
+
+
+class ShopOrder(BaseModel):
+    item: Literal["freeze", "xp_boost", "outfit_explorer", "outfit_crown", "amulet"]
+
+
+@app.post("/api/shop/buy")
+def shop_buy(body: ShopOrder, request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.buy_shop_item(db, body.item, today())
+
+
+@app.post("/api/shop/claim-wager")
+def shop_claim_wager(request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.claim_wager(db, today())
+
+
+@app.post("/api/quests/{quest_id}/claim")
+def quest_claim(quest_id: str, request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.claim_quest(db, today(), quest_id)
+
+
+class GoalUpdate(BaseModel):
+    goal: int
+
+
+@app.post("/api/settings/goal")
+def update_goal(body: GoalUpdate, request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.set_daily_goal(db, body.goal)
+
+
+class PracticeStart(BaseModel):
+    kind: Literal["unit_test_out", "heart_practice", "listening", "weak_words"]
+    course_id: int = 1
+    target_id: int = 0
+
+
+class PracticeFinish(BaseModel):
+    answers: list[str] = Field(max_length=20)
+
+
+@app.post("/api/practice/start")
+def practice_start(body: PracticeStart, request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.start_practice_session(db, body.kind, body.course_id, body.target_id)
+
+
+@app.post("/api/practice/{practice_id}/finish")
+def practice_finish(practice_id: UUID, body: PracticeFinish, request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.finish_practice_session(db, str(practice_id), body.answers, today())
+
+
+@app.post("/api/stories/{story_key}/complete")
+def story_complete(story_key: str, request: Request):
+    if len(story_key) > 64:
+        raise HTTPException(400, "Invalid story key.")
+    with learner_database(request, write=True) as db:
+        return rules.complete_story(db, story_key, today())
+
+
+class BookmarkCreate(BaseModel):
+    course_id: int
+    phrase: str = Field(min_length=1, max_length=240)
+    translation: str = Field(min_length=1, max_length=240)
+
+
+@app.post("/api/bookmarks")
+def bookmark_add(body: BookmarkCreate, request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.add_bookmark(db, body.course_id, body.phrase, body.translation)
+
+
+@app.post("/api/bookmarks/{bookmark_id}/delete")
+def bookmark_delete(bookmark_id: int, request: Request, course_id: int = 1):
+    with learner_database(request, write=True) as db:
+        return rules.remove_bookmark(db, bookmark_id, course_id)
+
+
+class FriendAdd(BaseModel):
+    name: str = Field(min_length=1, max_length=32)
+    xp: int = Field(default=0, ge=0, le=1000000)
+    streak: int = Field(default=0, ge=0, le=3650)
+    course: str = Field(default="Italian", max_length=32)
+
+
+@app.post("/api/friends/add")
+def friend_add(body: FriendAdd, request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.add_friend(db, body.name, body.xp, body.streak, body.course)
+
+
+@app.post("/api/friends/remove")
+def friend_remove(body: FriendAdd, request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.remove_friend(db, body.name)
+
+
+class ClassroomAction(BaseModel):
+    name: str = Field(default="", max_length=48)
+    code: str = Field(default="", max_length=24)
+
+
+@app.post("/api/classroom/create")
+def classroom_create(body: ClassroomAction, request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.create_classroom(db, body.name)
+
+
+@app.post("/api/classroom/join")
+def classroom_join(body: ClassroomAction, request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.join_classroom(db, body.code, body.name or None)
 
 
 site = Path(os.environ.get("FRONTEND_DIST", ROOT.parent / "frontend" / "out"))

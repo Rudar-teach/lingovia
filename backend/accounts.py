@@ -61,7 +61,8 @@ def account_db(key, write=False, create=False, namespace="accounts"):
             create
             or not db.execute("SELECT 1 FROM sqlite_master WHERE name='hint_wallet'").fetchone()
             or not db.execute("SELECT 1 FROM sqlite_master WHERE name='timed_runs'").fetchone()
-            or not db.execute("SELECT 1 FROM skills WHERE id=724").fetchone()
+            or not db.execute("SELECT 1 FROM sqlite_master WHERE name='learner_inventory'").fetchone()
+            or not db.execute("SELECT 1 FROM skills WHERE id=747").fetchone()
         ):
             populate(db, today())
         yield db
@@ -93,6 +94,7 @@ class Registration(Credentials):
     course_id: int
     adult: StrictBool
     accepted: StrictBool
+    migrate_demo: StrictBool = False
 
 
 class GoogleAuth(BaseModel):
@@ -100,6 +102,7 @@ class GoogleAuth(BaseModel):
     course_id: int | None = None
     adult: StrictBool = False
     accepted: StrictBool = False
+    migrate_demo: StrictBool = False
 
 
 class DemoStart(BaseModel):
@@ -122,10 +125,51 @@ def set_session(db, key, response, namespace="accounts"):
     )
 
 
+def _copy_demo_progress(request, target_db):
+    acct = identity(request)
+    if not acct or acct[2] != "demos":
+        return
+    key, token, namespace = acct
+    try:
+        with account_db(key, False, namespace=namespace) as demo_db:
+            valid = demo_db.execute(
+                "SELECT 1 FROM login_sessions WHERE token_hash=? AND expires>?",
+                (fingerprint(token), int(time.time())),
+            ).fetchone()
+            if not valid:
+                return
+            demo_learner = demo_db.execute("SELECT xp, gems, goal FROM learners WHERE id=1").fetchone()
+            if demo_learner:
+                target_db.execute(
+                    "UPDATE learners SET xp=?, gems=?, goal=? WHERE id=1",
+                    (demo_learner["xp"], demo_learner["gems"], demo_learner["goal"]),
+                )
+            for row in demo_db.execute("SELECT skill_id, day FROM completions WHERE learner_id=1"):
+                target_db.execute("INSERT OR IGNORE INTO completions VALUES (1,?,?)", (row["skill_id"], row["day"]))
+            for row in demo_db.execute("SELECT skill_id, day FROM legendary_completions WHERE learner_id=1"):
+                target_db.execute("INSERT OR IGNORE INTO legendary_completions VALUES (1,?,?)", (row["skill_id"], row["day"]))
+            for row in demo_db.execute("SELECT skill_id, crowns FROM skill_crowns WHERE learner_id=1"):
+                target_db.execute("INSERT OR REPLACE INTO skill_crowns VALUES (1,?,?)", (row["skill_id"], row["crowns"]))
+            for row in demo_db.execute("SELECT day, xp FROM activity WHERE learner_id=1"):
+                target_db.execute("INSERT OR REPLACE INTO activity VALUES (1,?,?)", (row["day"], row["xp"]))
+            for row in demo_db.execute("SELECT * FROM timed_runs WHERE learner_id=1"):
+                target_db.execute(
+                    "INSERT OR IGNORE INTO timed_runs VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    tuple(row),
+                )
+            for row in demo_db.execute("SELECT course_id, phrase, translation, created_at FROM bookmarks WHERE learner_id=1"):
+                target_db.execute(
+                    "INSERT OR IGNORE INTO bookmarks(learner_id,course_id,phrase,translation,created_at) VALUES (1,?,?,?,?)",
+                    (row["course_id"], row["phrase"], row["translation"], row["created_at"]),
+                )
+    except HTTPException:
+        return
+
+
 def _initialize_learner(db, display_name, salt, digest, course_id):
     db.execute("INSERT INTO account VALUES (1,?,?,?)", (display_name, salt, digest))
-    # Sample history belongs only to the guest demo.
-    for table in ("completions", "activity", "learner_achievements"):
+    # Sample history belongs only to the guest demo unless migrated explicitly.
+    for table in ("completions", "activity", "learner_achievements", "skill_crowns"):
         db.execute(f"DELETE FROM {table}")
     db.execute("UPDATE learners SET name=?,xp=0 WHERE id=1", (display_name,))
     db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (course_id,))
@@ -176,6 +220,8 @@ def signup(body: Registration, response: Response, request: Request):
         _initialize_learner(
             db, body.username, salt, password_digest(body.password, salt), body.course_id
         )
+        if body.migrate_demo:
+            _copy_demo_progress(request, db)
         set_session(db, key, response)
     return {"username": body.username}
 
@@ -203,6 +249,8 @@ def google_auth(body: GoogleAuth, request: Request, response: Response):
     with account_db(key, True, True) as db:
         if not db.execute("SELECT 1 FROM account").fetchone():
             _initialize_learner(db, user["name"], b"", b"", course_id)
+            if body.migrate_demo:
+                _copy_demo_progress(request, db)
         row = db.execute("SELECT username FROM account WHERE id=1").fetchone()
         set_session(db, key, response)
     return {"username": row["username"], "needs_consent": False}

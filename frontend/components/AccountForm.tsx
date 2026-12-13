@@ -1,8 +1,13 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { ArrowRight, Compass, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Compass, Eye, EyeOff, Mail } from "lucide-react";
 import { api } from "../lib/api";
-import { hasFirebaseAuth, signInWithGoogle } from "../lib/firebase";
+import {
+  hasFirebaseAuth,
+  sendMagicLink,
+  sendPasswordReset,
+  signInWithGoogle,
+} from "../lib/firebase";
 import { Modal } from "./Chrome";
 
 export type AuthMode = "login" | "signup";
@@ -15,6 +20,7 @@ export function AccountForm({
   close,
   notice,
   redirectTo = "/field/",
+  isDemo = false,
 }: {
   mode: AuthMode;
   setMode: (m: AuthMode) => void;
@@ -23,14 +29,19 @@ export function AccountForm({
   close: () => void;
   notice?: string;
   redirectTo?: string;
+  isDemo?: boolean;
 }) {
   const [username, setUsername] = useState(""),
     [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false),
-    [agree, setAgree] = useState(false);
+    [agree, setAgree] = useState(false),
+    [migrateDemo, setMigrateDemo] = useState(isDemo);
   const [googleToken, setGoogleToken] = useState(""),
     [googleName, setGoogleName] = useState(""),
     [googleAgree, setGoogleAgree] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false),
+    [recoveryEmail, setRecoveryEmail] = useState(""),
+    [recoveryMsg, setRecoveryMsg] = useState("");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const signup = mode === "signup";
@@ -45,6 +56,7 @@ export function AccountForm({
       course_id: courseId,
       adult: adultAccepted,
       accepted: adultAccepted,
+      migrate_demo: migrateDemo,
     });
     if (result.needs_consent) {
       setGoogleToken(idToken);
@@ -94,7 +106,12 @@ export function AccountForm({
         username: username.trim(),
         password,
         ...(signup
-          ? { course_id: courseId, adult: agree, accepted: agree }
+          ? {
+              course_id: courseId,
+              adult: agree,
+              accepted: agree,
+              migrate_demo: migrateDemo,
+            }
           : {}),
       });
       location.assign(redirectTo);
@@ -251,6 +268,16 @@ export function AccountForm({
                   Use at least 12 characters. Keep your password somewhere safe.
                   Password accounts have no email recovery.
                 </small>
+                {isDemo && (
+                  <label className="agree">
+                    <input
+                      type="checkbox"
+                      checked={migrateDemo}
+                      onChange={(e) => setMigrateDemo(e.target.checked)}
+                    />
+                    <span>Keep my current demo XP, streak, and completed lessons</span>
+                  </label>
+                )}
                 <label className="agree">
                   <input
                     required
@@ -278,6 +305,68 @@ export function AccountForm({
               <ArrowRight size={16} />
             </button>
           </form>
+          {!signup && hasFirebaseAuth && (
+            <div className="recovery-box">
+              <button
+                type="button"
+                className="mode-switch"
+                onClick={() => setRecoveryOpen((v) => !v)}
+              >
+                <Mail size={14} /> Forgot password or want a magic email link?
+              </button>
+              {recoveryOpen && (
+                <div className="recovery-row">
+                  <input
+                    type="email"
+                    placeholder="you@example.com"
+                    value={recoveryEmail}
+                    onChange={(e) => setRecoveryEmail(e.target.value)}
+                  />
+                  <div className="recovery-actions">
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={busy || !recoveryEmail.trim()}
+                      onClick={async () => {
+                        setBusy(true);
+                        setRecoveryMsg("");
+                        try {
+                          await sendPasswordReset(recoveryEmail);
+                          setRecoveryMsg("Password reset email sent!");
+                        } catch (err) {
+                          setError((err as Error).message);
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      Send reset link
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={busy || !recoveryEmail.trim()}
+                      onClick={async () => {
+                        setBusy(true);
+                        setRecoveryMsg("");
+                        try {
+                          await sendMagicLink(recoveryEmail);
+                          setRecoveryMsg("Magic sign-in link sent to your inbox!");
+                        } catch (err) {
+                          setError((err as Error).message);
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      Email magic link
+                    </button>
+                  </div>
+                  {recoveryMsg && <small className="recovery-ok">{recoveryMsg}</small>}
+                </div>
+              )}
+            </div>
+          )}
           <button
             className="mode-switch"
             onClick={() => setMode(signup ? "login" : "signup")}

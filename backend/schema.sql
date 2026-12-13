@@ -91,3 +91,69 @@ CREATE TABLE IF NOT EXISTS legendary_completions (
     day TEXT NOT NULL,
     PRIMARY KEY(learner_id, skill_id)
 );
+CREATE TABLE IF NOT EXISTS learner_inventory (
+    learner_id INTEGER PRIMARY KEY REFERENCES learners,
+    streak_freezes INTEGER NOT NULL DEFAULT 0,
+    xp_boost_until INTEGER NOT NULL DEFAULT 0,
+    pip_outfit TEXT NOT NULL DEFAULT 'default',
+    wager_start_day TEXT,
+    wager_active INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS skill_crowns (
+    learner_id INTEGER NOT NULL REFERENCES learners,
+    skill_id INTEGER NOT NULL REFERENCES skills,
+    crowns INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY(learner_id, skill_id)
+);
+CREATE TABLE IF NOT EXISTS quest_claims (
+    learner_id INTEGER NOT NULL REFERENCES learners,
+    day TEXT NOT NULL,
+    quest_id TEXT NOT NULL,
+    PRIMARY KEY(learner_id, day, quest_id)
+);
+CREATE TABLE IF NOT EXISTS bookmarks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    learner_id INTEGER NOT NULL REFERENCES learners,
+    course_id INTEGER NOT NULL REFERENCES courses,
+    phrase TEXT NOT NULL,
+    translation TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    UNIQUE(learner_id, course_id, phrase)
+);
+CREATE TABLE IF NOT EXISTS story_runs (
+    learner_id INTEGER NOT NULL REFERENCES learners,
+    story_key TEXT NOT NULL,
+    day TEXT NOT NULL,
+    PRIMARY KEY(learner_id, story_key)
+);
+CREATE TABLE IF NOT EXISTS friends (
+    learner_id INTEGER NOT NULL REFERENCES learners,
+    name TEXT NOT NULL,
+    xp INTEGER NOT NULL DEFAULT 0,
+    streak INTEGER NOT NULL DEFAULT 0,
+    course TEXT NOT NULL DEFAULT 'Italian',
+    PRIMARY KEY(learner_id, name)
+);
+CREATE TABLE IF NOT EXISTS classrooms (
+    code TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'member',
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS classroom_members (
+    code TEXT NOT NULL REFERENCES classrooms,
+    name TEXT NOT NULL,
+    xp INTEGER NOT NULL DEFAULT 0,
+    streak INTEGER NOT NULL DEFAULT 0,
+    me INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(code, name)
+);
+CREATE TABLE IF NOT EXISTS practice_sessions (
+    id TEXT PRIMARY KEY,
+    learner_id INTEGER NOT NULL REFERENCES learners,
+    kind TEXT NOT NULL,
+    target_id INTEGER NOT NULL DEFAULT 0,
+    exercises TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at INTEGER NOT NULL
+);

@@ -1,14 +1,17 @@
 import { useEffect, useRef } from "react";
 import {
   ArrowRight,
+  BookOpen,
   Check,
   ChevronLeft,
   ChevronRight,
   Compass,
   Crown,
+  FastForward,
   Flag as FlagIcon,
   LockKeyhole,
   MapPin,
+  Share2,
   Star,
   Timer,
 } from "lucide-react";
@@ -26,6 +29,9 @@ export function LearningPath({
   setIndex,
   start,
   busy,
+  openGuide,
+  testOutUnit,
+  shareSprint,
 }: {
   course: string;
   flag: string;
@@ -34,6 +40,9 @@ export function LearningPath({
   setIndex: (v: number) => void;
   start: (s: Skill, mode?: "normal" | "timed" | "legendary") => void;
   busy: boolean;
+  openGuide?: (unit: Unit, unitNum: number) => void;
+  testOutUnit?: (unit: Unit) => void;
+  shareSprint?: (s: Skill) => void;
 }) {
   const unitRefs = useRef<(HTMLDivElement | null)[]>([]);
   const mounted = useRef(false);
@@ -177,6 +186,29 @@ export function LearningPath({
                     {done} / {unit.skills.length} skills
                   </span>
                 </div>
+                <div className="unit-banner-actions">
+                  {openGuide && (
+                    <button
+                      type="button"
+                      className="unit-action-btn"
+                      onClick={() => openGuide(unit, uIdx + 1)}
+                    >
+                      <BookOpen size={14} /> Guidebook
+                    </button>
+                  )}
+                  {uIdx > 0 &&
+                    unit.skills.every((s) => s.status === "locked") &&
+                    testOutUnit && (
+                      <button
+                        type="button"
+                        className="unit-action-btn jump"
+                        disabled={busy}
+                        onClick={() => testOutUnit(unit)}
+                      >
+                        <FastForward size={14} /> Jump here?
+                      </button>
+                    )}
+                </div>
               </div>
             </div>
             <div className="trail" style={{ height }}>
@@ -227,7 +259,8 @@ export function LearningPath({
                 const active = s.status === "available",
                   completed = s.status === "completed",
                   legendary = Boolean(s.legendary);
-                const starsEarned = legendary ? 3 : completed ? 1 : 0;
+                const crownsCount = s.crowns ?? (legendary ? 5 : completed ? 1 : 0);
+                const starsEarned = legendary ? 5 : Math.min(5, crownsCount);
                 const Icon = legendary
                   ? Crown
                   : completed
@@ -279,10 +312,10 @@ export function LearningPath({
                       >
                         <Crown size={11} fill="currentColor" />
                         <span className="crown-pip-row">
-                          {[1, 2, 3].map((n) => (
+                          {[1, 2, 3, 4, 5].map((n) => (
                             <Star
                               key={n}
-                              size={9}
+                              size={8}
                               fill={n <= starsEarned ? "currentColor" : "none"}
                             />
                           ))}
@@ -328,14 +361,14 @@ export function LearningPath({
                             role="img"
                             aria-label={
                               legendary
-                                ? "Legendary crown, 3 of 3 stars"
-                                : "Completed, 1 of 3 crown stars"
+                                ? "Legendary crown, 5 of 5 crown levels"
+                                : `Completed, ${starsEarned} of 5 crown levels`
                             }
                           >
-                            {[1, 2, 3].map((n) => (
+                            {[1, 2, 3, 4, 5].map((n) => (
                               <Star
                                 key={n}
-                                size={13}
+                                size={12}
                                 className={n <= starsEarned ? "earned" : "empty"}
                                 fill={n <= starsEarned ? "currentColor" : "none"}
                               />
@@ -364,6 +397,16 @@ export function LearningPath({
                               <Crown size={12} />{" "}
                               {legendary ? "Legendary ✓" : "Legendary"}
                             </button>
+                            {shareSprint && (
+                              <button
+                                type="button"
+                                className="mode-chip share"
+                                aria-label={"Challenge a friend on " + s.title}
+                                onClick={() => shareSprint(s)}
+                              >
+                                <Share2 size={12} />
+                              </button>
+                            )}
                           </div>
                         </>
                       ) : (

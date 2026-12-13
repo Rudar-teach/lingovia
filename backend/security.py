@@ -102,20 +102,32 @@ def verify_owner(credentials: Annotated[HTTPBasicCredentials | None, Depends(bas
 
 
 @router.get("/admin", response_class=HTMLResponse, dependencies=[Depends(verify_owner)])
-def admin(page: int = Query(1, ge=1, le=1000)):
+def admin(page: int = Query(1, ge=1, le=1000), q: str = Query("", max_length=40)):
     with closing(sqlite3.connect(":memory:")) as db:
         populate(db, today())
+        like = f"%{q.strip()}%"
         rows = db.execute(
-            """SELECT s.title, COUNT(e.id) FROM skills s JOIN lessons l
+            """SELECT s.title, COUNT(e.id), c.name FROM skills s JOIN lessons l
             ON l.skill_id=s.id JOIN exercises e ON e.lesson_id=l.id
+            JOIN units u ON s.unit_id=u.id JOIN courses c ON u.course_id=c.id
+            WHERE s.title LIKE ? OR c.name LIKE ?
             GROUP BY s.id ORDER BY s.id LIMIT 6 OFFSET ?""",
-            ((page - 1) * 5,),
+            (like, like, (page - 1) * 5),
         ).fetchall()
-    items = "".join(f"<li>{escape(title)} · {count} exercises</li>" for title, count in rows[:5])
-    previous = f'<a href="?page={page - 1}">Previous</a>' if page > 1 else ""
-    following = f'<a href="?page={page + 1}">Next</a>' if len(rows) > 5 else ""
+        totals = db.execute(
+            "SELECT COUNT(DISTINCT c.id), COUNT(DISTINCT l.id), COUNT(e.id) FROM courses c JOIN units u ON u.course_id=c.id JOIN skills s ON s.unit_id=u.id JOIN lessons l ON l.skill_id=s.id JOIN exercises e ON e.lesson_id=l.id"
+        ).fetchone()
+        invalid = db.execute(
+            "SELECT COUNT(*) FROM lessons l WHERE (SELECT COUNT(*) FROM exercises e WHERE e.lesson_id=l.id)!=5"
+        ).fetchone()[0]
+    items = "".join(
+        f"<li>{escape(title)} ({escape(course)}) · {count} exercises</li>"
+        for title, count, course in rows[:5]
+    )
+    previous = f'<a href="?page={page - 1}&q={escape(q)}">Previous</a>' if page > 1 else ""
+    following = f'<a href="?page={page + 1}&q={escape(q)}">Next</a>' if len(rows) > 5 else ""
     return HTMLResponse(
-        f'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lingovia owner</title><main><h1>Course inventory</h1><p>Owner view · Italian</p><ol start="{1 + (page - 1) * 5}">{items}</ol><nav>{previous} {following}</nav><p><a href="/">Learning path</a></p></main></html>',
+        f'<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lingovia owner</title><main><h1>Course inventory</h1><p>Owner view · {totals[0]} courses · {totals[1]} lessons · {totals[2]} exercises · Integrity gaps: {invalid}</p><form method="get"><input name="q" value="{escape(q)}" placeholder="Filter skill or course"><button>Search</button></form><ol start="{1 + (page - 1) * 5}">{items}</ol><nav>{previous} {following}</nav><p><a href="/">Learning path</a></p></main></html>',
         headers={"Cache-Control": "private, no-store"},
     )
 

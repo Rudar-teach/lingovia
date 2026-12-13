@@ -1,16 +1,24 @@
 "use client";
-import {adventureNames} from "../../lib/passport";
+import { adventureNames } from "../../lib/passport";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { artForUnit, StreakWeek } from "../../components/TravelDetails";
 import { useHearts } from "../../lib/hearts";
+import { onProgressChanged, notifyProgressChanged } from "../../lib/broadcast";
+import { downloadFlashcardDeck } from "../../lib/exportDeck";
+import { downloadDailyReminder } from "../../lib/ics";
+import { isHapticsEnabled, isSfxEnabled, playChime } from "../../lib/sound";
 import dynamic from "next/dynamic";
 import {
   ArrowRight,
   Award,
+  Bell,
+  Bookmark,
   BookOpen,
+  Calendar,
   Check,
   ChevronRight,
+  Download,
   Flame,
   Gem,
   Heart,
@@ -19,11 +27,15 @@ import {
   Play,
   Settings,
   Shield,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
   Trophy,
+  Users,
   X,
   Zap,
 } from "lucide-react";
-import { api, type Dashboard, type Session, type Skill } from "../../lib/api";
+import { api, type Dashboard, type Session, type Skill, type Unit } from "../../lib/api";
 import { AccountForm, type AuthMode } from "../../components/AccountForm";
 import {
   Avatar,
@@ -37,11 +49,33 @@ import {
 } from "../../components/Chrome";
 import { LearningPath, PathHeading } from "../../components/Path";
 import { BoardRows, Sidebar, TimedBoardRows } from "../../components/Sidebar";
+
 const Player = dynamic(() =>
   import("../../components/Player").then((m) => m.Player),
 );
 const Privacy = dynamic(() =>
   import("../../components/Privacy").then((m) => m.Privacy),
+);
+const ShopModal = dynamic(() =>
+  import("../../components/LearningExtras").then((m) => m.ShopModal),
+);
+const UnitGuideModal = dynamic(() =>
+  import("../../components/LearningExtras").then((m) => m.UnitGuideModal),
+);
+const PracticeModal = dynamic(() =>
+  import("../../components/LearningExtras").then((m) => m.PracticeModal),
+);
+const ScriptTrainerModal = dynamic(() =>
+  import("../../components/LearningExtras").then((m) => m.ScriptTrainerModal),
+);
+const ConjugationModal = dynamic(() =>
+  import("../../components/LearningExtras").then((m) => m.ConjugationModal),
+);
+const StoriesModal = dynamic(() =>
+  import("../../components/LearningExtras").then((m) => m.StoriesModal),
+);
+const ClassroomModal = dynamic(() =>
+  import("../../components/LearningExtras").then((m) => m.ClassroomModal),
 );
 
 export default function Home() {
@@ -50,6 +84,12 @@ export default function Home() {
   const [unit, setUnit] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
   const [modal, setModal] = useState("");
+  const [guideUnit, setGuideUnit] = useState<{ unit: Unit; num: number } | null>(null);
+  const [practiceSpec, setPracticeSpec] = useState<{
+    kind: "unit_test_out" | "heart_practice" | "listening" | "weak_words";
+    targetId?: number;
+    title: string;
+  } | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
@@ -61,12 +101,16 @@ export default function Home() {
   const measured = useRef(false);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [sfxOn, setSfxOn] = useState(() => isSfxEnabled());
+  const [hapticsOn, setHapticsOn] = useState(() => isHapticsEnabled());
+  const [challengeParam, setChallengeParam] = useState("");
   const { dark, toggleDark } = useTheme();
   async function refillWithGems() {
     if (busy) return;
     setBusy(true);
     try {
       await api("/hearts/gems-refill", "POST");
+      notifyProgressChanged("gems-refill");
       setModal("");
       setToast("Hearts refilled! 5/5 hearts ready.");
       setReload((v) => v + 1);
@@ -75,6 +119,29 @@ export default function Home() {
     } finally {
       setBusy(false);
     }
+  }
+  async function claimQuest(id: string) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await api<{ reward_gems: number }>(`/quests/${id}/claim`, "POST");
+      playChime("complete");
+      notifyProgressChanged("quest");
+      setToast(`Quest reward claimed: +${res.reward_gems} gems!`);
+      setReload((v) => v + 1);
+    } catch (err) {
+      setToast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function shareSprint(s: Skill) {
+    const score = data?.timed_best?.score ?? 15;
+    const url = `${location.origin}/learn/?course=${data?.course.id ?? 1}&challenge=${encodeURIComponent(s.title + ":" + score)}#learn`;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(url).catch(() => {});
+    }
+    setToast(`Sprint challenge link copied (${s.title} · ${score} pts)!`);
   }
   useEffect(() => {
     const timer = setTimeout(
@@ -122,9 +189,13 @@ export default function Home() {
     }
     route();
     window.addEventListener("hashchange", route);
+    const unsubscribeSync = onProgressChanged(() => setReload((v) => v + 1));
+    const chParam = new URLSearchParams(location.search).get("challenge");
+    if (chParam) setChallengeParam(chParam);
     return () => {
       current = false;
       window.removeEventListener("hashchange", route);
+      unsubscribeSync();
     };
   }, [reload]);
 
@@ -320,6 +391,7 @@ export default function Home() {
             setMode={setAuthMode}
             courseId={data.course.id}
             courseName={data.course.name}
+            isDemo={Boolean(data.demo)}
             notice={`Sign in first to start learning ${data.course.name}.`}
             redirectTo="/learn/"
             close={() => setAuthMode(null)}
@@ -372,9 +444,33 @@ export default function Home() {
             <PathHeading course={data.course.name} flag={data.course.flag}>
               <GuideButton onClick={() => setModal("guide")} />
             </PathHeading>
-            <a href="/field/" className="secondary">
-              🧭 {adventureNames[data.course.id]} →
-            </a>
+            <div className="path-top-links">
+              <a href="/field/" className="secondary">
+                🧭 {adventureNames[data.course.id]} →
+              </a>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setModal("shop")}
+              >
+                <ShoppingBag size={15} /> Gem Shop
+              </button>
+            </div>
+            {challengeParam && (
+              <div className="challenge-banner" role="status">
+                <span>
+                  <Trophy size={16} /> Friend Sprint Challenge:{" "}
+                  <b>{challengeParam.replace(":", " · ")} pts</b> — Pick a Timed sprint to beat it!
+                </span>
+                <button
+                  type="button"
+                  aria-label="Dismiss challenge"
+                  onClick={() => setChallengeParam("")}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            )}
             <div className="dashboard-grid">
               <LearningPath
                 course={data.course.name}
@@ -384,8 +480,31 @@ export default function Home() {
                 setIndex={setUnit}
                 start={start}
                 busy={busy}
+                openGuide={(u, num) => setGuideUnit({ unit: u, num })}
+                testOutUnit={(u) =>
+                  setPracticeSpec({
+                    kind: "unit_test_out",
+                    targetId: u.id,
+                    title: "Jump Ahead · " + u.title,
+                  })
+                }
+                shareSprint={shareSprint}
               />
-              <Sidebar data={data} league={() => go("league")} />
+              <Sidebar
+                data={data}
+                league={() => go("league")}
+                claimQuest={(qid) => void claimQuest(qid)}
+                openModal={setModal}
+                startPractice={(kind) =>
+                  setPracticeSpec({
+                    kind,
+                    title:
+                      kind === "weak_words"
+                        ? "Weak Words & Mistakes Practice"
+                        : "Listening-Only Drill",
+                  })
+                }
+              />
             </div>
           </>
         )}
@@ -398,17 +517,24 @@ export default function Home() {
                 </div>
                 <h1>Leaderboard</h1>
               </div>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setModal("classroom")}
+              >
+                <Users size={16} /> Friends &amp; Classrooms
+              </button>
             </div>
             <section className="panel full-board">
               <span className="league-emblem">
                 <Shield fill="currentColor" />
                 <Gem />
               </span>
-              <h2>Sapphire League</h2>
+              <h2>{data.league_tier || "Sapphire"} League</h2>
               <p>
-                You’re ranked #{rank} with {l.xp} XP.
+                You’re ranked #{rank} with {l.xp} XP · Top 3 promote, Bottom 3 demote.
               </p>
-              <BoardRows rows={data.board} />
+              <BoardRows rows={data.board} highlightZones />
             </section>
             {data.timed_board && (
               <section className="panel timed-board timed-leaderboard">
@@ -418,6 +544,50 @@ export default function Home() {
                   {data.timed_best?.runs ?? 0} timed runs)
                 </p>
                 <TimedBoardRows rows={data.timed_board} />
+              </section>
+            )}
+            {(data.friends?.length ?? 0) > 0 && (
+              <section className="panel friends-board">
+                <h3>Followed Friends</h3>
+                <ul className="extras-list">
+                  {data.friends!.map((f) => (
+                    <li key={f.name} className="shop-row">
+                      <div>
+                        <b>{f.name}</b>
+                        <small>
+                          {f.course} · {f.streak}d streak · {f.xp} XP
+                        </small>
+                      </div>
+                      <button
+                        type="button"
+                        className="text-link"
+                        onClick={async () => {
+                          await api("/friends/remove", "POST", { name: f.name });
+                          setReload((v) => v + 1);
+                        }}
+                      >
+                        Unfollow
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {(data.classrooms?.length ?? 0) > 0 && (
+              <section className="panel classroom-board">
+                <h3>Your Classrooms</h3>
+                <ul className="extras-list">
+                  {data.classrooms!.map((c) => (
+                    <li key={c.code} className="shop-row">
+                      <div>
+                        <b>{c.name}</b>
+                        <small>
+                          Invite: <code>{c.code}</code> · {c.members.length} members
+                        </small>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
           </>
@@ -451,6 +621,9 @@ export default function Home() {
               <h2>{l.name}</h2>
               <p>
                 {data.course.name} · {data.course.level}
+                {data.inventory?.pip_outfit && data.inventory.pip_outfit !== "classic"
+                  ? ` · Pip outfit: ${data.inventory.pip_outfit}`
+                  : ""}
               </p>
               <div className="profile-stats">
                 {profileStats.map(({ icon: Icon, value, label }) => (
@@ -461,9 +634,162 @@ export default function Home() {
                   </div>
                 ))}
               </div>
+              {data.monthly_badge && (
+                <div className="monthly-badge-card">
+                  <Sparkles size={18} />
+                  <div>
+                    <b>
+                      {data.monthly_badge.month} Challenge:{" "}
+                      {data.monthly_badge.earned ? "Unlocked!" : `${data.monthly_badge.xp} / ${data.monthly_badge.target} XP`}
+                    </b>
+                    <div className="meter small">
+                      <i
+                        style={{
+                          width:
+                            Math.min(
+                              100,
+                              Math.round((data.monthly_badge.xp / data.monthly_badge.target) * 100),
+                            ) + "%",
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+              {(data.activity_days?.length ?? 0) > 0 && (
+                <>
+                  <h3>30-Day Activity Heatmap</h3>
+                  <div className="heatmap-grid" aria-label="Last 30 days activity">
+                    {data.activity_days!.slice(-30).map((d) => (
+                      <span
+                        key={d.day}
+                        title={`${d.day}: ${d.xp} XP`}
+                        className={
+                          "heat-cell " +
+                          (d.xp >= 50 ? "lvl-3" : d.xp >= 15 ? "lvl-2" : d.xp > 0 ? "lvl-1" : "lvl-0")
+                        }
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+              {(data.course_progress?.length ?? 0) > 0 && (
+                <>
+                  <h3>Course Breakdown</h3>
+                  <div className="course-progress-grid">
+                    {data.course_progress!.map((cp) => {
+                      const pct = cp.total > 0 ? Math.round((cp.completed / cp.total) * 100) : 0;
+                      return (
+                        <a
+                          key={cp.course_id}
+                          href={"/learn/?course=" + cp.course_id + "#learn"}
+                          className="course-prog-card"
+                        >
+                          <img
+                            src={"/flags/" + cp.flag + ".webp"}
+                            width="28"
+                            height="20"
+                            alt=""
+                          />
+                          <div>
+                            <b>{cp.name}</b>
+                            <small>
+                              {cp.completed}/{cp.total} skills · {cp.legendary} legendary
+                            </small>
+                          </div>
+                          <span>{pct}%</span>
+                        </a>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
               <h3>Achievements</h3>
               {data.badges.length === 0 && (
                 <p>Your progress starts with your first lesson.</p>
+              )}
+              {data.badge_progress && data.badge_progress.length > 0 && (
+                <div className="badge-progress-list">
+                  {data.badge_progress.map((bp) => (
+                    <div key={bp.id} className="badge-prog-row">
+                      <span>
+                        <b>{bp.title}</b> ({bp.current}/{bp.target})
+                      </span>
+                      <div className="meter small">
+                        <i
+                          style={{
+                            width: Math.min(100, Math.round((bp.current / bp.target) * 100)) + "%",
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {(data.bookmarks?.length ?? 0) > 0 && (
+                <>
+                  <div className="bookmark-head">
+                    <h3>
+                      <Bookmark size={16} /> Saved Phrasebook ({data.bookmarks!.length})
+                    </h3>
+                    <div className="bookmark-exports">
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() =>
+                          downloadFlashcardDeck(
+                            data.bookmarks!.map((b) => ({
+                              front: b.phrase,
+                              back: b.translation,
+                              tag: data.course.name,
+                            })),
+                            data.course.name,
+                            "csv",
+                          )
+                        }
+                      >
+                        <Download size={14} /> CSV
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() =>
+                          downloadFlashcardDeck(
+                            data.bookmarks!.map((b) => ({
+                              front: b.phrase,
+                              back: b.translation,
+                              tag: data.course.name,
+                            })),
+                            data.course.name,
+                            "anki",
+                          )
+                        }
+                      >
+                        <Download size={14} /> Anki
+                      </button>
+                    </div>
+                  </div>
+                  <ul className="bookmark-list">
+                    {data.bookmarks!.map((b) => (
+                      <li key={b.id}>
+                        <div>
+                          <b>{b.phrase}</b>
+                          <small>{b.translation}</small>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={"Delete bookmark " + b.phrase}
+                          onClick={async () => {
+                            await api(`/bookmarks/${b.id}/delete`, "POST");
+                            setReload((v) => v + 1);
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
               {data.username && (
                 <button
@@ -636,10 +962,96 @@ export default function Home() {
             </button>
           </div>
           <div className="setting-row">
-            Account preferences <small>Coming soon</small>
+            <span>Daily XP Goal</span>
+            <div className="goal-pills">
+              {[15, 30, 50, 75].map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  className={"secondary" + (l.goal === g ? " active-goal" : "")}
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await api("/settings/goal", "POST", { goal: g });
+                      notifyProgressChanged("goal");
+                      setReload((v) => v + 1);
+                      setToast(`Daily goal updated to ${g} XP.`);
+                    } catch (e) {
+                      setToast((e as Error).message);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  {g} XP
+                </button>
+              ))}
+            </div>
           </div>
           <div className="setting-row">
-            Notifications <small>Coming soon</small>
+            <span>Sound effects</span>
+            <button
+              type="button"
+              className="secondary"
+              aria-pressed={sfxOn}
+              onClick={() => {
+                const next = !sfxOn;
+                localStorage.setItem("lingovia-sfx", next ? "on" : "off");
+                setSfxOn(next);
+              }}
+            >
+              {sfxOn ? "On" : "Muted"}
+            </button>
+          </div>
+          <div className="setting-row">
+            <span>Mobile haptics</span>
+            <button
+              type="button"
+              className="secondary"
+              aria-pressed={hapticsOn}
+              onClick={() => {
+                const next = !hapticsOn;
+                localStorage.setItem("lingovia-haptics", next ? "on" : "off");
+                setHapticsOn(next);
+              }}
+            >
+              {hapticsOn ? "On" : "Off"}
+            </button>
+          </div>
+          <div className="setting-row">
+            <span>Daily Practice Reminders</span>
+            <div className="goal-pills">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  downloadDailyReminder(19, data.course.name);
+                  setToast("Calendar reminder (.ics) downloaded!");
+                }}
+              >
+                <Calendar size={14} /> Add .ics
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  if (typeof Notification !== "undefined" && Notification.requestPermission) {
+                    void Notification.requestPermission().then((perm) =>
+                      setToast(
+                        perm === "granted"
+                          ? "Browser streak reminders enabled!"
+                          : "Notification permission: " + perm,
+                      ),
+                    );
+                  } else {
+                    setToast("Use the .ics calendar download for daily reminders.");
+                  }
+                }}
+              >
+                <Bell size={14} /> Remind me
+              </button>
+            </div>
           </div>
         </Modal>
       )}
@@ -667,14 +1079,30 @@ export default function Home() {
             heart returns every five minutes.
           </p>
           {l.hearts < 5 && (
-            <button
-              type="button"
-              className="primary wide"
-              disabled={busy || l.gems < 50}
-              onClick={refillWithGems}
-            >
-              <Gem size={16} /> Refill hearts (50 gems)
-            </button>
+            <div className="heart-actions">
+              <button
+                type="button"
+                className="primary wide"
+                disabled={busy || l.gems < 50}
+                onClick={refillWithGems}
+              >
+                <Gem size={16} /> Refill hearts (50 gems)
+              </button>
+              <button
+                type="button"
+                className="secondary wide"
+                disabled={busy}
+                onClick={() => {
+                  setModal("");
+                  setPracticeSpec({
+                    kind: "heart_practice",
+                    title: "Earn a Heart Practice",
+                  });
+                }}
+              >
+                <Sparkles size={16} /> Practice to earn +1 heart (Free)
+              </button>
+            </div>
           )}
         </Modal>
       )}
@@ -696,9 +1124,64 @@ export default function Home() {
         >
           <p>
             You’ve stacked up {l.gems} shiny gems from your progress so far.
-            Stay tuned—Pip’s gem shop is on the way!
+            Visit Pip’s Gem Shop to equip Streak Freezes, 2× XP Boosters, and outfits!
           </p>
+          <button
+            type="button"
+            className="primary wide"
+            onClick={() => setModal("shop")}
+          >
+            <ShoppingBag size={16} /> Open Pip’s Gem Shop
+          </button>
         </Modal>
+      )}
+      {modal === "shop" && (
+        <ShopModal
+          data={data}
+          close={() => setModal("")}
+          updated={() => setReload((v) => v + 1)}
+        />
+      )}
+      {modal === "scripts" && (
+        <ScriptTrainerModal close={() => setModal("")} />
+      )}
+      {modal === "conjugation" && (
+        <ConjugationModal course={data.course.name} close={() => setModal("")} />
+      )}
+      {modal === "stories" && (
+        <StoriesModal
+          course={data.course.name}
+          storiesDone={data.stories_done ?? []}
+          close={() => setModal("")}
+          completed={() => setReload((v) => v + 1)}
+        />
+      )}
+      {modal === "classroom" && (
+        <ClassroomModal
+          data={data}
+          close={() => setModal("")}
+          updated={() => setReload((v) => v + 1)}
+        />
+      )}
+      {guideUnit && (
+        <UnitGuideModal
+          course={data.course.name}
+          locale={data.course.locale}
+          unit={guideUnit.unit}
+          unitNumber={guideUnit.num}
+          close={() => setGuideUnit(null)}
+        />
+      )}
+      {practiceSpec && (
+        <PracticeModal
+          kind={practiceSpec.kind}
+          courseId={data.course.id}
+          targetId={practiceSpec.targetId}
+          title={practiceSpec.title}
+          locale={data.course.locale}
+          close={() => setPracticeSpec(null)}
+          done={() => setReload((v) => v + 1)}
+        />
       )}
       {toast && (
         <div className="toast" role="status">

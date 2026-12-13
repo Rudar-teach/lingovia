@@ -1,3 +1,4 @@
+"use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BookOpen,
@@ -257,5 +258,27 @@ export function GuideButton({ onClick }: { onClick: () => void }) {
     <button className="secondary guide" onClick={onClick}>
       <BookOpen size={17} /> Course guide
     </button>
+  );
+}
+
+export function PublicNav({ backHref = "/", backLabel = "← Choose a language" }: { backHref?: string; backLabel?: string }) {
+  const { dark, toggleDark } = useTheme();
+  return (
+    <header className="welcome-nav public-guide-nav">
+      <div>
+        <a aria-label="Lingovia home" href="/">
+          <Brand />
+        </a>
+        <nav aria-label="Page navigation">
+          <a className="secondary" href={backHref}>
+            {backLabel}
+          </a>
+          <a className="secondary" href="/learn/#learn">
+            Learning path
+          </a>
+          <ThemeToggle dark={dark} toggle={toggleDark} />
+        </nav>
+      </div>
+    </header>
   );
 }

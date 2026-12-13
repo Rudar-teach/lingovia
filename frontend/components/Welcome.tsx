@@ -287,30 +287,40 @@ export function Welcome() {
         {course ? (
           <div className="catalog-layout">
             <section className="language-cards" aria-label="Choose a language">
-              {courses.map((c) => (
-                <button
-                  key={c.id}
-                  className={"language-card " + (id === c.id ? "chosen" : "")}
-                  aria-pressed={id === c.id}
-                  onClick={() => choose(c.id)}
-                >
-                  <img
-                    src={"/flags/" + c.flag + ".webp"}
-                    alt=""
-                    width="58"
-                    height="44"
-                  />
-                  <span>
-                    <b>{c.name}</b>
-                    <small lang={c.locale}>{c.native}</small>
-                  </span>
-                  {id === c.id && (
-                    <i>
-                      <Check size={14} />
-                    </i>
-                  )}
-                </button>
-              ))}
+              {courses.map((c) => {
+                const prog = signedIn
+                  ? account?.course_progress?.find((p) => p.course_id === c.id)
+                  : undefined;
+                return (
+                  <button
+                    key={c.id}
+                    className={"language-card " + (id === c.id ? "chosen" : "")}
+                    aria-pressed={id === c.id}
+                    onClick={() => choose(c.id)}
+                  >
+                    <img
+                      src={"/flags/" + c.flag + ".webp"}
+                      alt=""
+                      width="58"
+                      height="44"
+                    />
+                    <span>
+                      <b>{c.name}</b>
+                      <small lang={c.locale}>
+                        {c.native}
+                        {prog && prog.completed > 0
+                          ? ` · ${prog.completed}/${prog.total} skills`
+                          : ""}
+                      </small>
+                    </span>
+                    {id === c.id && (
+                      <i>
+                        <Check size={14} />
+                      </i>
+                    )}
+                  </button>
+                );
+              })}
             </section>
             <section
               ref={panel}
@@ -390,6 +400,7 @@ export function Welcome() {
           courseId={course.id}
           courseName={course.name}
           notice={notice}
+          isDemo={Boolean(account?.demo)}
           redirectTo={notice ? "/learn/" : "/field/"}
           close={() => {
             setMode(null);

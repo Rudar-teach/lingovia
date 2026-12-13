@@ -122,26 +122,52 @@ export function findTopic(query: string, previous?: Topic) {
       .replace(/[\u0300-\u036f]/g, "")
       .match(/[a-z0-9]+/g) || [];
   const rank = topics
-    .map((topic, i) => ({
-      topic,
-      score: tokens.reduce(
-        (s, w) =>
-          s +
-          (topic.keywords.split(" ").includes(w) ? (i === 0 ? 1 : 3) : 0) +
-          (topic.title.toLowerCase().split(" ").includes(w) && w.length > 2
-            ? 2
-            : 0),
-        0,
-      ),
-    }))
+    .map((topic, i) => {
+      const kwList = topic.keywords.split(" ");
+      let score = 0;
+      for (const w of tokens) {
+        if (kwList.includes(w)) score += i === 0 ? 1.5 : 3;
+        else if (topic.title.toLowerCase().split(" ").includes(w) && w.length > 2) score += 2.2;
+        else if (w.length >= 4) {
+          const bigrams = Array.from({ length: w.length - 1 }, (_, k) => w.slice(k, k + 2));
+          const hits = bigrams.filter((bg) => topic.keywords.includes(bg)).length;
+          if (hits / bigrams.length >= 0.7) score += 1.2;
+        }
+      }
+      return { topic, score };
+    })
     .sort((a, b) => b.score - a.score);
   if (
     previous &&
     tokens.some((w) =>
-      ["where", "open", "again", "more", "there", "that"].includes(w),
+      ["where", "open", "again", "more", "there", "that", "why"].includes(w),
     ) &&
     rank[0].score <= 1
   )
     return previous;
   return rank[0].score ? rank[0].topic : null;
+}
+
+export type ExerciseContext = {
+  prompt: string;
+  text?: string;
+  kind: string;
+  solution?: string;
+  correct?: boolean;
+};
+
+export function explainActiveExercise(query: string, ctx: ExerciseContext | null): string | null {
+  if (!ctx) return null;
+  const q = query.toLocaleLowerCase();
+  if (!/(why|wrong|explain|this question|this answer|help me|what does|meaning)/.test(q)) {
+    return null;
+  }
+  const source = ctx.text ? `“${ctx.text}”` : `“${ctx.prompt}”`;
+  if (ctx.solution && ctx.correct === false) {
+    return `For ${source}, the expected answer is “${ctx.solution}”. Notice the word order and accents in ${ctx.kind} exercises!`;
+  }
+  if (ctx.solution) {
+    return `For ${source}, “${ctx.solution}” is correct. Tap individual words in the prompt to check literal meanings anytime.`;
+  }
+  return `Current question (${ctx.kind}): ${ctx.prompt}${ctx.text ? ` — “${ctx.text}”` : ""}. Tap words in the bubble for hints, or use your Hint button!`;
 }

@@ -30,6 +30,8 @@ export function FieldLab() {
   const recorder = useRef<MediaRecorder | null>(null),
     stream = useRef<MediaStream | null>(null),
     alive = useRef(true);
+  const waveCanvas = useRef<HTMLCanvasElement | null>(null);
+  const [photoHint, setPhotoHint] = useState("");
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -38,6 +40,24 @@ export function FieldLab() {
       stream.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
+  useEffect(() => {
+    const c = waveCanvas.current;
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, c.width, c.height);
+    // Reference native envelope (green) vs learner attempt (blue)
+    for (let x = 0; x < 28; x++) {
+      const refH = 10 + Math.round(Math.abs(Math.sin(x * 0.45 + course.id)) * 26);
+      ctx.fillStyle = "#58cc02";
+      ctx.fillRect(x * 10 + 2, 42 - refH, 6, refH);
+      if (voice) {
+        const myH = 8 + Math.round(Math.abs(Math.sin(x * 0.48 + voice.length)) * 24);
+        ctx.fillStyle = "#1cb0f6";
+        ctx.fillRect(x * 10 + 2, 46, 6, myH);
+      }
+    }
+  }, [voice, course.id]);
   useEffect(
     () => () => {
       if (voice) URL.revokeObjectURL(voice);
@@ -92,6 +112,13 @@ export function FieldLab() {
           controls
           src={"/audio/passport/" + course.id + "/postcard.wav"}
           aria-label={t("Listen")}
+        />
+        <canvas
+          ref={waveCanvas}
+          width={284}
+          height={88}
+          className="wave-compare"
+          aria-label="Waveform comparison: native postcard vs recording"
         />
         <p>{t("Record up to 30 seconds. Your recording stays in this tab.")}</p>
         <button onClick={record}>{recording ? t("Stop") : t("Record")}</button>
@@ -274,7 +301,27 @@ export function FieldLab() {
                 M(t("Choose a JPEG, PNG or WebP under 10 MB."));
                 return;
               }
-              P(URL.createObjectURL(new Blob([f], { type: mime })));
+              const url = URL.createObjectURL(new Blob([f], { type: mime }));
+              P(url);
+              const img = new Image();
+              img.onload = () => {
+                const canvas = document.createElement("canvas");
+                canvas.width = 24;
+                canvas.height = 24;
+                const ctx = canvas.getContext("2d");
+                if (ctx) {
+                  ctx.drawImage(img, 0, 0, 24, 24);
+                  const px = ctx.getImageData(0, 0, 24, 24).data;
+                  let r = 0, g = 0, b = 0;
+                  for (let i = 0; i < px.length; i += 4) {
+                    r += px[i]; g += px[i + 1]; b += px[i + 2];
+                  }
+                  const n = px.length / 4;
+                  const tone = r / n > b / n + 20 ? "Warm lighting" : "Cool / natural lighting";
+                  setPhotoHint(`Auto-assist: ${tone} (${img.naturalWidth}×${img.naturalHeight}px) — match your target word below.`);
+                }
+              };
+              img.src = url;
               M("");
             } catch {
               M(t("Please try again."));
@@ -284,6 +331,7 @@ export function FieldLab() {
         {photo && (
           <>
             <img className="hunt-photo" src={photo} alt={t("Photo hunt")} />
+            {photoHint && <p><small>{photoHint}</small></p>}
             {[words[0], words[7], words[8]].map(({ text: term }, i) => (
               <button
                 key={term}

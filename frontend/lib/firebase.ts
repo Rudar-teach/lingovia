@@ -54,3 +54,37 @@ export async function signInWithGoogle(): Promise<string> {
     );
   }
 }
+
+export async function sendPasswordReset(email: string): Promise<void> {
+  if (!hasFirebaseAuth) {
+    throw new Error("Email recovery is not configured for this build.");
+  }
+  const [{ getApp, getApps, initializeApp }, authMod] = await Promise.all([
+    import("firebase/app"),
+    import("firebase/auth"),
+  ]);
+  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  const auth = authMod.getAuth(app);
+  await authMod.sendPasswordResetEmail(auth, email.trim());
+}
+
+export async function sendMagicLink(email: string): Promise<void> {
+  if (!hasFirebaseAuth) {
+    throw new Error("Magic-link sign-in is not configured for this build.");
+  }
+  const [{ getApp, getApps, initializeApp }, authMod] = await Promise.all([
+    import("firebase/app"),
+    import("firebase/auth"),
+  ]);
+  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  const auth = authMod.getAuth(app);
+  const clean = email.trim();
+  const redirectUrl = typeof window !== "undefined" ? `${window.location.origin}/` : "/";
+  await authMod.sendSignInLinkToEmail(auth, clean, {
+    url: redirectUrl,
+    handleCodeInApp: true,
+  });
+  if (typeof window !== "undefined") {
+    localStorage.setItem("lingovia-email-link", clean);
+  }
+}

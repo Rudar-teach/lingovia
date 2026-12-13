@@ -136,8 +136,8 @@ class LearningLoop(unittest.TestCase):
     def test_entire_seeded_course_and_replay(self):
         with database(True) as db:
             lessons = [row[0] for row in db.execute("SELECT id FROM lessons ORDER BY id")]
-            self.assertEqual(len(lessons), 84)
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM exercises").fetchone()[0], 420)
+            self.assertEqual(len(lessons), 175)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM exercises").fetchone()[0], 875)
             for lesson in lessons:
                 key = start(db, lesson)["id"]
                 for item in db.execute(
@@ -238,6 +238,73 @@ class LearningLoop(unittest.TestCase):
             dash2 = dashboard(db, DAY)
             self.assertTrue(dash2["units"][0]["skills"][0]["legendary"])
             self.assertEqual(dash2["units"][0]["skills"][0]["crown_level"], 2)
+
+    def test_shop_quests_practice_bookmarks_and_typo_forgiveness(self):
+        from backend.rules import (
+            add_bookmark,
+            add_friend,
+            buy_shop_item,
+            claim_quest,
+            claim_wager,
+            complete_story,
+            create_classroom,
+            finish_practice_session,
+            join_classroom,
+            lose_heart,
+            set_daily_goal,
+            start_practice_session,
+        )
+
+        with database(True) as db:
+            # Accent and typo forgiveness on typed exercise
+            s = start(db, 3)
+            for idx, val in enumerate([
+                "A coffee",
+                "A tea please",
+                {"Latte": "Milk", "Acqua": "Water", "Zucchero": "Sugar"},
+                "favore",
+                "grazei",  # 1-char transposition typo on 'grazie'
+            ]):
+                cur = start(db, 3)
+                res = submit(db, s["id"], cur["exercise"]["id"], val, f"tp{idx}", DAY)
+                self.assertTrue(res["correct"])
+                if idx == 4:
+                    self.assertIsNotNone(res["typo_note"])
+            complete(db, s["id"], DAY)
+
+            # Shop purchases & streak wager
+            buy_shop_item(db, "xp_boost", DAY)
+            buy_shop_item(db, "amulet", DAY)
+            self.assertEqual(claim_wager(db, DAY)["gems"], 200)
+            # Claim xp_goal quest before raising daily goal to 50
+            q = claim_quest(db, DAY, "xp_goal")
+            self.assertTrue(q["claimed"])
+            set_daily_goal(db, 50)
+
+            # Heart-free practice restores 1 heart
+            for _ in range(5):
+                lose_heart(db)
+            hp = start_practice_session(db, "heart_practice", 1)
+            res_hp = finish_practice_session(db, hp["id"], [e["answer"] for e in hp["exercises"]], DAY)
+            self.assertEqual(res_hp["hearts"], 1)
+
+            # Unit test-out unlocks entire unit 2
+            ut = start_practice_session(db, "unit_test_out", 1, target_id=2)
+            res_ut = finish_practice_session(db, ut["id"], [e["answer"] for e in ut["exercises"]], DAY)
+            self.assertTrue(res_ut["passed"])
+
+            # Stories, bookmarks, friends, classroom
+            self.assertGreater(complete_story(db, "cafe-story", DAY)["xp_awarded"], 0)
+            bms = add_bookmark(db, 1, "Buongiorno", "Good morning")
+            self.assertEqual(len(bms), 1)
+            self.assertEqual(len(add_friend(db, "Elena", 220, 9, "Italian")), 1)
+            c = create_classroom(db, "Italian 101")
+            self.assertTrue(c["code"].startswith("LINGO-"))
+            self.assertEqual(join_classroom(db, "LINGO-TEST01")["code"], "LINGO-TEST01")
+            dash = dashboard(db, DAY)
+            self.assertEqual(dash["learner"]["goal"], 50)
+            self.assertEqual(len(dash["course_progress"]), 7)
+            self.assertEqual(len(dash["activity_days"]), 30)
 
 
 if __name__ == "__main__":

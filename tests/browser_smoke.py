@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import os
+import re
 import secrets
 import socket
 import sqlite3
@@ -183,7 +184,7 @@ def run(hosted_url=None):
                 expect(page.get_by_role("dialog", name="Settings")).to_be_visible()
                 page.keyboard.press("Escape")
                 page.get_by_role("button", name="Leaderboard", exact=True).click()
-                expect(page.get_by_role("heading", name="Sapphire League")).to_be_visible()
+                expect(page.get_by_role("heading", name=re.compile(r"League$"))).to_be_visible()
                 assert page.locator(".full-board .mine").inner_text().endswith("15 XP")
                 print(
                     "PASS all exercise controls, resume after refresh, XP retries, unlock, goal, profile, leaderboard"

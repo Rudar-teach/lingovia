@@ -15,9 +15,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#58cc02" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("lingovia-theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}`,
+            __html: `try{if(localStorage.getItem("lingovia-theme")==="dark")document.documentElement.dataset.theme="dark";if("serviceWorker"in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}catch{}`,
           }}
         />
       </head>

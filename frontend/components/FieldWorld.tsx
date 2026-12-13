@@ -52,6 +52,55 @@ export function FieldWorld({ journal, play, save }: TripActions) {
               hour < 12 ? "Good morning" : hour < 19 ? "Hello" : "Good evening",
             )}
           </strong>
+          <svg
+            className="town-map-svg"
+            viewBox="0 0 420 120"
+            role="img"
+            aria-label="Interactive town plaza map"
+          >
+            <rect x="0" y="92" width="420" height="28" rx="6" fill="#dbe7cf" />
+            <path d="M40 94 Q210 72 380 94" stroke="#f7f2dc" strokeWidth="14" fill="none" />
+            {stops.map((s, i) => {
+              const cx = 56 + i * 102;
+              const selected = s === stop;
+              return (
+                <g
+                  key={s}
+                  className="town-building"
+                  style={{ cursor: "pointer" }}
+                  onClick={() => P(s)}
+                >
+                  <rect
+                    x={cx - 32}
+                    y="24"
+                    width="64"
+                    height="56"
+                    rx="10"
+                    fill={selected ? "#58cc02" : "#fffef8"}
+                    stroke={selected ? "#2b6f00" : "#8ea788"}
+                    strokeWidth="3"
+                  />
+                  <polygon
+                    points={`${cx - 36},26 ${cx},4 ${cx + 36},26`}
+                    fill={selected ? "#46a302" : "#d9825b"}
+                  />
+                  <text x={cx} y="56" textAnchor="middle" fontSize="20">
+                    {["⛲", "☕", "🚉", "🥐"][i]}
+                  </text>
+                  <text
+                    x={cx}
+                    y="108"
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="700"
+                    fill="#1d4234"
+                  >
+                    {t(s)}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
           <div>
             {stops.map((s, i) => (
               <button key={s} aria-pressed={s === stop} onClick={() => P(s)}>

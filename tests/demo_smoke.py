@@ -41,10 +41,10 @@ def run(hosted_url=None, correct_only=False):
         expect(demo_btn).to_be_visible()
         demo_btn.click()
 
-        # Opens continuous 3-unit Duolingo-style learning path directly with seeded progress
+        # Opens continuous 5-unit Duolingo-style learning path directly with seeded progress
         expect(page1.get_by_role("heading", name="Learning path")).to_be_visible()
         expect(page1.get_by_text("Italian course", exact=True)).to_be_visible()
-        expect(page1.locator(".unit-block")).to_have_count(3)
+        expect(page1.locator(".unit-block")).to_have_count(5)
         expect(page1.get_by_role("button", name="Continue learning")).to_be_visible()
         expect(page1.get_by_role("button", name="Say hello, completed")).to_be_visible()
         expect(page1.get_by_role("button", name="Introduce yourself, completed")).to_be_visible()
@@ -101,12 +101,12 @@ def run(hosted_url=None, correct_only=False):
         page1.get_by_role("textbox").fill("grazie")
         check_and_continue(page1)
 
-        # Complete timed lesson, verify +15 lesson + 10 sprint = +25 XP, timed score, daily-goal progress, and unlocked skill summary
+        # Complete timed lesson, verify +15 lesson + 14 combo sprint = +29 XP, timed score, daily-goal progress, and unlocked skill summary
         complete_dialog = page1.get_by_role("dialog", name="Lesson complete!")
         expect(complete_dialog).to_be_visible()
-        expect(complete_dialog.get_by_text("+25 XP", exact=True)).to_be_visible()
-        expect(complete_dialog.get_by_text("145 total XP", exact=False)).to_be_visible()
-        expect(complete_dialog.get_by_text("40 / 30 XP", exact=True)).to_be_visible()
+        expect(complete_dialog.get_by_text("+29 XP", exact=True)).to_be_visible()
+        expect(complete_dialog.get_by_text("149 total XP", exact=False)).to_be_visible()
+        expect(complete_dialog.get_by_text("44 / 30 XP", exact=True)).to_be_visible()
         expect(complete_dialog.get_by_text("Sprint score:", exact=False)).to_be_visible()
         expect(complete_dialog.get_by_text("Unlocked next: Everyday essentials")).to_be_visible()
         expect(page1.get_by_text("Your progress is saved.", exact=True)).to_be_attached()
@@ -116,7 +116,7 @@ def run(hosted_url=None, correct_only=False):
         complete_dialog.get_by_role("button", name="Back to learning path").click()
 
         # Verify updated XP, heart count, completion, and next-skill unlock
-        expect(page1.get_by_role("button", name="145 total XP", exact=True)).to_be_visible()
+        expect(page1.get_by_role("button", name="149 total XP", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="5 hearts" if correct_only else "4 hearts", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="7 day streak", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="At the café, completed")).to_be_visible()
@@ -130,7 +130,7 @@ def run(hosted_url=None, correct_only=False):
 
         # Refresh and confirm progress survives, plus refill hearts using 50 gems
         page1.reload(wait_until="networkidle")
-        expect(page1.get_by_role("button", name="145 total XP", exact=True)).to_be_visible()
+        expect(page1.get_by_role("button", name="149 total XP", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="5 hearts" if correct_only else "4 hearts", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="7 day streak", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="At the café, completed")).to_be_visible()
@@ -160,7 +160,7 @@ def run(hosted_url=None, correct_only=False):
         expect(leg_dialog).to_be_visible()
         expect(leg_dialog.get_by_text("+40 XP", exact=True)).to_be_visible()
         leg_dialog.get_by_role("button", name="Back to learning path").click()
-        expect(page1.get_by_role("button", name="185 total XP", exact=True)).to_be_visible()
+        expect(page1.get_by_role("button", name="189 total XP", exact=True)).to_be_visible()
         print("PASS lesson completion retry, timed sprint XP, legendary mode, unlock, and refresh persistence", flush=True)
 
         # Visitor 2: fresh signed-out browser at homepage / -> Try demo (Spanish) is completely isolated

@@ -851,6 +851,171 @@ EXTRA_UNITS = {
 }
 
 
+B1_UNITS = {
+    2: [
+        (
+            "Travel & Hospitality",
+            "Check into hotels, tell time, and navigate transit smoothly.",
+            [
+                ("Check into a hotel", "I have a reservation for two nights.", "Booking a hotel stay", [("Lobby", "Hotel entrance hall"), ("Keycard", "Electronic room key"), ("Checkout", "Time to leave the room")], "Do you have a ___ under Smith?", "reservation", "Write the word for booking a room ahead of time.", ["reservation"]),
+                ("Tell the time", "What time does the museum open?", "Asking opening hours", [("Noon", "Twelve in the afternoon"), ("Quarter", "Fifteen minutes"), ("Schedule", "Timetable of events")], "It opens at a ___ past nine.", "quarter", "Write the word for twelve o'clock in the daytime.", ["noon"]),
+                ("Talk about the weather", "It looks like it might rain.", "Forecasting rainy weather", [("Breeze", "Gentle wind"), ("Forecast", "Weather prediction"), ("Umbrella", "Rain shield")], "Bring an ___ just in case.", "umbrella", "Write the word for a light, pleasant wind.", ["breeze"]),
+                ("Make weekend plans", "Let us catch a movie downtown.", "Suggesting weekend plans", [("Downtown", "City center"), ("Theater", "Cinema building"), ("Weekend", "Saturday and Sunday")], "Are you free this ___?", "weekend", "Write the American word for the city center.", ["downtown"]),
+                ("Ride the subway", "Take the express line north.", "Navigating city transit", [("Transfer", "Switch trains"), ("Express", "Fast limited-stop train"), ("Exit", "Way out")], "You can ___ at Union Station.", "transfer", "Write the word for changing from one train to another.", ["transfer"]),
+                ("Ask for help", "Could you point me to the gate?", "Requesting directions inside a terminal", [("Gate", "Boarding area"), ("Terminal", "Airport building"), ("Delay", "Late departure")], "Our flight leaves from ___ twelve.", "gate", "Write the word for a late departure.", ["delay"]),
+            ],
+        ),
+        (
+            "Work, Hobbies & Stories",
+            "Discuss careers, health, shopping, and past experiences.",
+            [
+                ("Talk about hobbies", "I enjoy hiking on weekends.", "Sharing favorite pastimes", [("Hiking", "Walking in nature"), ("Sketch", "Quick drawing"), ("Concert", "Live music show")], "My favorite weekend hobby is ___.", "hiking", "Write the word for a live music performance.", ["concert"]),
+                ("At work and study", "I have a meeting at ten.", "Discussing work schedules", [("Deadline", "Final due date"), ("Colleague", "Coworker"), ("Resume", "Work history summary")], "The project ___ is Friday.", "deadline", "Write another word for a coworker.", ["colleague"]),
+                ("Health & pharmacy", "I need something for a headache.", "Asking for medicine", [("Pharmacy", "Drugstore"), ("Prescription", "Doctor's medicine order"), ("Fever", "High body temperature")], "Pick up medicine at the ___.", "pharmacy", "Write the word for a high body temperature.", ["fever"]),
+                ("Shopping for clothes", "Do you have this in medium?", "Asking about clothing sizes", [("Fitting room", "Place to try clothes"), ("Receipt", "Purchase slip"), ("Jacket", "Outer coat")], "Try it on in the ___.", "fitting room", "Write the word for an outer coat.", ["jacket"]),
+                ("Share past memories", "Last summer we visited Seattle.", "Talking about past trips", [("Memory", "Remembered moment"), ("Journey", "Long trip"), ("Postcard", "Mailed travel card")], "That trip was my favorite ___.", "memory", "Write the word for a long trip.", ["journey"]),
+                ("Express opinions", "I think that is a great idea.", "Agreeing and sharing thoughts", [("Agree", "Share the same view"), ("Reason", "Supporting explanation"), ("Opinion", "Personal viewpoint")], "In my ___, this works best.", "opinion", "Write the verb meaning to share the same view.", ["agree"]),
+                ("Story finale", "Thanks for an unforgettable trip.", "Wrapping up a journey", [("Grateful", "Thankful"), ("Farewell", "Goodbye wish"), ("Adventure", "Exciting experience")], "Every trip is a new ___.", "adventure", "Write a synonym for thankful.", ["grateful"]),
+            ],
+        ),
+    ],
+    3: [
+        (
+            "Viajes y Planes",
+            "Reserve rooms, check schedules, and talk about weather and plans.",
+            [
+                ("Check into a hotel", "Tengo una reserva.", "I have a reservation", [("Llave", "Key"), ("Habitación", "Room"), ("Noche", "Night")], "La ___ está lista. (room)", "habitación", "Write “key” in Spanish.", ["llave", "la llave"]),
+                ("Tell the time", "¿Qué hora es?", "What time is it?", [("Hora", "Hour"), ("Minuto", "Minute"), ("Temprano", "Early")], "¿Qué ___ es?", "hora", "Write “early” in Spanish.", ["temprano"]),
+                ("Talk about the weather", "Hoy hace calor.", "Today it is warm", [("Sol", "Sun"), ("Lluvia", "Rain"), ("Viento", "Wind")], "Hoy hace mucho ___.", "sol", "Write “rain” in Spanish.", ["lluvia", "la lluvia"]),
+                ("Make weekend plans", "Vamos al cine.", "Let us go to the cinema", [("Sábado", "Saturday"), ("Domingo", "Sunday"), ("Museo", "Museum")], "El ___ visito el museo.", "sábado", "Write “Sunday” in Spanish.", ["domingo"]),
+                ("Ride the bus", "¿Dónde para el autobús?", "Where does the bus stop?", [("Parada", "Stop"), ("Billete", "Ticket"), ("Centro", "Downtown")], "Bajo en la próxima ___.", "parada", "Write “downtown” in Spanish.", ["centro", "el centro"]),
+                ("Ask for directions", "¿Está lejos de aquí?", "Is it far from here?", [("Cerca", "Near"), ("Lejos", "Far"), ("Puente", "Bridge")], "Sigue todo ___.", "recto", "Write “near” in Spanish.", ["cerca"]),
+            ],
+        ),
+        (
+            "Vida Diaria y Opiniones",
+            "Discuss hobbies, work, health, shopping, and past trips.",
+            [
+                ("Talk about hobbies", "Me gusta leer libros.", "I like to read books", [("Libro", "Book"), ("Música", "Music"), ("Viaje", "Trip")], "Escucho ___ española.", "música", "Write “book” in Spanish.", ["libro", "el libro"]),
+                ("At work and study", "Trabajo en una oficina.", "I work in an office", [("Trabajo", "Work"), ("Escuela", "School"), ("Estudio", "Study")], "Estudio español cada ___.", "día", "Write “school” in Spanish.", ["escuela", "la escuela"]),
+                ("Health & pharmacy", "Busco una farmacia.", "I am looking for a pharmacy", [("Médico", "Doctor"), ("Farmacia", "Pharmacy"), ("Salud", "Health")], "Necesito ir al ___.", "médico", "Write “pharmacy” in Spanish.", ["farmacia", "la farmacia"]),
+                ("Shopping for clothes", "¿Puedo probármelo?", "Can I try it on?", [("Chaqueta", "Jacket"), ("Zapatos", "Shoes"), ("Talla", "Size")], "Esta ___ es perfecta.", "chaqueta", "Write “shoes” in Spanish.", ["zapatos", "los zapatos"]),
+                ("Share past memories", "Ayer fuimos a la playa.", "Yesterday we went to the beach", [("Ayer", "Yesterday"), ("Playa", "Beach"), ("Montaña", "Mountain")], "___ vi un museo.", "Ayer", "Write “yesterday” in Spanish.", ["ayer"]),
+                ("Express opinions", "Creo que es una buena idea.", "I think it is a good idea", [("Idea", "Idea"), ("Bueno", "Good"), ("Verdad", "True")], "Es una buena ___.", "idea", "Write “true” in Spanish.", ["verdad"]),
+                ("Story finale", "¡Nos vemos pronto!", "See you soon!", [("Amigos", "Friends"), ("Historia", "Story"), ("Recuerdo", "Memory")], "Un ___ inolvidable.", "recuerdo", "Write “friends” in Spanish.", ["amigos", "los amigos"]),
+            ],
+        ),
+    ],
+    4: [
+        (
+            "Voyages et Projets",
+            "Book hotels, tell time, check weather, and navigate transit.",
+            [
+                ("Check into a hotel", "J’ai une réservation.", "I have a reservation", [("Clé", "Key"), ("Chambre", "Room"), ("Nuit", "Night")], "La ___ est prête.", "chambre", "Write “key” in French.", ["clé", "la clé"]),
+                ("Tell the time", "Quelle heure est-il ?", "What time is it?", [("Heure", "Hour"), ("Minute", "Minute"), ("Tôt", "Early")], "Quelle ___ est-il ?", "heure", "Write “early” in French.", ["tôt"]),
+                ("Talk about the weather", "Il fait beau aujourd’hui.", "It is nice today", [("Soleil", "Sun"), ("Pluie", "Rain"), ("Vent", "Wind")], "Il y a du ___.", "soleil", "Write “rain” in French.", ["pluie", "la pluie"]),
+                ("Make weekend plans", "Allons au cinéma.", "Let us go to the cinema", [("Samedi", "Saturday"), ("Dimanche", "Sunday"), ("Musée", "Museum")], "Je visite le ___.", "musée", "Write “Sunday” in French.", ["dimanche"]),
+                ("Ride the metro", "Où est l’arrêt de bus ?", "Where is the bus stop?", [("Arrêt", "Stop"), ("Billet", "Ticket"), ("Quartier", "Neighborhood")], "Je descends au prochain ___.", "arrêt", "Write “neighborhood” in French.", ["quartier"]),
+                ("Ask for directions", "Est-ce loin d’ici ?", "Is it far from here?", [("Près", "Near"), ("Loin", "Far"), ("Pont", "Bridge")], "Allez tout ___.", "droit", "Write “near” in French.", ["près"]),
+            ],
+        ),
+        (
+            "Quotidien et Récits",
+            "Talk about hobbies, work, health, shopping, and memories.",
+            [
+                ("Talk about hobbies", "J’aime lire des livres.", "I like to read books", [("Livre", "Book"), ("Musique", "Music"), ("Voyage", "Trip")], "J’écoute de la ___.", "musique", "Write “book” in French.", ["livre", "le livre"]),
+                ("At work and study", "Je travaille au bureau.", "I work at the office", [("Travail", "Work"), ("École", "School"), ("Étude", "Study")], "J’étudie à l’___.", "école", "Write “work” in French.", ["travail", "le travail"]),
+                ("Health & pharmacy", "Je cherche une pharmacie.", "I am looking for a pharmacy", [("Médecin", "Doctor"), ("Pharmacie", "Pharmacy"), ("Eau", "Water")], "J’ai besoin d’un ___.", "médecin", "Write “pharmacy” in French.", ["pharmacie", "la pharmacie"]),
+                ("Shopping for clothes", "Puis-je l’essayer ?", "Can I try it on?", [("Veste", "Jacket"), ("Chaussures", "Shoes"), ("Taille", "Size")], "Cette ___ est parfaite.", "veste", "Write “shoes” in French.", ["chaussures", "les chaussures"]),
+                ("Share past memories", "Hier, nous sommes allés à Lyon.", "Yesterday we went to Lyon", [("Hier", "Yesterday"), ("Mer", "Sea"), ("Montagne", "Mountain")], "___, j’ai visité Paris.", "Hier", "Write “yesterday” in French.", ["hier"]),
+                ("Express opinions", "À mon avis, c’est génial.", "In my opinion it is great", [("Idée", "Idea"), ("Avis", "Opinion"), ("Vrai", "True")], "C’est une bonne ___.", "idée", "Write “true” in French.", ["vrai"]),
+                ("Story finale", "À très bientôt !", "See you very soon!", [("Amis", "Friends"), ("Histoire", "Story"), ("Souvenir", "Memory")], "Un beau ___ de voyage.", "souvenir", "Write “friends” in French.", ["amis", "les amis"]),
+            ],
+        ),
+    ],
+    5: [
+        (
+            "Travel & Everyday UK",
+            "Book stays, tell time, chat about weather, and ride coaches.",
+            [
+                ("Check into a hotel", "I have booked a double room.", "Confirming a hotel booking", [("Reception", "Front desk"), ("En suite", "Private bathroom"), ("Booking", "Reservation")], "Is breakfast included in the ___?", "booking", "Write the British word for reservation.", ["booking"]),
+                ("Tell the time", "It is half past three.", "Saying three-thirty", [("Half past", "Thirty minutes past"), ("Fortnight", "Two weeks"), ("Timetable", "Transit schedule")], "The train arrives at ___ four.", "half past", "Write the British word for two weeks.", ["fortnight"]),
+                ("Talk about the weather", "It is a bit nippy outside.", "Saying it feels chilly", [("Drizzle", "Light steady rain"), ("Overcast", "Cloudy sky"), ("Brolly", "Umbrella")], "Grab your ___ before walking.", "brolly", "Write the British word for light rain.", ["drizzle"]),
+                ("Make weekend plans", "Fancy going to the cinema?", "Inviting a friend to a film", [("Cinema", "Movie theater"), ("Matinee", "Afternoon showing"), ("Queue", "Waiting line")], "Shall we go to the ___ tonight?", "cinema", "Write the British word for a waiting line.", ["queue"]),
+                ("Ride the coach", "Wait at the coach stop.", "Using intercity buses", [("Coach", "Long-distance bus"), ("Pavement", "Sidewalk"), ("Crossroads", "Intersection")], "Stay on the ___ while crossing.", "pavement", "Write the British word for a long-distance bus.", ["coach"]),
+                ("Ask for directions", "Turn left at the roundabout.", "Following UK road signs", [("Roundabout", "Traffic circle"), ("Lift", "Elevator"), ("Car park", "Parking lot")], "Take the second exit on the ___.", "roundabout", "Write the British word for an elevator.", ["lift"]),
+            ],
+        ),
+        (
+            "Work, Shopping & Stories",
+            "Discuss routines, chemists, clothes, and weekend stories.",
+            [
+                ("Talk about hobbies", "I love gardening on Sundays.", "Enjoying outdoor hobbies", [("Allotment", "Community garden plot"), ("Telly", "Television"), ("Novel", "Story book")], "I am reading a great ___.", "novel", "Write the informal UK word for television.", ["telly"]),
+                ("At work and study", "I am on holiday next week.", "Taking time off work", [("Holiday", "Vacation"), ("CV", "Resume"), ("Term", "School semester")], "Send your ___ to the manager.", "cv", "Write the British word for vacation.", ["holiday"]),
+                ("Health & chemist", "Pop down to the chemist.", "Visiting a UK pharmacy", [("Chemist", "Pharmacy"), ("Plaster", "Adhesive bandage"), ("GP", "Family doctor")], "Buy a ___ for that scrape.", "plaster", "Write the British word for a pharmacy.", ["chemist"]),
+                ("Shopping for clothes", "Try this jumper on.", "Shopping for knitwear", [("Jumper", "Sweater"), ("Trainers", "Sneakers"), ("Till", "Cash register")], "Pay at the ___ by the door.", "till", "Write the British word for sneakers.", ["trainers"]),
+                ("Share past memories", "We had a brilliant weekend.", "Describing a great trip", [("Brilliant", "Wonderful"), ("Lovely", "Very pleasant"), ("Cheers", "Thanks")], "That seaside trip was ___.", "brilliant", "Write the common UK word meaning very pleasant.", ["lovely"]),
+                ("Express opinions", "I reckon that makes sense.", "Sharing a casual opinion", [("Reckon", "Think or suppose"), ("Spot on", "Exactly right"), ("Fair enough", "Reasonable")], "You are ___ about the route.", "spot on", "Write the UK verb meaning think or suppose.", ["reckon"]),
+                ("Story finale", "Keep in touch and safe travels.", "Saying a warm farewell", [("Safe travels", "Have a good trip"), ("Mate", "Close friend"), ("Postcard", "Travel card")], "Send us a ___ from Bath.", "postcard", "Write the UK word for a close friend.", ["mate"]),
+            ],
+        ),
+    ],
+    6: [
+        (
+            "여행과 계획",
+            "Book rooms, check times, talk about weather, and take the bus.",
+            [
+                ("Check into a hotel", "예약했어요.", "I made a reservation", [("방", "Room"), ("열쇠", "Key"), ("호텔", "Hotel")], "호텔 ___이 있어요.", "예약", "Write “room” in Korean (romanization accepted).", ["방", "bang"]),
+                ("Tell the time", "지금 몇 시예요?", "What time is it now?", [("시간", "Time"), ("오전", "Morning AM"), ("오후", "Afternoon PM")], "지금 몇 ___예요?", "시", "Write “time” in Korean (romanization accepted).", ["시간", "sigan"]),
+                ("Talk about the weather", "오늘 날씨가 좋아요.", "The weather is nice today", [("날씨", "Weather"), ("비", "Rain"), ("눈", "Snow")], "오늘 ___가 좋아요.", "날씨", "Write “rain” in Korean (romanization accepted).", ["비", "bi"]),
+                ("Make weekend plans", "주말에 영화 봐요.", "Let us watch a movie on the weekend", [("주말", "Weekend"), ("영화", "Movie"), ("박물관", "Museum")], "___에 뭐 해요?", "주말", "Write “movie” in Korean (romanization accepted).", ["영화", "yeonghwa"]),
+                ("Ride the bus", "버스 정류장이 어디예요?", "Where is the bus stop?", [("정류장", "Bus stop"), ("표", "Ticket"), ("시내", "Downtown")], "다음 ___에서 내려요.", "정류장", "Write “ticket” in Korean (romanization accepted).", ["표", "pyo"]),
+                ("Ask for directions", "여기서 멀어요?", "Is it far from here?", [("가깝다", "Near"), ("멀다", "Far"), ("다리", "Bridge")], "쭉 ___ 가세요.", "직진", "Write “far” stem or word in Korean (romanization accepted).", ["멀다", "멀어요", "meolda"]),
+            ],
+        ),
+        (
+            "일상과 이야기",
+            "Talk about hobbies, study, health, shopping, and memories.",
+            [
+                ("Talk about hobbies", "책 읽는 것을 좋아해요.", "I like reading books", [("책", "Book"), ("음악", "Music"), ("여행", "Trip")], "저는 ___을 읽어요.", "책", "Write “music” in Korean (romanization accepted).", ["음악", "eumak"]),
+                ("At work and study", "한국어를 공부해요.", "I study Korean", [("회사", "Company"), ("학교", "School"), ("공부", "Study")], "매일 한국어를 ___해요.", "공부", "Write “school” in Korean (romanization accepted).", ["학교", "hakgyo"]),
+                ("Health & pharmacy", "약국이 어디에 있어요?", "Where is the pharmacy?", [("병원", "Hospital"), ("약국", "Pharmacy"), ("약", "Medicine")], "___에 가야 해요.", "병원", "Write “pharmacy” in Korean (romanization accepted).", ["약국", "yakguk"]),
+                ("Shopping for clothes", "입어 봐도 돼요?", "May I try it on?", [("옷", "Clothes"), ("신발", "Shoes"), ("사이즈", "Size")], "이 ___이 예뻐요.", "옷", "Write “shoes” in Korean (romanization accepted).", ["신발", "sinbal"]),
+                ("Share past memories", "어제 부산에 갔어요.", "Yesterday I went to Busan", [("어제", "Yesterday"), ("바다", "Sea"), ("산", "Mountain")], "___ 친구를 만났어요.", "어제", "Write “yesterday” in Korean (romanization accepted).", ["어제", "eoje"]),
+                ("Express opinions", "좋은 생각이에요.", "That is a good idea", [("생각", "Idea"), ("맞아요", "Correct"), ("정말", "Really")], "정말 좋은 ___이에요.", "생각", "Write “really” in Korean (romanization accepted).", ["정말", "jeongmal"]),
+                ("Story finale", "곧 다시 만나요!", "See you again soon!", [("친구", "Friend"), ("추억", "Memory"), ("이야기", "Story")], "좋은 ___이 되었어요.", "추억", "Write “friend” in Korean (romanization accepted).", ["친구", "chingu"]),
+            ],
+        ),
+    ],
+    7: [
+        (
+            "旅行と予定",
+            "Book rooms, check schedules, talk about weather, and ride buses.",
+            [
+                ("Check into a hotel", "予約があります。", "I have a reservation", [("部屋", "Room"), ("鍵", "Key"), ("ホテル", "Hotel")], "___をお願いします。", "予約", "Write “room” in Japanese (romaji accepted).", ["部屋", "へや", "heya"]),
+                ("Tell the time", "何時に開きますか。", "What time does it open?", [("時間", "Time"), ("朝", "Morning"), ("夜", "Evening")], "九___に開きます。", "時", "Write “morning” in Japanese (romaji accepted).", ["朝", "あさ", "asa"]),
+                ("Talk about the weather", "今日はいい天気ですね。", "The weather is nice today", [("天気", "Weather"), ("雨", "Rain"), ("晴れ", "Sunny")], "明日は___です。", "雨", "Write “rain” in Japanese (romaji accepted).", ["雨", "あめ", "ame"]),
+                ("Make weekend plans", "週末に映画を見ます。", "I will watch a movie on the weekend", [("週末", "Weekend"), ("映画", "Movie"), ("美術館", "Museum")], "___に京都へ行きます。", "週末", "Write “movie” in Japanese (romaji accepted).", ["映画", "えいが", "eiga"]),
+                ("Ride the bus", "バス停はどこですか。", "Where is the bus stop?", [("バス停", "Bus stop"), ("切符", "Ticket"), ("次", "Next")], "___で降ります。", "次", "Write “ticket” in Japanese (romaji accepted).", ["切符", "きっぷ", "kippu"]),
+                ("Ask for directions", "ここから遠いですか。", "Is it far from here?", [("近い", "Near"), ("遠い", "Far"), ("まっすぐ", "Straight")], "___行ってください。", "まっすぐ", "Write “near” in Japanese (romaji accepted).", ["近い", "ちかい", "chikai"]),
+            ],
+        ),
+        (
+            "毎日と物語",
+            "Share hobbies, work, health, shopping, and travel stories.",
+            [
+                ("Talk about hobbies", "本を読むのが好きです。", "I like reading books", [("本", "Book"), ("音楽", "Music"), ("旅行", "Travel")], "よく___を聞きます。", "音楽", "Write “book” in Japanese (romaji accepted).", ["本", "ほん", "hon"]),
+                ("At work and study", "日本語を勉強しています。", "I am studying Japanese", [("会社", "Company"), ("学校", "School"), ("勉強", "Study")], "毎日___しています。", "勉強", "Write “school” in Japanese (romaji accepted).", ["学校", "がっこう", "gakkou"]),
+                ("Health & pharmacy", "薬局はどこですか。", "Where is the pharmacy?", [("病院", "Hospital"), ("薬局", "Pharmacy"), ("薬", "Medicine")], "___へ行きます。", "病院", "Write “pharmacy” in Japanese (romaji accepted).", ["薬局", "やっきょく", "yakkyoku"]),
+                ("Shopping for clothes", "試着してもいいですか。", "May I try it on?", [("服", "Clothes"), ("靴", "Shoes"), ("サイズ", "Size")], "この___が欲しいです。", "靴", "Write “clothes” in Japanese (romaji accepted).", ["服", "ふく", "fuku"]),
+                ("Share past memories", "昨日、海へ行きました。", "Yesterday I went to the sea", [("昨日", "Yesterday"), ("海", "Sea"), ("山", "Mountain")], "___、友達に会いました。", "昨日", "Write “yesterday” in Japanese (romaji accepted).", ["昨日", "きのう", "kinou"]),
+                ("Express opinions", "いい考えだと思います。", "I think that is a good idea", [("考え", "Idea"), ("本当", "True"), ("大事", "Important")], "とてもいい___です。", "考え", "Write “important” in Japanese (romaji accepted).", ["大事", "だいじ", "daiji"]),
+                ("Story finale", "また会いましょう！", "Let us meet again!", [("友達", "Friends"), ("思い出", "Memory"), ("物語", "Story")], "素敵な___になりました。", "思い出", "Write “friends” in Japanese (romaji accepted).", ["友達", "ともだち", "tomodachi"]),
+            ],
+        ),
+    ],
+}
+
 def _seed_unit_lessons(db, cid, unit_id, unit_title, unit_desc, lessons, start_offset, prev_skill):
     db.execute(
         "INSERT OR IGNORE INTO units VALUES (?,?,?,?)",
@@ -933,7 +1098,7 @@ def seed_catalog(db):
             0,
             None,
         )
-        for u_idx, (u_title, u_desc, u_lessons) in enumerate(EXTRA_UNITS[cid], 1):
+        for u_idx, (u_title, u_desc, u_lessons) in enumerate(EXTRA_UNITS[cid] + B1_UNITS[cid], 1):
             prev = _seed_unit_lessons(
                 db,
                 cid,

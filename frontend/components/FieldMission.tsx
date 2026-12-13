@@ -68,23 +68,39 @@ export function FieldMission({
     const ctx = new AudioContext();
     const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const samples = buffer.getChannelData(0);
+    const isCafe = /cafe|bakery|menu/i.test(scene.key);
+    const isStation = /rail|station/i.test(scene.key);
     let last = 0;
     for (let i = 0; i < samples.length; i++) {
-      last = (last + 0.09 * (Math.random() * 2 - 1)) / 1.04;
-      samples[i] = last;
+      const white = Math.random() * 2 - 1;
+      // Shape texture per location: deeper rumble at the station, warm chatter + steam at the café
+      last = isStation
+        ? (last + 0.04 * white) / 1.02
+        : isCafe
+          ? (last + 0.07 * white) / 1.04
+          : (last + 0.055 * white) / 1.03;
+      const harmonic = isStation
+        ? 0.02 * Math.sin((i / ctx.sampleRate) * 2 * Math.PI * 110)
+        : isCafe
+          ? 0.012 * Math.sin((i / ctx.sampleRate) * 2 * Math.PI * 330)
+          : 0.01 * Math.sin((i / ctx.sampleRate) * 2 * Math.PI * 220);
+      samples[i] = last + harmonic;
     }
-    const source = ctx.createBufferSource(),
-      gain = ctx.createGain();
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = isCafe ? 950 : isStation ? 480 : 720;
+    const gain = ctx.createGain();
     source.buffer = buffer;
     source.loop = true;
     gain.gain.value = ambience / 150;
-    source.connect(gain).connect(ctx.destination);
+    source.connect(filter).connect(gain).connect(ctx.destination);
     source.start();
     return () => {
       source.stop();
       void ctx.close();
     };
-  }, [ambience]);
+  }, [ambience, scene.key]);
   async function act(answer: string) {
     if (busy) return;
     B(true);

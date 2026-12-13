@@ -6,6 +6,7 @@ export type Skill = {
   xp: number;
   legendary?: boolean;
   crown_level?: number;
+  crowns?: number;
 };
 export type Unit = {
   id: number;
@@ -35,6 +36,40 @@ export type TimedSummary = {
   best_score: number;
   is_new_best: boolean;
 };
+export type Quest = {
+  id: string;
+  title: string;
+  progress: number;
+  target: number;
+  reward_gems: number;
+  claimed: boolean;
+};
+export type CourseProgress = {
+  course_id: number;
+  name: string;
+  flag: string;
+  completed: number;
+  total: number;
+  legendary: number;
+};
+export type Bookmark = {
+  id: number;
+  phrase: string;
+  translation: string;
+  created_at: number;
+};
+export type Friend = {
+  name: string;
+  xp: number;
+  streak: number;
+  course: string;
+};
+export type Classroom = {
+  code: string;
+  name: string;
+  role: string;
+  members: { name: string; xp: number; streak: number; me: number }[];
+};
 export type Dashboard = {
   account_id?: string;
   username: string | null;
@@ -51,8 +86,29 @@ export type Dashboard = {
   learner: Learner;
   units: Unit[];
   board: Rival[];
+  league_tier?: string;
   timed_board?: TimedEntry[];
   timed_best?: { score: number; correct: number; runs: number };
+  inventory?: {
+    streak_freezes: number;
+    xp_boost_until: number;
+    xp_boost_active: boolean;
+    xp_boost_seconds: number;
+    pip_outfit: string;
+    wager_active: number;
+    wager_start_day: string | null;
+    wager_ready: boolean;
+  };
+  quests?: Quest[];
+  activity_days?: { day: string; xp: number }[];
+  monthly_badge?: { month: string; xp: number; target: number; earned: boolean };
+  badge_progress?: { id: string; title: string; description: string; current: number; target: number }[];
+  course_progress?: CourseProgress[];
+  bookmarks?: Bookmark[];
+  friends?: Friend[];
+  classrooms?: Classroom[];
+  stories_done?: string[];
+  weak_count?: number;
   badges: { id: number; title: string; description: string }[];
   phrase: { italian: string; english: string };
 };
@@ -93,6 +149,7 @@ export type Value = string | Record<string, string>;
 export type Feedback = {
   correct: boolean;
   solution: string;
+  typo_note?: string | null;
   sprint_xp_awarded?: number;
   session: Session;
 };

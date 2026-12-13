@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  Bookmark,
   CircleCheck,
   Crown,
   Gem,
   Heart,
+  Languages,
   PartyPopper,
   RotateCcw,
   Sparkles,
@@ -16,7 +18,9 @@ import {
   Zap,
 } from "lucide-react";
 import { api, type Session, type Value, type Feedback } from "../lib/api";
+import { notifyProgressChanged } from "../lib/broadcast";
 import { useHearts } from "../lib/hearts";
+import { playChime } from "../lib/sound";
 import {
   hasSpeech,
   localeForLanguage,
@@ -58,12 +62,16 @@ export function Player({
   startNext,
   unitArt,
   opensUnit = false,
+  courseId = 1,
+  earnHeart,
 }: {
   initial: Session;
   exit: () => void;
   startNext?: (lessonId: number) => Promise<void>;
   unitArt?: UnitArt;
   opensUnit?: boolean;
+  courseId?: number;
+  earnHeart?: () => void;
 }) {
   const [session, setSession] = useState(initial);
   const [value, setValue] = useState<Value | null>(null);
@@ -74,6 +82,11 @@ export function Player({
   const [leave, setLeave] = useState(false);
   const [reset, setReset] = useState(0);
   const [combo, setCombo] = useState(0);
+  const [attemptsCount, setAttemptsCount] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [bookmarked, setBookmarked] = useState(false);
+  const [showRoman, setShowRoman] = useState(true);
   const [audioOn, setAudioOn] = useState(() =>
     typeof window !== "undefined"
       ? localStorage.getItem("lingovia-audio") !== "off"
@@ -87,6 +100,7 @@ export function Player({
   const retryId = useRef("");
   const inFlight = useRef(false);
   const timedExpired = useRef(false);
+  const startedAt = useRef(Date.now());
   const shown = feedback?.session ?? session;
   const item = session.exercise;
   const targetLocale = localeForLanguage(session.language);
@@ -150,10 +164,11 @@ export function Player({
     if (inFlight.current) return;
     setError("");
     const readyToFinish = shown.position === shown.total;
-    if (feedback && !readyToFinish) {
+      if (feedback && !readyToFinish) {
       setSession(feedback.session);
       setFeedback(null);
       setValue(null);
+      setBookmarked(false);
       setReset((n) => n + 1);
       retryId.current = "";
       return;
@@ -162,15 +177,19 @@ export function Player({
     setBusy(true);
     try {
       if (readyToFinish) {
+        setElapsedSec(Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)));
         setSession(
           await api<Session>(`/sessions/${session.id}/complete`, "POST", {
             timed: sprint,
             seconds_left: sprint ? secondsLeft : 0,
           }),
         );
+        playChime("complete");
+        notifyProgressChanged("lesson-complete");
         setFeedback(null);
       } else if (item && value !== null) {
         retryId.current ||= crypto.randomUUID();
+        const nextCombo = combo + 1;
         const result = await api<Feedback>(
           `/sessions/${session.id}/answers`,
           "POST",
@@ -180,9 +199,18 @@ export function Player({
             request_id: retryId.current,
             timed: sprint,
             seconds_left: sprint ? secondsLeft : undefined,
+            combo: nextCombo,
           },
         );
-        setCombo((c) => (result.correct ? c + 1 : 0));
+        setAttemptsCount((n) => n + 1);
+        if (result.correct) {
+          setCorrectCount((n) => n + 1);
+          setCombo(nextCombo);
+          playChime(nextCombo >= 3 ? "combo" : "correct");
+        } else {
+          setCombo(0);
+          playChime("incorrect");
+        }
         setFeedback(result);
       }
     } catch (err) {
@@ -202,6 +230,24 @@ export function Player({
     readPrompt();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, audioOn]);
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent("active-exercise", {
+        detail: item
+          ? {
+              prompt: item.prompt,
+              text: item.text,
+              kind: item.kind,
+              solution: feedback?.solution,
+              correct: feedback?.correct,
+            }
+          : null,
+      }),
+    );
+    return () => {
+      window.dispatchEvent(new CustomEvent("active-exercise", { detail: null }));
+    };
+  }, [item?.id, feedback?.correct, feedback?.solution]);
   const finished = session.status === "completed";
   const earnedXp = session.awarded ?? 0;
   const sprintXp = shown.sprint_xp ?? 0;
@@ -390,6 +436,16 @@ export function Player({
                     </button>
                   ))}
                 </div>
+                {(session.language === "Japanese" || session.language === "Korean") && (
+                  <button
+                    type="button"
+                    className={"secondary audio-btn" + (showRoman ? " active" : "")}
+                    aria-pressed={showRoman}
+                    onClick={() => setShowRoman((v) => !v)}
+                  >
+                    <Languages size={15} /> Reading
+                  </button>
+                )}
                 {!feedback &&
                   (isLegendary ? (
                     <span className="no-hints-pill">
@@ -410,6 +466,7 @@ export function Player({
                 item={item}
                 disabled={busy || !!feedback}
                 incorrect={Boolean(feedback && !feedback.correct)}
+                showRoman={showRoman}
                 change={(v) => {
                   setValue(v);
                   retryId.current = "";
@@ -441,13 +498,18 @@ export function Player({
                   <span className="feedback-badge" aria-hidden="true">
                     {feedback.correct ? <CircleCheck size={20} /> : <RotateCcw size={20} />}
                   </span>
-                  {feedback.correct ? "Nicely done!" : "Let’s try that again"}
+                  {feedback.correct ? "Nicely done!" : "Oops! Let’s try that again"}
                   {Boolean(feedback.sprint_xp_awarded) && (
                     <span className="sprint-xp-chip">
                       +{feedback.sprint_xp_awarded} Sprint XP
                     </span>
                   )}
                 </h2>
+                {feedback.typo_note && (
+                  <p className="typo-note" role="status">
+                    {feedback.typo_note}
+                  </p>
+                )}
                 <p>
                   {feedback.correct
                     ? item?.kind === "bank" && item.text
@@ -469,6 +531,26 @@ export function Player({
                   >
                     <Volume2 size={14} /> Hear answer
                   </button>
+                  {item?.text && (
+                    <button
+                      type="button"
+                      className="text-link inline-audio"
+                      disabled={bookmarked}
+                      onClick={async () => {
+                        try {
+                          await api("/bookmarks", "POST", {
+                            course_id: courseId,
+                            phrase: item.text!,
+                            translation: feedback.solution,
+                          });
+                          setBookmarked(true);
+                          notifyProgressChanged("bookmark");
+                        } catch {}
+                      }}
+                    >
+                      <Bookmark size={14} /> {bookmarked ? "Saved" : "Save phrase"}
+                    </button>
+                  )}
                 </p>
                 {!feedback.correct && cafeClue && (
                   <p className="retry-clue">
@@ -551,6 +633,21 @@ export function Player({
                 {typeof session.rank === "number" && ` · Leaderboard position #${session.rank}`}
               </p>
             </div>
+            {attemptsCount > 0 && (
+              <div className="completion-breakdown">
+                <span>
+                  Accuracy:{" "}
+                  <b>{Math.round((correctCount / attemptsCount) * 100)}%</b>
+                </span>
+                <span>
+                  Time:{" "}
+                  <b>
+                    {Math.floor(elapsedSec / 60)}:
+                    {String(elapsedSec % 60).padStart(2, "0")}
+                  </b>
+                </span>
+              </div>
+            )}
             {session.timed_summary && (
               <div className="timed-summary-card" role="status">
                 <div>
@@ -676,6 +773,15 @@ export function Player({
                 ". One heart returns every five minutes."}
           </p>
           {error && <p role="alert">{error}</p>}
+          {!meter.hearts && earnHeart && (
+            <button
+              type="button"
+              className="primary wide"
+              onClick={earnHeart}
+            >
+              <Heart size={16} /> Practice to earn +1 heart
+            </button>
+          )}
           {!meter.hearts && (
             <button
               type="button"

@@ -55,7 +55,7 @@ def run(hosted_url=None):
                 "Japanese",
                 "Italian",
             ]
-            assert sum(c["lessons"] for c in courses) == 84
+            assert sum(c["lessons"] for c in courses) == 175
             for course in courses:
                 page.locator(".language-card").filter(has_text=course["native"]).click()
                 expect(page.locator(".ticket-cover h2")).to_have_text(course["name"])

@@ -1,10 +1,17 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { api, type Dashboard } from "../lib/api";
-import { findTopic, topics, type Topic } from "../lib/help";
+import {
+  explainActiveExercise,
+  findTopic,
+  topics,
+  type ExerciseContext,
+  type Topic,
+} from "../lib/help";
 type Message = { user?: boolean; text: string; topic?: Topic };
 export function HelpChat() {
   const [labels, setLabels] = useState<Record<string, string> | null>(null);
+  const activeExercise = useRef<ExerciseContext | null>(null);
   const t = (v: string) => labels?.[v] || v;
   useEffect(() => {
     const ready = (event: Event) => {
@@ -18,8 +25,15 @@ export function HelpChat() {
         },
       ]);
     };
+    const onEx = (event: Event) => {
+      activeExercise.current = (event as CustomEvent<ExerciseContext | null>).detail;
+    };
     window.addEventListener("passport-ready", ready);
-    return () => window.removeEventListener("passport-ready", ready);
+    window.addEventListener("active-exercise", onEx);
+    return () => {
+      window.removeEventListener("passport-ready", ready);
+      window.removeEventListener("active-exercise", onEx);
+    };
   }, []);
   const [open, O] = useState(false),
     [input, I] = useState(""),
@@ -58,6 +72,12 @@ export function HelpChat() {
             ? "You have three hints. One hint returns every five minutes."
             : "Choose a mission to begin. Your journal keeps your stamps and vocabulary.";
       M((m) => [...m, { text: t(reply) }]);
+      B(false);
+      return;
+    }
+    const contextual = explainActiveExercise(text, activeExercise.current);
+    if (contextual) {
+      M((m) => [...m, { text: contextual }]);
       B(false);
       return;
     }

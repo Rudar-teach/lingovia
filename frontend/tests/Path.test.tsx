@@ -36,7 +36,7 @@ describe("LearningPath", () => {
     );
 
     expect(screen.queryByText(/1 crown/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Completed, 1 of 3 crown stars" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Completed, 1 of 5 crown levels" })).toBeInTheDocument();
 
     const completedNode = screen.getByRole("button", { name: "Say hello, completed" });
     const availableNode = screen.getByRole("button", { name: "At the café, available" });

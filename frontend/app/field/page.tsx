@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Brand } from "../../components/Chrome";
+import { Brand, ThemeToggle, useTheme } from "../../components/Chrome";
+import { onProgressChanged } from "../../lib/broadcast";
 import { FieldMission } from "../../components/FieldMission";
 import { FieldWorld } from "../../components/FieldWorld";
 import { FieldLab } from "../../components/FieldLab";
@@ -69,6 +70,7 @@ function Trip() {
     [freshStamp, setFreshStamp] = useState(""),
     [goal, G] = useState(""),
     [msg, M] = useState("");
+  const { dark, toggleDark } = useTheme();
   async function refresh() {
     J(await api<Journal>("/field/journal?course=" + course.id));
   }
@@ -83,6 +85,9 @@ function Trip() {
     )
       K(mission);
     refresh().catch(() => M(t("Please try again.")));
+    return onProgressChanged(() => {
+      void refresh();
+    });
   }, [course.id]);
   function play(slug: string) {
     K(slug);
@@ -124,6 +129,7 @@ function Trip() {
           <a href="/">{t("Languages")}</a>
           <a href="/learn/">{t("Learning path")}</a>
           <a href="/learn/#profile">{username}</a>
+          <ThemeToggle dark={dark} toggle={toggleDark} />
         </nav>
       </header>
       <main>
