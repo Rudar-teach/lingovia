@@ -115,7 +115,25 @@ export function Welcome() {
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0);
   const panel = useRef<HTMLElement>(null);
+  const navigationVersion = useRef(0);
+  // Serialize writes that can update the same demo cookie.
+  const navigationQueue = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => {
+    function resetNavigation() {
+      navigationVersion.current++;
+      setBusy(false);
+    }
+    window.addEventListener("pageshow", resetNavigation);
+    return () => {
+      navigationVersion.current++;
+      window.removeEventListener("pageshow", resetNavigation);
+    };
+  }, []);
   function choose(language: number) {
+    navigationVersion.current++;
+    setBusy(false);
+    setError("");
     setId(language);
     if (matchMedia("(max-width:760px)").matches) {
       panel.current?.scrollIntoView({
@@ -152,6 +170,7 @@ export function Welcome() {
         );
         const form = params.get("auth");
         if (
+          !current.cloud_unavailable &&
           (!current.username || current.demo) &&
           (form === "login" || form === "signup" || form === "required")
         ) {
@@ -172,34 +191,40 @@ export function Welcome() {
   const course = courses.find((c) => c.id === id);
   const signedIn = Boolean(account?.username && !account?.demo);
   const { dark, toggleDark } = useTheme();
-  async function enter() {
+  const storagePaused = account?.cloud_unavailable || account?.temporary;
+
+  function navigate(courseId: number, demo: boolean) {
+    const ticket = ++navigationVersion.current;
+    setBusy(true);
+    setError("");
+    navigationQueue.current = navigationQueue.current.then(async () => {
+      if (ticket !== navigationVersion.current) return;
+      try {
+        if (demo) await api("/auth/demo", "POST", { course_id: courseId });
+        else await api("/courses/" + courseId + "/select", "POST");
+        if (ticket === navigationVersion.current) {
+          location.assign("/learn/?course=" + courseId + "#learn");
+        }
+      } catch (error) {
+        if (ticket === navigationVersion.current) setError((error as Error).message);
+      } finally {
+        if (ticket === navigationVersion.current) setBusy(false);
+      }
+    });
+  }
+
+  function enter() {
     if (!course || busy) return;
     if (!signedIn) {
       setNotice(`Sign in first to start learning ${course.name}.`);
       setMode("signup");
       return;
     }
-    setBusy(true);
-    setError("");
-    try {
-      await api("/courses/" + id + "/select", "POST");
-      location.assign("/learn/?course=" + id);
-    } catch (e) {
-      setError((e as Error).message);
-      setBusy(false);
-    }
+    navigate(course.id, false);
   }
-  async function tryDemo() {
-    if (!course || busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      await api("/auth/demo", "POST", { course_id: course.id });
-      location.assign("/learn/?course=" + course.id + "#learn");
-    } catch (e) {
-      setError((e as Error).message);
-      setBusy(false);
-    }
+
+  function tryDemo() {
+    if (course && !busy) navigate(course.id, true);
   }
   return (
     <div className="welcome">
@@ -210,7 +235,7 @@ export function Welcome() {
           </a>
           <nav aria-label="Account">
             <ThemeToggle dark={dark} toggle={toggleDark} />
-            {signedIn ? (
+            {storagePaused ? null : signedIn ? (
               <a className="secondary" href="/learn/">
                 {account!.username}’s path <ArrowRight size={16} />
               </a>
@@ -256,8 +281,11 @@ export function Welcome() {
             Pick a language, hear how it sounds, and master your first phrase in
             under a minute.
           </p>
+          {storagePaused && (
+            <p role="status">Saved accounts are temporarily unavailable. Demo progress stays in this browser while the session lasts.</p>
+          )}
           <div className="welcome-actions">
-            {!signedIn && (
+            {(!signedIn || storagePaused) && (
               <button
                 type="button"
                 className="primary"
@@ -265,7 +293,7 @@ export function Welcome() {
                 onClick={tryDemo}
               >
                 <Play size={16} fill="currentColor" />
-                {busy ? "Opening demo…" : "Try demo"}
+                {busy ? "Opening demo…" : storagePaused ? "Try browser demo" : "Try demo"}
               </button>
             )}
             {signedIn && (
@@ -356,16 +384,22 @@ export function Welcome() {
                 <button
                   className="primary wide"
                   disabled={busy}
-                  onClick={enter}
+                  onClick={storagePaused ? tryDemo : enter}
                 >
                   {busy
                     ? "Opening…"
-                    : signedIn
-                      ? "Open course"
+                    : storagePaused
+                      ? "Try browser demo"
+                      : signedIn
+                        ? "Open course"
                       : "Start learning"}{" "}
                   <ArrowRight size={17} />
                 </button>
-                {!signedIn && (
+                {!signedIn && !storagePaused && (
+                  <>
+                  <button type="button" className="secondary wide" disabled={busy} onClick={tryDemo}>
+                    Try demo in {course.name}
+                  </button>
                   <button
                     className="mode-switch"
                     onClick={() => {
@@ -375,6 +409,7 @@ export function Welcome() {
                   >
                     Already have an account? Log in
                   </button>
+                  </>
                 )}
               </div>
             </section>

@@ -329,6 +329,7 @@ export default function Home() {
             </a>
             <nav aria-label="Account">
               <ThemeToggle dark={dark} toggle={toggleDark} />
+              {!data.cloud_unavailable && <>
               <button
                 className="secondary"
                 onClick={() => setAuthMode("login")}
@@ -341,6 +342,7 @@ export default function Home() {
               >
                 Sign up
               </button>
+              </>}
             </nav>
           </div>
         </header>
@@ -362,9 +364,9 @@ export default function Home() {
               7-day streak, and hearts—no signup required. Or sign in to save
               progress across devices.
             </p>
-            {data.temporary && (
-              <p className="temporary-notice">
-                Cloud storage is currently paused — sign in with Google, create a browser account, or try the demo below.
+            {data.cloud_unavailable && (
+              <p className="temporary-notice" role="status">
+                Saved accounts are temporarily unavailable. Demo progress stays in this browser while the session lasts.
               </p>
             )}
             {gateError && (
@@ -380,8 +382,9 @@ export default function Home() {
                 onClick={startDemo}
               >
                 <Play size={16} fill="currentColor" />
-                {busy ? "Starting demo…" : "Try demo"}
+                {busy ? "Starting demo…" : data.cloud_unavailable ? "Try browser demo" : "Try demo"}
               </button>
+              {!data.cloud_unavailable && (
               <button
                 className="secondary"
                 disabled={busy}
@@ -389,6 +392,7 @@ export default function Home() {
               >
                 Sign in or create account <ArrowRight size={17} />
               </button>
+              )}
               <a className="secondary" href="/">
                 Choose a language
               </a>

@@ -2,7 +2,7 @@ import json
 import os
 import tempfile
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -10,7 +10,7 @@ from fastapi import HTTPException
 
 from backend.db import database
 from backend.rules import complete, dashboard, finish_timed, start, streak, submit
-from backend.seed import seed
+from backend.seed import seed, today
 
 DAY = date(2026, 12, 12)
 
@@ -119,6 +119,13 @@ class LearningLoop(unittest.TestCase):
         self.assertEqual(streak(days + [DAY.isoformat()], DAY), 4)
         self.assertEqual(streak(days, DAY + timedelta(days=1)), 0)
         self.assertEqual(streak([DAY.isoformat()], DAY), 1)
+
+    def test_ist_date_changes_at_1830_utc(self):
+        for minute, expected in [(29, DAY), (30, DAY + timedelta(days=1))]:
+            instant = datetime(2026, 12, 12, 18, minute, tzinfo=timezone.utc)
+            with patch("backend.seed.datetime") as clock:
+                clock.now.side_effect = instant.astimezone
+                self.assertEqual(today(), expected)
 
     def test_activity_across_midnight_and_gap(self):
         with database(True) as db:

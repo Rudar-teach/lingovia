@@ -5314,3 +5314,35 @@ body:has(.player) .pip-chat {
     background: #fff !important;
   }
 }
+
+/* Keep the crown on the skill node and leave the action row room to wrap. */
+.station .crown-pill {
+  left: 0;
+  top: 27px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.station-label h3 { overflow-wrap: anywhere; }
+.station-actions :is(.mode-chip, .start) {
+  min-height: 32px;
+  font-size: .8rem;
+  white-space: normal;
+  text-align: center;
+}
+.welcome .ticket-body > .secondary.wide { margin-top: 10px; }
+
+@media (max-width: 760px) {
+  .lesson-progress { gap: 8px; }
+  .lesson-meter { min-width: 42px; height: 12px; }
+  .player :is(.word, .choice, .pairs button, .feedback button.primary) {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .player .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .player .feedback { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  body:has(.player) .pip-help { position: absolute; top: 60px; }
+  .player .question { margin-top: 56px; }
+  .player .modal-complete { max-height: calc(100dvh - 24px); overflow-y: auto; }
+}

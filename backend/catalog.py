@@ -41,7 +41,7 @@ STARTERS = {
         (
             "Ask for directions",
             "Where is the subway?",
-            "I am looking for the train",
+            "Asking where the underground train is",
             [
                 ("Block", "Section of a street"),
                 ("Left", "Opposite of right"),
@@ -1047,7 +1047,9 @@ def _seed_unit_lessons(db, cid, unit_id, unit_title, unit_desc, lessons, start_o
                 ),
                 (
                     "bank",
-                    "Describe the meaning in English" if cid in (2, 5) else "Translate into English",
+                    "Build the meaning in English" if skill == 203 else (
+                        "Describe the meaning in English" if cid in (2, 5) else "Translate into English"
+                    ),
                     {"text": phrase, "words": mix(bank_words)},
                     [meaning],
                 ),
@@ -1109,7 +1111,36 @@ def seed_catalog(db):
                 u_idx * 10,
                 prev,
             )
+    repair_directions(db)
     db.execute("INSERT OR IGNORE INTO enrollment VALUES (1,1)")
+
+
+def repair_directions(db):
+    """Update previously seeded exercises without replacing their IDs or attempt history."""
+    old = "I am looking for the train"
+    phrase, meaning = STARTERS[2][2][1:3]
+    db.execute("UPDATE phrases SET english=? WHERE id=203 AND english=?", (meaning, old))
+    rows = db.execute(
+        """SELECT id, lesson_id, kind, body FROM exercises
+           WHERE lesson_id BETWEEN 201 AND 204 AND kind IN ('choice', 'bank')"""
+    ).fetchall()
+    for exercise_id, lesson_id, kind, raw in rows:
+        body = json.loads(raw)
+        if kind == "choice" and old in body["options"]:
+            body["options"] = [meaning if option == old else option for option in body["options"]]
+            db.execute("UPDATE exercises SET body=? WHERE id=?", (json.dumps(body), exercise_id))
+        if lesson_id == 203:
+            if kind == "bank" and body["text"] == phrase and "looking" in body["words"]:
+                words = meaning.split() + ["tomorrow", "garden"]
+                body["words"] = random.Random(203).sample(words, len(words))
+                db.execute(
+                    "UPDATE exercises SET prompt=?, body=? WHERE id=?",
+                    ("Build the meaning in English", json.dumps(body), exercise_id),
+                )
+            db.execute(
+                "UPDATE exercises SET answers=? WHERE id=? AND answers=?",
+                (json.dumps([meaning]), exercise_id, json.dumps([old])),
+            )
 
 
 def catalog(db):

@@ -66,6 +66,10 @@ def account_db(key, write=False, create=False, namespace="accounts"):
             or not db.execute("SELECT 1 FROM sqlite_master WHERE name='timed_runs'").fetchone()
             or not db.execute("SELECT 1 FROM sqlite_master WHERE name='learner_inventory'").fetchone()
             or not db.execute("SELECT 1 FROM skills WHERE id=747").fetchone()
+            or db.execute(
+                "SELECT 1 FROM exercises WHERE lesson_id=203 AND answers LIKE ?",
+                ('%I am looking for the train%',),
+            ).fetchone()
         ):
             populate(db, today())
         yield db
@@ -201,8 +205,12 @@ def _initialize_learner(db, display_name, salt, digest, course_id):
 def _initialize_demo(db, course_id):
     db.execute("INSERT INTO account VALUES (1,'Demo visitor',?,?)", (b"", b"demo"))
     db.execute("UPDATE learners SET name='Demo visitor' WHERE id=1")
-    db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (course_id,))
     db.execute("INSERT INTO consent VALUES(1,?,?,0)", (POLICY, datetime.now(UTC).isoformat()))
+    select_demo_course(db, course_id)
+
+
+def select_demo_course(db, course_id):
+    db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (course_id,))
     if course_id != 1:
         day = today()
         db.executemany(
@@ -221,6 +229,18 @@ def start_demo(response: Response, request: Request, body: DemoStart | None = No
         raise HTTPException(400, "Select a valid course.")
     if not allow_request("demo:" + request.state.client_key, 30, 300):
         raise HTTPException(429, "Too many demo requests. Try again later.")
+    current = identity(request)
+    if current and (
+        current[2] == "demos"
+        or (current[2] == "practice" and request.state.practice[3])
+    ):
+        try:
+            with signed_in(request, True) as db:
+                select_demo_course(db, course_id)
+            return {"username": "Demo visitor", "demo": True, "course_id": course_id}
+        except HTTPException as error:
+            if error.status_code not in (401, 503):
+                raise
     key = fingerprint("demo:" + secrets.token_hex(32))
     try:
         with account_db(key, True, True, namespace="demos") as db:

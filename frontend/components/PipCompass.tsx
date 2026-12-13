@@ -32,7 +32,7 @@ export function PipCompass({ units, targets, jump }: {
       observer.disconnect();
       window.removeEventListener("resize", observe);
     };
-  }, [targets, units.length]);
+  }, [targets, units]);
 
   const shown = hover ?? focus ?? active;
   const unit = units[shown] ?? units[0];

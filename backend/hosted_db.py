@@ -4,6 +4,8 @@ import os
 import sqlite3
 from contextlib import closing, contextmanager
 from uuid import UUID
+from functools import lru_cache
+from time import monotonic
 
 import httpx
 from fastapi import HTTPException
@@ -14,6 +16,27 @@ http = httpx.Client(
     timeout=httpx.Timeout(15, connect=4),
     limits=httpx.Limits(max_connections=32, max_keepalive_connections=12),
 )
+
+
+def account_storage_available():
+    return _probe_account_storage(int(monotonic() // 60))
+
+
+@lru_cache(maxsize=2)
+def _probe_account_storage(minute):
+    """Check private store access without reading any learner record."""
+    store = os.environ.get("LINGOVIA_BLOB_STORE_ID")
+    token = os.environ.get("BLOB_READ_WRITE_TOKEN")
+    if not store or not token:
+        return False
+    try:
+        response = http.get(
+            f"https://{store}.private.blob.vercel-storage.com/.lingovia-health?cache=0",
+            headers={"Authorization": f"Bearer {token}"}, timeout=3,
+        )
+        return response.status_code in (200, 404)
+    except httpx.RequestError:
+        return False
 
 
 def read_snapshot(path, authorization):
@@ -45,6 +68,8 @@ def write_snapshot(path, authorization, snapshot, etag, ttl_days=30):
     response = http.put(
         "https://vercel.com/api/blob", params={"pathname": path}, content=snapshot, headers=headers
     )
+    if response.status_code == 403:
+        raise HTTPException(503, "Saved accounts are temporarily unavailable. Try the browser demo.")
     if response.status_code in (409, 412):
         raise HTTPException(409, "Progress changed in another tab. Refresh and retry.")
     response.raise_for_status()
@@ -65,10 +90,10 @@ def hosted_database(visitor: UUID | str, write=False, create=False, namespace="l
             if not create:
                 raise HTTPException(401, "Your learning session expired. Refresh to begin again.")
             populate(db, today())
-        elif db.execute("PRAGMA user_version").fetchone()[0] < 8:
+        elif db.execute("PRAGMA user_version").fetchone()[0] < 9:
             populate(db, today())
             write = True
-        db.execute("PRAGMA user_version = 8")
+        db.execute("PRAGMA user_version = 9")
         yield db
         db.commit()
         if snapshot is None or (write and db.total_changes):

@@ -16,11 +16,15 @@ In **Try demo**, choose **Continue learning** and open the café lesson. For *Un
 2. [Lesson rules](backend/rules.py) check the current exercise in SQLite. A duplicate request returns the saved response. A correct answer advances the attempt by one exercise.
 3. On completion, the backend inserts the learner and skill into [completions](backend/schema.sql). That unique pair determines whether XP is awarded. A repeated completion of the same attempt returns its saved result. After refresh, the dashboard reads the stored completion to unlock the next skill. [Rule tests](backend/tests/test_rules.py) · [Browser test](tests/demo_smoke.py)
 
-## Quick Demo & Test Commands
+## Review without an account
 
-First-time reviewers can click **Try demo** on `/` or signed-out `/learn/#learn` with **no signup required**:
-- `POST /api/auth/demo` allocates an isolated per-visitor SQLite database (`demos` namespace) seeded with `120 XP`, a `7-day streak`, `5 hearts`, `250 gems`, completed/available/locked skills across 5 units, and optional progress carry-over when signing up for a real account (`migrate_demo`).
-- Normal **Log in** / **Sign up** (username + PBKDF2 password or Google Sign-In / email recovery via Firebase Authentication) remains available at all times.
+1. Open [Lingovia’s signed-out learning path](https://lingovia-ten.vercel.app/learn/#learn) and choose **Try demo**. During a cloud storage outage the action is **Try browser demo**.
+2. Choose **Continue learning** in the Italian course. Finish **At the café** using multiple choice, the word bank, matching, fill in the blank, and a typed answer. A wrong answer costs one heart. You can retry the same exercise.
+3. The seeded learner starts at **120 XP**, a **7-day streak**, **5 hearts**, and **250 gems**. A first successful normal completion adds **15 XP** and opens **Everyday essentials**. Refresh to verify **135 XP** and the unlock. A retry of the completion call adds no XP.
+4. Open the homepage to change courses. In English, finishing **Ask for directions** opens **Ask the price**. Switching to Spanish and back keeps English skill completions. XP, daily activity, and hearts are shared across courses. **Exit demo** ends the active demo session.
+5. With healthy storage, account signup and login use private persisted SQLite snapshots. The outage demo keeps encrypted progress in the current browser for up to 24 hours since the last saved change, with finite cookie capacity. It cannot restore permanent accounts or sync across devices.
+
+The live link points to the submitted deployment. To review this copy, build the frontend and start FastAPI with a fresh database as described below. Then open [the local learning path](http://localhost:8000/learn/#learn). With the server running and Playwright installed, `python tests/local_reviewer_smoke.py` checks the English lesson, the XP award, and course switching. `python tests/local_ui_smoke.py` checks loading recovery and both themes at desktop and mobile widths.
 
 Run the full verification suite locally from the repository root:
 

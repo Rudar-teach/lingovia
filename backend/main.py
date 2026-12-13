@@ -19,7 +19,7 @@ from . import guest_recovery, accounts, fieldwork, hints, rules, passport
 from .accounts import POLICY
 from .catalog import COURSES, catalog
 from .db import ROOT
-from .hosted_db import delete_learner
+from .hosted_db import account_storage_available, delete_learner
 from .preview_cache import cached_preview
 from .security import allow_request, router
 from .seed import populate, seed, today
@@ -169,7 +169,10 @@ def select_course(course_id: int, request: Request):
     if course_id not in COURSES:
         raise HTTPException(404, "Course not found.")
     with learner_database(request, write=True) as db:
-        db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (course_id,))
+        if db.execute("SELECT digest FROM account").fetchone()[0] == b"demo":
+            accounts.select_demo_course(db, course_id)
+        else:
+            db.execute("UPDATE enrollment SET course_id=? WHERE learner_id=1", (course_id,))
     return {"course_id": course_id}
 
 
@@ -210,7 +213,10 @@ def dashboard(request: Request, response: Response, course_id: int = 1):
     if course_id not in COURSES:
         raise HTTPException(404, "Course not found.")
     if on_vercel and not request.state.visitor and not accounts.identity(request):
-        return cached_preview(today(), preview, course_id)
+        return {
+            **cached_preview(today(), preview, course_id),
+            "cloud_unavailable": not account_storage_available(),
+        }
     try:
         with learner_database(request) as db:
             accepted = db.execute(
@@ -228,7 +234,7 @@ def dashboard(request: Request, response: Response, course_id: int = 1):
             }
     except HTTPException as error:
         if error.status_code == 503:
-            return {**cached_preview(today(), preview, course_id), "temporary": True}
+            return {**cached_preview(today(), preview, course_id), "cloud_unavailable": True}
         if error.status_code == 401:
             response.delete_cookie(
                 accounts.COOKIE, httponly=True, secure=on_vercel, samesite="strict"

@@ -712,17 +712,14 @@ export function Player({
               {error}
             </p>
           )}
+          <button className="primary completion-cta wide" onClick={exit}>
+            Back to learning path <ArrowRight size={17} />
+          </button>
           {!timedOut && !!session.next_lesson_id && startNext && (
-            <button className="primary wide completion-cta" onClick={continueToNext} disabled={busy}>
+            <button className="secondary wide" onClick={continueToNext} disabled={busy}>
               {busy ? "Starting lesson…" : "Start next lesson"} <ArrowRight size={17} />
             </button>
           )}
-          <button
-            className={`${!timedOut && session.next_lesson_id && startNext ? "secondary" : "primary completion-cta"} wide`}
-            onClick={exit}
-          >
-            Back to learning path <ArrowRight size={17} />
-          </button>
           <div className="completion-mission">
             <p className="completion-mission-title">
               <span className="mission-optional">Optional</span>
