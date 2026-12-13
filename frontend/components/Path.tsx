@@ -12,6 +12,7 @@ import {
   Star,
   Timer,
 } from "lucide-react";
+import { PipCompass } from "./PipCompass";
 import { artForUnit, UnitIllustration } from "./TravelDetails";
 import type { Skill, Unit } from "../lib/api";
 
@@ -72,6 +73,7 @@ export function LearningPath({
   }
 
   return (
+    <>
     <section className="path-column" aria-label="Course units">
       <div className="map-title continuous-bar">
         <div>
@@ -376,6 +378,8 @@ export function LearningPath({
         );
       })}
     </section>
+    <PipCompass units={units} targets={unitRefs} jump={jumpTo} />
+    </>
   );
 }
 
