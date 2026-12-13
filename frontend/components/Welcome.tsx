@@ -310,7 +310,8 @@ export function Welcome() {
               </a>
             )}
             <a className="tour-entry" href="/guides/">
-              Video &amp; audio guides
+              <Play size={15} fill="currentColor" aria-hidden="true" />
+              <span>Video &amp; audio guides</span>
             </a>
           </div>
         </div>

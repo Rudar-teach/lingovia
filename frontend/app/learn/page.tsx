@@ -31,7 +31,6 @@ import {
   Sparkles,
   Trash2,
   Trophy,
-  Users,
   X,
   Zap,
 } from "lucide-react";
@@ -75,12 +74,6 @@ const ConjugationModal = dynamic(() =>
 );
 const StoriesModal = dynamic(() =>
   import("../../components/LearningExtras").then((m) => m.StoriesModal),
-);
-const InviteCode = dynamic(() =>
-  import("../../components/LearningExtras").then((m) => m.InviteCode),
-);
-const ClassroomModal = dynamic(() =>
-  import("../../components/LearningExtras").then((m) => m.ClassroomModal),
 );
 const GemsModal = dynamic(() =>
   import("../../components/LearningExtras").then((m) => m.GemsModal),
@@ -376,12 +369,6 @@ export default function Home() {
                 Back to path
               </a>
             </div>
-            <button type="button" className="secondary" onClick={() => setModal("classroom")}>
-              <Users size={16} /> Friends &amp; Classrooms
-            </button>
-            {modal === "classroom" && (
-              <ClassroomModal data={data} close={() => setModal("")} updated={() => setReload((v) => v + 1)} />
-            )}
             <section className="panel full-board">
               <span className="league-emblem">
                 <Shield fill="currentColor" />
@@ -530,6 +517,8 @@ export default function Home() {
                 setIndex={setUnit}
                 start={start}
                 busy={busy}
+                xp={l.xp}
+                courseId={data.course.id}
                 openGuide={(u, num) => setGuideUnit({ unit: u, num })}
                 testOutUnit={(u) =>
                   setPracticeSpec({
@@ -558,9 +547,16 @@ export default function Home() {
                 <PipCompass
                   units={data.units}
                   targets={unitTargets}
+                  xp={l.xp}
+                  courseId={data.course.id}
+                  busy={busy}
                   jump={(next) => {
                     setUnit(next);
                     scrollToUnit(unitTargets.current[next]);
+                  }}
+                  onStartNext={(skill, nextUnit) => {
+                    setUnit(nextUnit);
+                    void start(skill);
                   }}
                 />
               </Sidebar>
@@ -576,13 +572,6 @@ export default function Home() {
                 </div>
                 <h1>Leaderboard</h1>
               </div>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setModal("classroom")}
-              >
-                <Users size={16} /> Friends &amp; Classrooms
-              </button>
             </div>
             <section className="panel full-board">
               <span className="league-emblem">
@@ -603,50 +592,6 @@ export default function Home() {
                   {data.timed_best?.runs ?? 0} timed runs)
                 </p>
                 <TimedBoardRows rows={data.timed_board} />
-              </section>
-            )}
-            {(data.friends?.length ?? 0) > 0 && (
-              <section className="panel friends-board">
-                <h3>Followed Friends</h3>
-                <ul className="extras-list">
-                  {data.friends!.map((f) => (
-                    <li key={f.name} className="shop-row">
-                      <div>
-                        <b>{f.name}</b>
-                        <small>
-                          {f.course} · {f.streak}d streak · {f.xp} XP
-                        </small>
-                      </div>
-                      <button
-                        type="button"
-                        className="text-link"
-                        onClick={async () => {
-                          await api("/friends/remove", "POST", { name: f.name });
-                          setReload((v) => v + 1);
-                        }}
-                      >
-                        Unfollow
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {(data.classrooms?.length ?? 0) > 0 && (
-              <section className="panel classroom-board">
-                <h3>Your Classrooms</h3>
-                <ul className="extras-list">
-                  {data.classrooms!.map((c) => (
-                    <li key={c.code} className="shop-row">
-                      <div>
-                        <b>{c.name}</b>
-                        <small>{c.members.length} {c.members.length === 1 ? "member" : "members"}</small>
-                        {data.social_available && <InviteCode code={c.code} />}
-                        {data.social_available && <p>{c.members.map((m) => m.name).join(", ")}</p>}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
               </section>
             )}
           </>
@@ -1202,13 +1147,6 @@ export default function Home() {
           storiesDone={data.stories_done ?? []}
           close={() => setModal("")}
           completed={() => setReload((v) => v + 1)}
-        />
-      )}
-      {modal === "classroom" && (
-        <ClassroomModal
-          data={data}
-          close={() => setModal("")}
-          updated={() => setReload((v) => v + 1)}
         />
       )}
       {guideUnit && (

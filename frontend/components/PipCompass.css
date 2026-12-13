@@ -4,12 +4,39 @@
   grid-column: 1 / -1;
   min-width: 0;
   border: 1px solid var(--border);
-  background: var(--surface);
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--surface) 92%, var(--green) 8%),
+      var(--surface)
+    );
   color: var(--ink);
   border-radius: 20px;
   padding: 16px;
   text-align: center;
-  box-shadow: 0 3px var(--border);
+  box-shadow:
+    0 10px 24px rgba(18, 42, 26, 0.09),
+    0 3px var(--border),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+[data-theme="dark"] .sidebar .pip-compass {
+  background:
+    linear-gradient(
+      165deg,
+      rgba(27, 47, 34, 0.96),
+      var(--surface)
+    );
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.36),
+    0 3px var(--border),
+    inset 0 1px 0 rgba(120, 230, 140, 0.14);
+}
+.sidebar .pip-compass.is-unlocking {
+  border-color: var(--green);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--green) 26%, transparent),
+    0 12px 28px color-mix(in srgb, var(--green) 22%, transparent);
 }
 
 .dashboard-grid:has(.pip-compass) .unit-block { scroll-margin-top: 100px; }
@@ -26,78 +53,288 @@ body:has(.pip-compass) > .pip-help .pip-chat {
   position: static;
 }
 
+.pip-compass-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
 .pip-compass h2 {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 9px;
-  font-size: 19px;
-  margin: 0 0 12px;
+  gap: 8px;
+  font-size: 18px;
+  margin: 0;
 }
 .pip-compass h2 svg { color: var(--green-text); }
+.pip-xp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gold) 22%, var(--surface-soft));
+  color: #704b00;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  font-size: 12px;
+  font-weight: 900;
+}
+.pip-xp-chip em {
+  font-style: normal;
+  color: var(--green-text);
+  margin-left: 2px;
+}
+[data-theme="dark"] .pip-xp-chip {
+  background: rgba(255, 200, 0, 0.16);
+  color: #ffe066;
+}
+[data-theme="dark"] .pip-xp-chip em {
+  color: #9ff064;
+}
+
 .pip-compass small { color: var(--muted); font-weight: 750; }
+.pip-unit-title {
+  margin-top: 2px;
+  font-size: 15px;
+}
+
 .pip-chart {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   height: 196px;
   border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--green) 24%, var(--border));
   background: var(--surface-soft);
-  margin-bottom: 12px;
+  box-shadow: inset 0 2px 10px rgba(15, 36, 22, 0.08);
+  margin-bottom: 10px;
 }
 .pip-chart::before {
   content: "";
   position: absolute;
   inset: -10px;
   background: url("/art/terrain.webp") center / cover;
-  opacity: .85;
+  opacity: .82;
 }
-[data-theme="dark"] .pip-chart::before { opacity: .14; }
-.pip-chart img { position: absolute; height: auto; }
-.pip-chart img:first-child { right: 5%; top: 5%; }
-.pip-chart img:nth-child(2) { left: 4%; top: 40%; }
-.pip-chart img:nth-child(3) { right: 6%; bottom: 2%; }
+[data-theme="dark"] .pip-chart::before { opacity: .16; }
+
+.pip-grid-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--green) 11%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--green) 11%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.55;
+}
+
+.pip-chart img { position: absolute; height: auto; pointer-events: none; }
+.pip-chart img:first-of-type { right: 5%; top: 5%; }
+.pip-chart img:nth-of-type(2) { left: 4%; top: 40%; }
+.pip-chart img:nth-of-type(3) { right: 6%; bottom: 2%; }
 .pip-chart svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   fill: none;
-  stroke: var(--green-text);
   stroke-width: 3;
-  stroke-dasharray: 2 7;
   stroke-linecap: round;
 }
-.pip-chart button {
+.pip-chart svg path.route-lit {
+  stroke: var(--green);
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--green) 55%, transparent));
+}
+.pip-chart svg path.route-dim {
+  stroke: var(--muted);
+  stroke-dasharray: 2 7;
+  opacity: 0.6;
+}
+
+.pip-chart button.pip-stop-node {
   position: absolute;
   translate: -50% -50%;
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink);
+  display: inline-grid;
+  place-items: center;
   font-weight: 950;
-  border: 2px solid var(--muted);
-  box-shadow: 0 3px var(--muted);
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
 }
-.pip-chart button[aria-current] {
+.pip-chart button.pip-stop-node.completed {
+  background: color-mix(in srgb, var(--green) 22%, var(--surface));
+  color: var(--green-text);
+  border: 2px solid var(--green-ink);
+  box-shadow: 0 3px var(--green-ink);
+}
+.pip-chart button.pip-stop-node.next {
   background: var(--green);
   color: var(--green-ink);
-  border-color: var(--green-ink);
-  box-shadow: 0 3px var(--green-ink), 0 0 0 6px color-mix(in srgb, var(--green) 30%, transparent);
+  border: 2px solid var(--green-ink);
+  box-shadow:
+    0 3px var(--green-ink),
+    0 0 0 6px color-mix(in srgb, var(--green) 30%, transparent);
 }
-.pip-chart button:is(:focus-visible, :hover) {
+.pip-chart button.pip-stop-node.locked {
+  background: var(--surface);
+  color: var(--muted);
+  border: 2px solid var(--border);
+  box-shadow: 0 3px var(--border);
+}
+.pip-chart button.pip-stop-node[aria-current]:not(.next) {
+  outline: 2px solid var(--blue-text);
+  outline-offset: 2px;
+}
+.pip-chart button.pip-stop-node:is(:focus-visible, :hover) {
   outline: 3px solid var(--blue-text);
   outline-offset: 4px;
+  transform: scale(1.06);
 }
+
+.pip-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.legend-pill i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.legend-pill.done i {
+  background: color-mix(in srgb, var(--green) 35%, var(--surface));
+  border: 2px solid var(--green-ink);
+}
+.legend-pill.next i {
+  background: var(--green);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--green) 30%, transparent);
+}
+.legend-pill.locked i {
+  background: var(--surface-soft);
+  border: 2px solid var(--muted);
+}
+
+.pip-next-stop {
+  margin-top: 12px;
+  width: 100%;
+  min-height: 54px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "eyebrow go"
+    "main go";
+  align-items: center;
+  text-align: left;
+  gap: 2px 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--green);
+  border-bottom-width: 4px;
+  background: color-mix(in srgb, var(--green) 14%, var(--surface));
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.18s ease, box-shadow 0.2s ease;
+}
+.pip-next-stop:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--green) 22%, var(--surface));
+  transform: translateY(-1px);
+}
+.pip-next-stop:focus-visible {
+  outline: 3px solid var(--blue-text);
+  outline-offset: 2px;
+}
+.pip-next-eyebrow {
+  grid-area: eyebrow;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--green-text);
+}
+.pip-next-main {
+  grid-area: main;
+  display: grid;
+}
+.pip-next-main strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.pip-next-main small {
+  font-size: 12px;
+}
+.pip-next-go {
+  grid-area: go;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--green);
+  color: var(--green-ink);
+}
+[data-theme="dark"] .pip-next-stop {
+  background: rgba(88, 204, 2, 0.14);
+  color: #eff6f0;
+}
+[data-theme="dark"] .pip-next-eyebrow {
+  color: #9ff064;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .pip-compass h2 svg { animation: pip-north 6s ease-in-out infinite alternate; }
   .pip-chart::before { animation: pip-drift 24s ease-in-out infinite alternate; }
+  .pip-chart button.pip-stop-node.next.just-unlocked,
+  .pip-next-stop.just-unlocked {
+    animation: pip-unlock-beacon 1.3s ease-out 1;
+  }
   .pip-compass:is(:hover, :focus-within) h2 svg {
     animation-play-state: paused;
   }
   .pip-compass:is(:hover, :focus-within) .pip-chart::before { animation-play-state: paused; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .pip-chart button.pip-stop-node,
+  .pip-next-stop,
+  .sidebar .pip-compass {
+    transition: none;
+  }
+  .pip-chart button.pip-stop-node:is(:focus-visible, :hover),
+  .pip-next-stop:hover:not(:disabled) {
+    transform: none;
+  }
+}
 @keyframes pip-north { from { rotate: -12deg; } to { rotate: 9deg; } }
 @keyframes pip-drift { to { transform: translate(6px, -4px); } }
-
+@keyframes pip-unlock-beacon {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 65%, transparent);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--green) 20%, transparent);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 15%, transparent);
+  }
+}

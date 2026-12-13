@@ -37,6 +37,8 @@ export function LearningPath({
   setIndex,
   start,
   busy,
+  xp = 0,
+  courseId = 1,
   openGuide,
   testOutUnit,
   shareSprint,
@@ -49,6 +51,8 @@ export function LearningPath({
   setIndex: (v: number) => void;
   start: (s: Skill, mode?: "normal" | "timed" | "legendary") => void;
   busy: boolean;
+  xp?: number;
+  courseId?: number;
   openGuide?: (unit: Unit, unitNum: number) => void;
   testOutUnit?: (unit: Unit) => void;
   shareSprint?: (s: Skill) => void;
@@ -59,9 +63,15 @@ export function LearningPath({
   const mounted = useRef(false);
   const nextSkill = units
     .flatMap((u, unitIndex) =>
-      u.skills.map((skill) => ({ skill, unitIndex })),
+      u.skills.map((skill) => ({ skill, unitIndex, unitTitle: u.title })),
     )
     .find((entry) => entry.skill.status === "available");
+  const allSkills = units.flatMap((u) => u.skills);
+  const completedCount = allSkills.filter((s) => s.status === "completed").length;
+  const lockedCount = Math.max(
+    0,
+    allSkills.length - completedCount - (nextSkill ? 1 : 0),
+  );
 
   useEffect(() => {
     if (!mounted.current) {
@@ -117,6 +127,30 @@ export function LearningPath({
             </button>
           </span>
         </div>
+        {nextSkill && (
+          <button
+            type="button"
+            className="mobile-next-stop"
+            aria-label={`Next stop: ${nextSkill.skill.title} in Unit ${nextSkill.unitIndex + 1}`}
+            disabled={busy}
+            onClick={() => {
+              setIndex(nextSkill.unitIndex);
+              start(nextSkill.skill);
+            }}
+          >
+            <img src="/art/pip.webp" width="28" height="28" alt="" />
+            <span className="mobile-next-body">
+              <small>
+                Next stop · Unit {nextSkill.unitIndex + 1} · {xp} XP
+              </small>
+              <strong>{nextSkill.skill.title}</strong>
+              <span className="mobile-next-counts">
+                {completedCount} completed · 1 next · {lockedCount} locked
+              </span>
+            </span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        )}
       </div>
       {units.map((unit, uIdx) => {
         const done = unit.skills.filter((s) => s.status === "completed").length;
@@ -317,6 +351,14 @@ export function LearningPath({
                       </span>
                     )}
                     <div className="station-label">
+                      <span
+                        className={
+                          "trail-state " +
+                          (active ? "is-next" : completed ? "is-done" : "is-locked")
+                        }
+                      >
+                        {active ? "Next" : completed ? "Completed" : "Locked"}
+                      </span>
                       <h3>{s.title}</h3>
                       {active ? (
                         <div className="station-actions">
@@ -403,9 +445,7 @@ export function LearningPath({
                             )}
                           </div>
                         </>
-                      ) : (
-                        <span>Locked</span>
-                      )}
+                      ) : null}
                     </div>
                   </div>
                 );

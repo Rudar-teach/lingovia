@@ -59,5 +59,11 @@ describe("LearningPath", () => {
 
     await user.click(screen.getByRole("button", { name: /Continue learning/i }));
     expect(setIndex).toHaveBeenCalledWith(0);
+
+    expect(screen.getByText("Next")).toBeInTheDocument();
+    expect(screen.getByText("Completed")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Next stop: At the café in Unit 1/i }));
+    expect(start).toHaveBeenCalledWith(UNITS[0].skills[1]);
   });
 });
