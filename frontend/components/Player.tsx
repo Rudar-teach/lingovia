@@ -94,27 +94,51 @@ export function Player({
   const [showClip, setShowClip] = useState(initial.position === 0);
   const titleLower = session.title.toLowerCase();
   const lessonClip =
-    session.language === "Japanese"
+    session.language === "Japanese" && opensUnit
       ? "/media/japanese-tracing.webm"
-      : session.language === "Korean"
+      : session.language === "Korean" && opensUnit
         ? "/media/korean-tracing.webm"
-        : /café|coffee|tea|drink/.test(titleLower)
-          ? "/media/cafe-ordering-tracing.webm"
-          : /station|train|ticket|bus|subway|rail/.test(titleLower)
-            ? "/media/station-tickets-tracing.webm"
-            : /bakery|market|shop|sweet|meal|bill|lunch/.test(titleLower)
-              ? "/media/bakery-market-tracing.webm"
-              : /direction|way|hotel|piazza|city/.test(titleLower)
-                ? "/media/travel-directions-tracing.webm"
-                : session.language === "Spanish"
-                  ? "/media/spanish-phrase-tracing.webm"
-                  : session.language === "French"
-                    ? "/media/french-phrase-tracing.webm"
-                    : session.language === "English" || session.language === "British English"
-                      ? "/media/english-phrase-tracing.webm"
-                      : opensUnit
-                        ? "/media/italian-phrase-tracing.webm"
-                        : "/media/greetings-intro-tracing.webm";
+        : /number|count|essential/.test(titleLower)
+          ? "/media/numbers-counting-tracing.webm"
+          : /time|schedule|clock/.test(titleLower)
+            ? "/media/time-schedules-tracing.webm"
+            : /weather|season/.test(titleLower)
+              ? "/media/weather-seasons-tracing.webm"
+              : /hotel|check into/.test(titleLower)
+                ? "/media/hotel-checkin-tracing.webm"
+                : /shop|cloth/.test(titleLower)
+                  ? "/media/shopping-clothes-tracing.webm"
+                  : /health|pharmac/.test(titleLower)
+                    ? "/media/health-pharmacy-tracing.webm"
+                    : /work|study/.test(titleLower)
+                      ? "/media/work-study-tracing.webm"
+                      : /hobb|weekend|plan/.test(titleLower)
+                        ? "/media/hobbies-weekend-tracing.webm"
+                        : /lunch|dinner|table|bill|food|meal/.test(titleLower)
+                          ? "/media/food-dining-tracing.webm"
+                          : /memor|opinion|story|review/.test(titleLower)
+                            ? "/media/past-opinions-tracing.webm"
+                            : /café|coffee|tea|drink/.test(titleLower)
+                              ? "/media/cafe-ordering-tracing.webm"
+                              : /station|train|ticket|bus|subway|rail/.test(titleLower)
+                                ? "/media/station-tickets-tracing.webm"
+                                : /bakery|market|sweet/.test(titleLower)
+                                  ? "/media/bakery-market-tracing.webm"
+                                  : /direction|way|piazza|city/.test(titleLower)
+                                    ? "/media/travel-directions-tracing.webm"
+                                    : session.language === "Japanese"
+                                      ? "/media/japanese-tracing.webm"
+                                      : session.language === "Korean"
+                                        ? "/media/korean-tracing.webm"
+                                        : session.language === "Spanish"
+                                          ? "/media/spanish-phrase-tracing.webm"
+                                          : session.language === "French"
+                                            ? "/media/french-phrase-tracing.webm"
+                                            : session.language === "English" || session.language === "British English"
+                                              ? "/media/english-phrase-tracing.webm"
+                                              : opensUnit
+                                                ? "/media/italian-phrase-tracing.webm"
+                                                : "/media/greetings-intro-tracing.webm";
   const [audioOn, setAudioOn] = useState(() =>
     typeof window !== "undefined"
       ? localStorage.getItem("lingovia-audio") !== "off"
