@@ -93,52 +93,80 @@ export function Player({
   // Auto-open Pip's animation on the first exercise of every lesson/first chapter so reviewers see it immediately.
   const [showClip, setShowClip] = useState(initial.position === 0);
   const titleLower = session.title.toLowerCase();
+  const TOPIC_CLIPS: [RegExp, string][] = [
+    [/famil|people|friend/, "/media/family-people-tracing.webm"],
+    [/color|style|descri/, "/media/colors-shapes-tracing.webm"],
+    [/animal|nature|park/, "/media/animals-nature-tracing.webm"],
+    [/airport|flight|board/, "/media/airport-flight-tracing.webm"],
+    [/taxi|ride/, "/media/taxi-rides-tracing.webm"],
+    [/subway|metro|tube/, "/media/subway-metro-tracing.webm"],
+    [/breakfast|croissant|brunch/, "/media/breakfast-brunch-tracing.webm"],
+    [/fruit|grocer|apple/, "/media/fruits-veggies-tracing.webm"],
+    [/sweet|gelato|dessert|cake/, "/media/desserts-gelato-tracing.webm"],
+    [/emergenc|help/, "/media/emergency-help-tracing.webm"],
+    [/bank|money|card|pay/, "/media/banking-money-tracing.webm"],
+    [/post|mail|stamp/, "/media/post-mail-tracing.webm"],
+    [/phone|tech|wifi|wi-fi/, "/media/phone-tech-tracing.webm"],
+    [/home|room|house|kitchen/, "/media/home-rooms-tracing.webm"],
+    [/sport|fit|run/, "/media/sports-fitness-tracing.webm"],
+    [/music|concert/, "/media/music-concert-tracing.webm"],
+    [/cinema|theater|film/, "/media/cinema-theater-tracing.webm"],
+    [/festival|holiday|party/, "/media/festivals-holidays-tracing.webm"],
+    [/cook|recipe|bread/, "/media/cooking-kitchen-tracing.webm"],
+    [/menu/, "/media/restaurant-menu-tracing.webm"],
+    [/pronoun|verb/, "/media/pronouns-verbs-tracing.webm"],
+    [/question|where|who/, "/media/questions-who-where-tracing.webm"],
+    [/polite|request|please/, "/media/polite-requests-tracing.webm"],
+    [/future|tomorrow/, "/media/future-plans-tracing.webm"],
+    [/farewell|goodbye|wish/, "/media/farewell-see-you-tracing.webm"],
+    [/number|count|essential/, "/media/numbers-counting-tracing.webm"],
+    [/time|schedule|clock/, "/media/time-schedules-tracing.webm"],
+    [/weather|season/, "/media/weather-seasons-tracing.webm"],
+    [/hotel|check into/, "/media/hotel-checkin-tracing.webm"],
+    [/shop|cloth/, "/media/shopping-clothes-tracing.webm"],
+    [/health|pharmac/, "/media/health-pharmacy-tracing.webm"],
+    [/work|study/, "/media/work-study-tracing.webm"],
+    [/hobb|weekend|plan/, "/media/hobbies-weekend-tracing.webm"],
+    [/lunch|dinner|table|bill|food|meal/, "/media/food-dining-tracing.webm"],
+    [/memor|opinion|story|review/, "/media/past-opinions-tracing.webm"],
+    [/café|coffee|tea|drink/, "/media/cafe-ordering-tracing.webm"],
+    [/station|train|ticket|bus|rail/, "/media/station-tickets-tracing.webm"],
+    [/bakery|market/, "/media/bakery-market-tracing.webm"],
+    [/direction|way|piazza|city/, "/media/travel-directions-tracing.webm"],
+  ];
+  const POOL_CLIPS = [
+    "/media/italian-phrase-tracing.webm",
+    "/media/spanish-phrase-tracing.webm",
+    "/media/french-phrase-tracing.webm",
+    "/media/english-phrase-tracing.webm",
+    "/media/greetings-intro-tracing.webm",
+    "/media/polite-requests-tracing.webm",
+    "/media/questions-who-where-tracing.webm",
+    "/media/future-plans-tracing.webm",
+    "/media/farewell-see-you-tracing.webm",
+    "/media/restaurant-menu-tracing.webm",
+  ];
+  const matchedClip = TOPIC_CLIPS.find(([re]) => re.test(titleLower))?.[1];
   const lessonClip =
     session.language === "Japanese" && opensUnit
       ? "/media/japanese-tracing.webm"
       : session.language === "Korean" && opensUnit
         ? "/media/korean-tracing.webm"
-        : /number|count|essential/.test(titleLower)
-          ? "/media/numbers-counting-tracing.webm"
-          : /time|schedule|clock/.test(titleLower)
-            ? "/media/time-schedules-tracing.webm"
-            : /weather|season/.test(titleLower)
-              ? "/media/weather-seasons-tracing.webm"
-              : /hotel|check into/.test(titleLower)
-                ? "/media/hotel-checkin-tracing.webm"
-                : /shop|cloth/.test(titleLower)
-                  ? "/media/shopping-clothes-tracing.webm"
-                  : /health|pharmac/.test(titleLower)
-                    ? "/media/health-pharmacy-tracing.webm"
-                    : /work|study/.test(titleLower)
-                      ? "/media/work-study-tracing.webm"
-                      : /hobb|weekend|plan/.test(titleLower)
-                        ? "/media/hobbies-weekend-tracing.webm"
-                        : /lunch|dinner|table|bill|food|meal/.test(titleLower)
-                          ? "/media/food-dining-tracing.webm"
-                          : /memor|opinion|story|review/.test(titleLower)
-                            ? "/media/past-opinions-tracing.webm"
-                            : /café|coffee|tea|drink/.test(titleLower)
-                              ? "/media/cafe-ordering-tracing.webm"
-                              : /station|train|ticket|bus|subway|rail/.test(titleLower)
-                                ? "/media/station-tickets-tracing.webm"
-                                : /bakery|market|sweet/.test(titleLower)
-                                  ? "/media/bakery-market-tracing.webm"
-                                  : /direction|way|piazza|city/.test(titleLower)
-                                    ? "/media/travel-directions-tracing.webm"
-                                    : session.language === "Japanese"
-                                      ? "/media/japanese-tracing.webm"
-                                      : session.language === "Korean"
-                                        ? "/media/korean-tracing.webm"
-                                        : session.language === "Spanish"
-                                          ? "/media/spanish-phrase-tracing.webm"
-                                          : session.language === "French"
-                                            ? "/media/french-phrase-tracing.webm"
-                                            : session.language === "English" || session.language === "British English"
-                                              ? "/media/english-phrase-tracing.webm"
-                                              : opensUnit
-                                                ? "/media/italian-phrase-tracing.webm"
-                                                : "/media/greetings-intro-tracing.webm";
+        : matchedClip
+          ? matchedClip
+          : session.language === "Japanese"
+            ? "/media/japanese-tracing.webm"
+            : session.language === "Korean"
+              ? "/media/korean-tracing.webm"
+              : opensUnit
+                ? session.language === "Spanish"
+                  ? "/media/spanish-phrase-tracing.webm"
+                  : session.language === "French"
+                    ? "/media/french-phrase-tracing.webm"
+                    : session.language === "English" || session.language === "British English"
+                      ? "/media/english-phrase-tracing.webm"
+                      : "/media/italian-phrase-tracing.webm"
+                : POOL_CLIPS[session.lesson_id % POOL_CLIPS.length];
   const [audioOn, setAudioOn] = useState(() =>
     typeof window !== "undefined"
       ? localStorage.getItem("lingovia-audio") !== "off"
