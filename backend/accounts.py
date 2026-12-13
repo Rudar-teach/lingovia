@@ -134,11 +134,47 @@ def set_session(db, key, response, namespace="accounts"):
     )
 
 
+def _copy_demo_rows(target_db, demo_db):
+    demo_learner = demo_db.execute("SELECT xp, gems, goal FROM learners WHERE id=1").fetchone()
+    if demo_learner:
+        target_db.execute(
+            "UPDATE learners SET xp=?, gems=?, goal=? WHERE id=1",
+            (demo_learner["xp"], demo_learner["gems"], demo_learner["goal"]),
+        )
+    for row in demo_db.execute("SELECT skill_id, day FROM completions WHERE learner_id=1"):
+        target_db.execute("INSERT OR IGNORE INTO completions VALUES (1,?,?)", (row["skill_id"], row["day"]))
+    for row in demo_db.execute("SELECT skill_id, day FROM legendary_completions WHERE learner_id=1"):
+        target_db.execute("INSERT OR IGNORE INTO legendary_completions VALUES (1,?,?)", (row["skill_id"], row["day"]))
+    for row in demo_db.execute("SELECT skill_id, crowns FROM skill_crowns WHERE learner_id=1"):
+        target_db.execute("INSERT OR REPLACE INTO skill_crowns VALUES (1,?,?)", (row["skill_id"], row["crowns"]))
+    for row in demo_db.execute("SELECT day, xp FROM activity WHERE learner_id=1"):
+        target_db.execute("INSERT OR REPLACE INTO activity VALUES (1,?,?)", (row["day"], row["xp"]))
+    for row in demo_db.execute("SELECT * FROM timed_runs WHERE learner_id=1"):
+        target_db.execute(
+            "INSERT OR IGNORE INTO timed_runs VALUES (?,?,?,?,?,?,?,?,?,?)",
+            tuple(row),
+        )
+    for row in demo_db.execute("SELECT course_id, phrase, translation, created_at FROM bookmarks WHERE learner_id=1"):
+        target_db.execute(
+            "INSERT OR IGNORE INTO bookmarks(learner_id,course_id,phrase,translation,created_at) VALUES (1,?,?,?,?)",
+            (row["course_id"], row["phrase"], row["translation"], row["created_at"]),
+        )
+
+
 def _copy_demo_progress(request, target_db):
     acct = identity(request)
-    if not acct or acct[2] != "demos":
+    if not acct:
         return
     key, token, namespace = acct
+    if namespace == "practice":
+        practice = getattr(request.state, "practice", None)
+        if not practice or not practice[3]:
+            return
+        with guest_recovery.database(request, False) as demo_db:
+            _copy_demo_rows(target_db, demo_db)
+        return
+    if namespace != "demos":
+        return
     try:
         with account_db(key, False, namespace=namespace) as demo_db:
             valid = demo_db.execute(
@@ -147,30 +183,7 @@ def _copy_demo_progress(request, target_db):
             ).fetchone()
             if not valid:
                 return
-            demo_learner = demo_db.execute("SELECT xp, gems, goal FROM learners WHERE id=1").fetchone()
-            if demo_learner:
-                target_db.execute(
-                    "UPDATE learners SET xp=?, gems=?, goal=? WHERE id=1",
-                    (demo_learner["xp"], demo_learner["gems"], demo_learner["goal"]),
-                )
-            for row in demo_db.execute("SELECT skill_id, day FROM completions WHERE learner_id=1"):
-                target_db.execute("INSERT OR IGNORE INTO completions VALUES (1,?,?)", (row["skill_id"], row["day"]))
-            for row in demo_db.execute("SELECT skill_id, day FROM legendary_completions WHERE learner_id=1"):
-                target_db.execute("INSERT OR IGNORE INTO legendary_completions VALUES (1,?,?)", (row["skill_id"], row["day"]))
-            for row in demo_db.execute("SELECT skill_id, crowns FROM skill_crowns WHERE learner_id=1"):
-                target_db.execute("INSERT OR REPLACE INTO skill_crowns VALUES (1,?,?)", (row["skill_id"], row["crowns"]))
-            for row in demo_db.execute("SELECT day, xp FROM activity WHERE learner_id=1"):
-                target_db.execute("INSERT OR REPLACE INTO activity VALUES (1,?,?)", (row["day"], row["xp"]))
-            for row in demo_db.execute("SELECT * FROM timed_runs WHERE learner_id=1"):
-                target_db.execute(
-                    "INSERT OR IGNORE INTO timed_runs VALUES (?,?,?,?,?,?,?,?,?,?)",
-                    tuple(row),
-                )
-            for row in demo_db.execute("SELECT course_id, phrase, translation, created_at FROM bookmarks WHERE learner_id=1"):
-                target_db.execute(
-                    "INSERT OR IGNORE INTO bookmarks(learner_id,course_id,phrase,translation,created_at) VALUES (1,?,?,?,?)",
-                    (row["course_id"], row["phrase"], row["translation"], row["created_at"]),
-                )
+            _copy_demo_rows(target_db, demo_db)
     except HTTPException:
         return
 
@@ -228,16 +241,26 @@ def signup(body: Registration, response: Response, request: Request):
     if not allow_request("signup:" + request.state.client_key, 10, 300):
         raise HTTPException(429, "Please try again later.")
     key = fingerprint(body.username.lower())
-    with account_db(key, True, True) as db:
-        if db.execute("SELECT 1 FROM account").fetchone():
-            raise HTTPException(409, "Choose another username or log in.")
-        salt = secrets.token_bytes(16)
-        _initialize_learner(
-            db, body.username, salt, password_digest(body.password, salt), body.course_id
-        )
-        if body.migrate_demo:
-            _copy_demo_progress(request, db)
-        set_session(db, key, response)
+    try:
+        with account_db(key, True, True) as db:
+            if db.execute("SELECT 1 FROM account").fetchone():
+                raise HTTPException(409, "Choose another username or log in.")
+            salt = secrets.token_bytes(16)
+            _initialize_learner(
+                db, body.username, salt, password_digest(body.password, salt), body.course_id
+            )
+            if body.migrate_demo:
+                _copy_demo_progress(request, db)
+            set_session(db, key, response)
+    except HTTPException as error:
+        if error.status_code != 503 or not HOSTED:
+            raise
+        with guest_recovery.database(
+            request, True, key, display_name=body.username, is_demo=False
+        ) as db:
+            _initialize_learner(db, body.username, b"", b"", body.course_id)
+            if body.migrate_demo:
+                _copy_demo_progress(request, db)
     return {"username": body.username}
 
 
@@ -247,6 +270,7 @@ def google_auth(body: GoogleAuth, request: Request, response: Response):
         raise HTTPException(429, "Too many sign-in attempts. Try again later.")
     user = verify_firebase_token(body.id_token)
     key = fingerprint("firebase:" + user["uid"])
+    blob_unavailable = False
     try:
         with account_db(key, True) as db:
             row = db.execute("SELECT username FROM account WHERE id=1").fetchone()
@@ -254,21 +278,39 @@ def google_auth(body: GoogleAuth, request: Request, response: Response):
                 set_session(db, key, response)
                 return {"username": row["username"], "needs_consent": False}
     except HTTPException as exc:
-        if exc.status_code != 401:
+        if exc.status_code == 503 and HOSTED:
+            blob_unavailable = True
+        elif exc.status_code != 401:
             raise
+    if blob_unavailable:
+        practice = getattr(request.state, "practice", None)
+        if practice and practice[0] == key and not practice[3]:
+            return {"username": practice[2], "needs_consent": False}
     if not body.adult or not body.accepted:
         return {"username": None, "needs_consent": True, "display_name": user["name"]}
     course_id = body.course_id or 2
     if course_id not in COURSES:
         raise HTTPException(400, "Select a valid course.")
-    with account_db(key, True, True) as db:
-        if not db.execute("SELECT 1 FROM account").fetchone():
-            _initialize_learner(db, user["name"], b"", b"", course_id)
-            if body.migrate_demo:
-                _copy_demo_progress(request, db)
-        row = db.execute("SELECT username FROM account WHERE id=1").fetchone()
-        set_session(db, key, response)
-    return {"username": row["username"], "needs_consent": False}
+    if not blob_unavailable:
+        try:
+            with account_db(key, True, True) as db:
+                if not db.execute("SELECT 1 FROM account").fetchone():
+                    _initialize_learner(db, user["name"], b"", b"", course_id)
+                    if body.migrate_demo:
+                        _copy_demo_progress(request, db)
+                row = db.execute("SELECT username FROM account WHERE id=1").fetchone()
+                set_session(db, key, response)
+            return {"username": row["username"], "needs_consent": False}
+        except HTTPException as exc:
+            if exc.status_code != 503 or not HOSTED:
+                raise
+    with guest_recovery.database(
+        request, True, key, display_name=user["name"], is_demo=False
+    ) as db:
+        _initialize_learner(db, user["name"], b"", b"", course_id)
+        if body.migrate_demo:
+            _copy_demo_progress(request, db)
+    return {"username": user["name"], "needs_consent": False}
 
 
 @router.post("/login")
@@ -296,6 +338,11 @@ def login(body: Credentials, request: Request, response: Response):
                 set_session(db, key, response)
                 return {"username": row["username"]}
     except HTTPException as exc:
+        if exc.status_code == 503 and HOSTED:
+            raise HTTPException(
+                503,
+                "Password login is temporarily unavailable while cloud storage is paused. Use Continue with Google or Create account.",
+            )
         if exc.status_code != 401:
             raise
         password_digest(body.password, b"lingovia-no-user")

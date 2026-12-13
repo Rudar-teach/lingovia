@@ -362,7 +362,11 @@ export default function Home() {
               7-day streak, and hearts—no signup required. Or sign in to save
               progress across devices.
             </p>
-            {data.temporary && <p role="status">Saved accounts are temporarily unavailable. Try a separate demo in this browser.</p>}
+            {data.temporary && (
+              <p className="temporary-notice">
+                Cloud storage is currently paused — sign in with Google, create a browser account, or try the demo below.
+              </p>
+            )}
             {gateError && (
               <p className="form-error" role="alert">
                 {gateError}
@@ -446,7 +450,11 @@ export default function Home() {
         open={setModal}
       />
       <main className="shell">
-        {data.temporary && <p role="status">Temporary demo · Progress stays in this browser for 24 hours after your last activity. Exiting clears it.</p>}
+        {data.temporary && data.demo && (
+          <p className="temporary-notice">
+            Temporary demo · Progress stays in this browser for 24 hours after your last activity. Exiting clears it.
+          </p>
+        )}
         {page === "learn" && (
           <>
             <PathHeading course={data.course.name} flag={data.course.flag}>

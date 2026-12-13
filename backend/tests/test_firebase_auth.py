@@ -184,6 +184,72 @@ class FirebaseAuthTests(unittest.TestCase):
             self.assertTrue(security.allow_request("rl-test", 1, 60))
             self.assertFalse(security.allow_request("rl-test", 1, 60))
 
+    def test_blob_503_google_and_signup_fallback(self):
+        from backend import accounts, main as app_main
+
+        blob_503 = HTTPException(503, "Saved accounts are temporarily unavailable.")
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "FIREBASE_PROJECT_ID": "lingovia-7d2ca",
+                    "BLOB_READ_WRITE_TOKEN": "test-blob-token-for-hmac",
+                },
+            ),
+            patch.object(firebase_auth.http, "get", return_value=self._mock_jwks()),
+            patch.object(accounts, "HOSTED", True),
+            patch.object(app_main, "on_vercel", True),
+            patch.object(accounts, "hosted_database", side_effect=blob_503),
+        ):
+            token = _sign_token(self.private_key)
+            headers = {"X-Lingovia-Action": "1"}
+            with TestClient(app, base_url="https://testserver") as client:
+                # 1. Start demo -> falls back to encrypted browser progress cookie
+                demo = client.post("/api/auth/demo", json={"course_id": 1}, headers=headers)
+                self.assertEqual(demo.status_code, 200)
+
+                # 2. Continue with Google -> prompts 18+ consent, then creates Google session & migrates demo XP
+                step1 = client.post("/api/auth/google", json={"id_token": token}, headers=headers)
+                self.assertEqual(step1.status_code, 200)
+                self.assertTrue(step1.json()["needs_consent"])
+
+                step2 = client.post(
+                    "/api/auth/google",
+                    json={"id_token": token, "course_id": 1, "adult": True, "accepted": True, "migrate_demo": True},
+                    headers=headers,
+                )
+                self.assertEqual(step2.status_code, 200)
+                self.assertEqual(step2.json(), {"username": "Alex Rivera", "needs_consent": False})
+
+                dash = client.get("/api/dashboard").json()
+                self.assertEqual(dash["username"], "Alex Rivera")
+                self.assertFalse(dash["demo"])
+                self.assertEqual(dash["learner"]["xp"], 120)
+
+                # 3. Re-submitting Google auth keeps session without re-consent
+                relogin = client.post("/api/auth/google", json={"id_token": token}, headers=headers)
+                self.assertEqual(relogin.status_code, 200)
+                self.assertEqual(relogin.json(), {"username": "Alex Rivera", "needs_consent": False})
+
+                # 4. Standard username signup also succeeds cleanly while Blob is suspended
+                client.post("/api/auth/logout", headers=headers)
+                created = client.post(
+                    "/api/auth/signup",
+                    json={
+                        "username": "firefox_user",
+                        "password": "very-long-password-123",
+                        "course_id": 3,
+                        "adult": True,
+                        "accepted": True,
+                    },
+                    headers=headers,
+                )
+                self.assertEqual(created.status_code, 201)
+                dash2 = client.get("/api/dashboard?course_id=3").json()
+                self.assertEqual(dash2["username"], "firefox_user")
+                self.assertFalse(dash2["demo"])
+                self.assertEqual(dash2["learner"]["xp"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -33,7 +33,11 @@ def load(request):
     if token:
         try:
             raw = cipher().decrypt(token.encode(), ttl=TTL)
-            request.state.practice = json.loads(zlib.decompress(raw))
+            parsed = json.loads(zlib.decompress(raw))
+            if isinstance(parsed, list) and len(parsed) == 2:
+                request.state.practice = [parsed[0], parsed[1], "Demo visitor", True]
+            elif isinstance(parsed, list) and len(parsed) == 4:
+                request.state.practice = parsed
         except InvalidToken:
             pass
 
@@ -50,20 +54,23 @@ def save(request, response):
 
 
 @contextmanager
-def database(request, write, new_key=None):
+def database(request, write, new_key=None, display_name="Demo visitor", is_demo=True):
     with closing(sqlite3.connect(":memory:")) as db:
         db.row_factory = sqlite3.Row
         populate(db, today())
         if new_key is None:
-            key, rows = request.state.practice
-            # Rebuild from trusted course content plus authenticated guest rows.
+            key, rows, display_name, is_demo = request.state.practice
+            # Rebuild from trusted course content plus authenticated browser rows.
             for table in TABLES:
                 db.execute(f"DELETE FROM {table}")
                 values = rows.get(table)
                 if values:
                     slots = ",".join("?" for _ in values[0])
                     db.executemany(f"INSERT INTO {table} VALUES ({slots})", values)
-            db.execute("INSERT INTO account VALUES (1,'Demo visitor',?,?)", (b"", b"demo"))
+            db.execute(
+                "INSERT INTO account VALUES (1,?,?,?)",
+                (display_name, b"", b"demo" if is_demo else b"google"),
+            )
         else:
             key = new_key
         db.commit()
@@ -81,8 +88,8 @@ def database(request, write, new_key=None):
             values = [tuple(row) for row in db.execute(query)]
             if values:
                 rows[table] = values
-        raw = json.dumps([key, rows], separators=(",", ":")).encode()
+        raw = json.dumps([key, rows, display_name, bool(is_demo)], separators=(",", ":")).encode()
         token = cipher().encrypt(zlib.compress(raw)).decode()
         if len(token) > 3900:
-            raise HTTPException(409, "Temporary demo is full. Exit the demo to start again.")
+            raise HTTPException(409, "Temporary session is full. Exit to start again.")
         request.state.practice_update = token
