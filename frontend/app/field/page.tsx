@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Brand, ThemeToggle, useTheme } from "../../components/Chrome";
 import { onProgressChanged } from "../../lib/broadcast";
+import { GuideAccess } from "../../components/GuideAccess";
 import { FieldMission } from "../../components/FieldMission";
 import { FieldWorld } from "../../components/FieldWorld";
 import { FieldLab } from "../../components/FieldLab";
@@ -17,6 +18,10 @@ import {
 import "./field.css";
 
 export default function Field() {
+  return <GuideAccess passport><SignedInPassport /></GuideAccess>;
+}
+
+function SignedInPassport() {
   const [data, D] = useState<Passport | null>(null),
     [failed, F] = useState(false);
   useEffect(() => {
@@ -30,14 +35,7 @@ export default function Field() {
           );
         }
       })
-      .catch(async () => {
-        try {
-          const d = await api<{ username: string | null; demo?: boolean }>("/dashboard");
-          if (!d.username || d.demo) {
-            location.replace("/?auth=login");
-            return;
-          }
-        } catch {}
+      .catch(() => {
         if (live) F(true);
       });
     return () => {

@@ -73,7 +73,6 @@ export type Classroom = {
 export type Dashboard = {
   temporary?: boolean;
   cloud_unavailable?: boolean;
-  social_available?: boolean;
   account_id?: string;
   username: string | null;
   demo?: boolean;

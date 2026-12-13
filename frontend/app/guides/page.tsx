@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PublicNav } from "../../components/Chrome";
 import { GuideAccess } from "../../components/GuideAccess";
 import { GuideVideos } from "../../components/GuideVideos";
 
@@ -76,7 +75,6 @@ const YOUTUBE_LESSONS = [
 export default function Guides() {
   return (
     <>
-      <PublicNav />
       <GuideAccess>
       <main className="policy-page visual-guide">
         <h1>Video &amp; audio guides</h1>

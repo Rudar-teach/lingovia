@@ -14,7 +14,6 @@ import {
   Shield,
   ShoppingBag,
   Sparkles,
-  Users,
   Volume2,
   Zap,
 } from "lucide-react";
@@ -653,128 +652,6 @@ export function StoriesModal({
         <p className="extras-status" role="status">
           {status}
         </p>
-      )}
-    </Modal>
-  );
-}
-
-const socialActions = {
-  follow: { label: "Follow a friend", placeholder: "Friend’s username", button: "Follow", path: "/friends/add", limit: 32 },
-  create: { label: "Create a classroom", placeholder: "Classroom name", button: "Create", path: "/classroom/create", limit: 48 },
-  join: { label: "Join with a code", placeholder: "LINGO-XXXXXX", button: "Join", path: "/classroom/join", limit: 12 },
-};
-type SocialAction = keyof typeof socialActions;
-
-export function InviteCode({ code }: { code: string }) {
-  const [message, setMessage] = useState("");
-  const text = useRef<HTMLElement>(null);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setMessage("Copied!");
-    } catch {
-      if (text.current) window.getSelection()?.selectAllChildren(text.current);
-      setMessage("Select the code and copy it manually.");
-    }
-  }
-
-  return (
-    <div className="invite-code">
-      <code ref={text}>{code}</code>
-      <button type="button" className="secondary" onClick={copy}>Copy code</button>
-      <span role="status">{message}</span>
-    </div>
-  );
-}
-
-function SocialForm({ action, updated }: { action: SocialAction; updated: () => void }) {
-  const { label, placeholder, button, path, limit } = socialActions[action];
-  const [value, setValue] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [code, setCode] = useState("");
-  const id = "social-" + action;
-
-  async function submit() {
-    if (busy) return;
-    const input = value.trim();
-    setSuccess("");
-    if (!input) return setError("Enter " + (action === "join" ? "an invite code." : action === "create" ? "a classroom name." : "a username."));
-    if (action === "join" && !/^LINGO-[A-Z0-9]{6}$/i.test(input)) {
-      return setError("Use LINGO- followed by six letters or numbers.");
-    }
-    setError("");
-    setBusy(true);
-    try {
-      const result = await api<{ code?: string; name?: string; already_joined?: boolean }>(
-        path, "POST", action === "join" ? { code: input.toUpperCase() } : { name: input },
-      );
-      if (action === "create") {
-        setCode(result.code || "");
-        setSuccess("Created " + input + ". Share this invite code.");
-      } else if (action === "follow") {
-        setSuccess("Following " + input + ".");
-      } else {
-        setSuccess(result.already_joined ? "You’re already in this classroom." : "Joined " + result.name + ".");
-      }
-      setValue("");
-      updated();
-    } catch (e) {
-      setError(e instanceof Error && e.name === "Error" && !e.message.includes("load your lesson")
-        ? e.message : "Couldn’t complete this action. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form className="social-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <label htmlFor={id}>{label}</label>
-      <div className="social-row">
-        <input id={id} value={value} placeholder={placeholder} maxLength={limit}
-          readOnly={busy} autoComplete="off" aria-invalid={!!error} aria-describedby={id + "-result"}
-          onChange={(event) => { setValue(event.target.value); setError(""); setSuccess(""); setCode(""); }} />
-        <button type="submit" className={action === "create" ? "primary" : "secondary"} disabled={busy}>
-          {busy ? "Saving…" : button}
-        </button>
-      </div>
-      <div id={id + "-result"}>
-        <span role="alert">{error}</span>
-        <span role="status">{success}</span>
-      </div>
-      {code && <InviteCode key={code} code={code} />}
-    </form>
-  );
-}
-
-export function ClassroomModal({ data, close, updated }: {
-  data: Dashboard;
-  close: () => void;
-  updated: () => void;
-}) {
-  const paused = data.cloud_unavailable || data.temporary;
-  const guest = !data.username || data.demo;
-  return (
-    <Modal title="Friends & Classrooms" close={close} icon={<Users />} className="social-modal">
-      {paused || guest || !data.social_available ? (
-        <div className="social-notice">
-          <strong>{paused ? "Saved accounts are temporarily paused" : guest ? "Log in to connect" : "Classroom sharing is unavailable"}</strong>
-          <p>{paused
-            ? "Following friends and sharing classrooms need cloud storage. You can keep learning in this browser."
-            : guest ? "Use a saved account to follow a friend, create a classroom or join with a code."
-            : "Following friends and joining or creating shared classrooms are not available yet."}</p>
-          {!paused && guest
-            ? <a className="primary" href="/?auth=login">Log in</a>
-            : <button type="button" className="secondary" onClick={close}>Back to leaderboard</button>}
-        </div>
-      ) : (
-        <>
-          <SocialForm action="follow" updated={updated} />
-          <SocialForm action="create" updated={updated} />
-          <SocialForm action="join" updated={updated} />
-        </>
       )}
     </Modal>
   );

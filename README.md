@@ -7,10 +7,11 @@ A Duolingo-style language-learning application built with **Next.js (TypeScript)
 - **Live Vercel demo:** https://lingovia-ten.vercel.app (also jump straight to [/learn/#learn](https://lingovia-ten.vercel.app/learn/#learn) and click **Try demo**)
 - **Public GitHub repository:** https://github.com/Rudar-teach/lingovia
 - **Verification & security report:** [docs/verification.md](docs/verification.md)
+- [Video and audio guides · screenshot and guest preview](#video-and-audio-guides)
 
 ## Follow one answer through the app
 
-In **Try demo**, choose **Italian** and start **At the café**. For *Un tè per favore*, tap **A**, **tea**, **please**, then check the translation. Finish the lesson to see your result. Log in to open the full trail, or create an account and choose whether to bring your preview progress along.
+Choose **Italian** and start **Say hello**. In the word-bank exercise, tap **See**, **you**, then **tomorrow**. Select **Check answer** to get feedback.
 
 1. [Player](frontend/components/Player.tsx) sends the exercise ID, the selected words and a request ID to FastAPI. Retrying a failed submission reuses its request ID.
 2. [Lesson rules](backend/rules.py) check the current exercise in SQLite. A duplicate request returns the saved response. A correct answer advances the attempt by one exercise.
@@ -19,8 +20,8 @@ In **Try demo**, choose **Italian** and start **At the café**. For *Un tè per 
 ## Review without an account
 
 1. Open [Lingovia’s guest preview](https://lingovia-ten.vercel.app/learn/#learn) and choose **Try demo** or **Try browser demo** during a storage outage.
-2. Select **Italian**, choose **Continue**, and start **At the café**. Complete all five exercise types. Refresh mid-lesson to resume.
-3. On completion, choose **Continue to sign up or log in**. The learning trail, Passport, and video guides open after signing in.
+2. Select **Italian**, choose **Continue**, then **Continue learning**. Complete all five exercises in **Say hello**.
+3. Choose **Back to learning path** and refresh. A fresh demo should show **15 XP** and unlock **Introduce yourself**. Open **Guides** to hear a phrase or **Passport adventures** to try a practice question.
 4. With healthy storage, registered accounts use private SQLite snapshots. During a storage outage, supported browser sessions keep encrypted progress in the current browser for up to 24 hours since the last saved change. They cannot restore permanent accounts or sync across devices.
 
 The live link points to the submitted deployment. To review this copy, build the frontend and start FastAPI with a fresh database as described below. Then open [the local learning path](http://localhost:8000/learn/#learn). With the server running and Playwright installed, `python tests/local_reviewer_smoke.py` checks the English lesson, the XP award, and course switching. `python tests/local_ui_smoke.py` checks loading recovery and both themes at desktop and mobile widths.
@@ -44,8 +45,8 @@ python tests/security_smoke.py
 
 ## Try the learning loop
 
-1. Log in or sign up to open the full course. The trail shows completed, available, and locked skills. Use **Continue learning** or select an available lesson.
-2. **Start lesson** launches a 5-exercise session (`choice`, `bank`, `match`, `blank`, `typed`) with spoken instructions (`0.7×`, `1×`, `1.5×`), word-by-word tap glosses, Japanese/Korean romanization toggles, bookmarkable phrasebook notes, typo & accent forgiveness feedback, an optional **Timed (2:00)** combo sprint countdown (`+2 XP` → `+3 XP` → `+4 XP` multiplier and persisted high scores), a **Legendary** challenge option (`+40 XP` on mastery, zero hints), optional voice pronunciation checks, Web Audio chimes & mobile haptics, keyboard shortcuts (`1–4`, `Enter`), hints, wrong-answer heart deductions (`5` down to `0`, recoverable over time, with `50` gems, or via free heart-practice drills), plus Pip's Gem Shop (Streak Freezes, 2× XP Boosters, Wagers, Pip outfits), Daily Quests, Kana & Hangul / Verb Conjugation / Story drills, 30-day activity heatmaps, Anki/CSV exports, friends & classrooms, and celebratory lesson completion cards with confetti burst.
+1. Start the browser demo or log in with a saved account. The trail shows completed, available, and locked skills. Use **Continue learning** or select an available lesson.
+2. **Start lesson** launches a 5-exercise session (`choice`, `bank`, `match`, `blank`, `typed`) with spoken instructions (`0.7×`, `1×`, `1.5×`), word-by-word tap glosses, Japanese/Korean romanization toggles, bookmarkable phrasebook notes, typo & accent forgiveness feedback, an optional **Timed (2:00)** combo sprint countdown (`+2 XP` → `+3 XP` → `+4 XP` multiplier and persisted high scores), a **Legendary** challenge option (`+40 XP` on mastery, zero hints), optional voice pronunciation checks, Web Audio chimes & mobile haptics, keyboard shortcuts (`1–4`, `Enter`), hints, wrong-answer heart deductions (`5` down to `0`, recoverable over time, with `50` gems, or via free heart-practice drills), plus Pip's Gem Shop (Streak Freezes, 2× XP Boosters, Wagers, Pip outfits), Daily Quests, Kana & Hangul / Verb Conjugation / Story drills, 30-day activity heatmaps, Anki/CSV exports, and celebratory lesson completion cards with confetti burst.
 3. Without signing in, learners can browse all seven courses, test graded sample questions, and open **Video & audio guides** (`/guides/`).
 
 | Course | Examples of what you can practise |
@@ -64,7 +65,17 @@ python tests/security_smoke.py
 
 Saved learners share three hints across course lessons, online field missions and journal review. One hint returns every five minutes until the balance reaches three. SQLite stores a refill deadline and one receipt per revealed clue, so retries and refreshes preserve the balance. The Hint button shows the remaining count and next refill time. Using a hint does not spend hearts or change XP.
 
-**Ask Pip** is available on the welcome screen, path, player, journal and guide. It matches questions to an app-specific help library and can read the current learner’s XP, rank, streak and hearts. Conversations stay in the tab. It uses no external model or API key. **Video & audio guides** (`/guides/`) hosts an original walkthrough, four AI-generated & narrated mini-lesson videos (Pillow + eSpeak NG), and seven credited YouTube beginner lessons. Course lessons also include spoken **Listen to instruction**, **Slow (0.7×)**, and **Hear answer** audio controls.
+**Ask Pip** is available on the welcome screen, path, player, journal and guide. It matches questions to an app-specific help library and can read the current learner’s XP, rank, streak and hearts. Conversations stay in the tab. It uses no external model or API key.
+
+### Video and audio guides
+
+[Open Guides](https://lingovia-ten.vercel.app/guides/) to hear the phrase of the day at normal or slow speed. Guests can try this without logging in.
+
+The signed-in library includes a walkthrough, AI-narrated mini-lessons, animated writing practice and credited YouTube lessons. Play a clip with narration on, then expand **Practise phrases from this video** to hear individual phrases. If cloud saving is paused, you can explore the full library locally with a fresh account using the [setup instructions](#run-the-production-build-locally).
+
+**Italian Essentials · Café & Greetings** — captured from the signed-in local app.
+
+![Italian café video paused on “Un caffè, per favore” with AI narration enabled and three phrase playback buttons](docs/video-audio-guides.png)
 
 ## Passport adventures
 

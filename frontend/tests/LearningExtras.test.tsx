@@ -2,7 +2,6 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
-  ClassroomModal,
   ConjugationModal,
   GemsModal,
   ShopModal,
@@ -22,7 +21,6 @@ beforeAll(() => {
 
 const SAMPLE_DASHBOARD: Dashboard = {
   username: "tester",
-  social_available: true,
   consented: true,
   metrics: false,
   course: { id: 7, name: "Italian", level: "A1", flag: "it", locale: "it-IT" },
@@ -81,20 +79,7 @@ describe("LearningExtras", () => {
     expect(screen.getByText(/Print \/ Save PDF Cheat Sheet/i)).toBeInTheDocument();
   });
 
-  it("keeps unavailable actions out of the tab order", () => {
-    const modal = (data: Dashboard) => <ClassroomModal data={data} close={vi.fn()} updated={vi.fn()} />;
-    const guest = { ...SAMPLE_DASHBOARD, demo: true };
-    const view = render(modal(guest));
-    expect(screen.getByRole("link", { name: "Log in" })).toBeVisible();
-    expect(screen.queryByRole("textbox")).toBeNull();
-    for (const data of [{ ...guest, cloud_unavailable: true }, { ...SAMPLE_DASHBOARD, temporary: true }, { ...SAMPLE_DASHBOARD, social_available: undefined }]) {
-      view.rerender(modal(data));
-      expect(screen.queryByRole("link")).toBeNull();
-      expect(screen.queryByRole("textbox")).toBeNull();
-    }
-  });
-
-  it("checks verb conjugations, renders stories and classrooms", async () => {
+  it("checks verb conjugations and renders stories and gem rewards", async () => {
     const user = userEvent.setup();
     render(<ConjugationModal course="Italian" close={vi.fn()} />);
     const inputs = screen.getAllByRole("textbox");
@@ -104,9 +89,6 @@ describe("LearningExtras", () => {
 
     render(<StoriesModal course="Italian" storiesDone={[]} close={vi.fn()} completed={vi.fn()} />);
     expect(screen.getByText(/Morning Café in Italian/i)).toBeInTheDocument();
-
-    render(<ClassroomModal data={SAMPLE_DASHBOARD} close={vi.fn()} updated={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Create" })).toBeInTheDocument();
 
     render(<GemsModal data={SAMPLE_DASHBOARD} close={vi.fn()} updated={vi.fn()} openShop={vi.fn()} />);
     expect(screen.getByRole("button", { name: /Claim Day 1 \(\+100 gems\)/i })).toBeInTheDocument();
