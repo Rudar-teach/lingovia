@@ -61,5 +61,11 @@ export function AmbientBackground() {
     };
   }, []);
 
-  return <div className="ambient-background" aria-hidden="true" ref={background} />;
+  return (
+    <div className="ambient-background" aria-hidden="true" ref={background}>
+      <div className="journal-map">
+        <i /><i /><i /><i />
+      </div>
+    </div>
+  );
 }

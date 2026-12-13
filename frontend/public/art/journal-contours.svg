@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 720" fill="none" stroke="black" stroke-width="1.2">
+  <defs>
+    <path id="ridge" d="M-20 160C62 100 108 220 88 294S116 378 184 389S285 475 224 526S62 549 28 657S-125 684-148 552Z"/>
+    <path id="bay" d="M423 65C338 152 261 78 242 175S353 198 321 282S411 402 508 364Z"/>
+  </defs>
+  <g transform="translate(48 420)">
+    <g transform="translate(-48 -420)"><use href="#ridge"/></g>
+    <g transform="scale(.84) translate(-48 -420)"><use href="#ridge"/></g>
+    <g transform="scale(.68) translate(-48 -420)"><use href="#ridge"/></g>
+    <g transform="scale(.52) translate(-48 -420)"><use href="#ridge"/></g>
+    <g transform="scale(.36) translate(-48 -420)"><use href="#ridge"/></g>
+  </g>
+  <use href="#bay"/><use href="#bay" transform="translate(66 36) scale(.84)"/>
+  <use href="#bay" transform="translate(132 72) scale(.68)"/>
+  <use href="#bay" transform="translate(198 108) scale(.52)"/>
+  <path d="M-12 77Q225 90 160 242T315 453T274 657" stroke-dasharray="3 8" stroke-linecap="round" stroke-width="2"/>
+</svg>
