@@ -5489,3 +5489,17 @@ body:has(.player) .pip-chat {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.lesson-clip-card {
+  margin: 10px 0 14px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  background: var(--card);
+  max-width: 520px;
+}
+.lesson-clip-card video {
+  display: block;
+  width: 100%;
+  height: auto;
+}

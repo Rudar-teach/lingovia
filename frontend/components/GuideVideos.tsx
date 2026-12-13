@@ -130,6 +130,70 @@ const AI_VIDEOS: VideoLesson[] = [
       { text: "ç", meaning: "French cédille (français · garçon)" },
     ],
   },
+  {
+    id: "it-trace",
+    language: "Italian Tracing",
+    flag: "it",
+    locale: "it-IT",
+    title: "Italian · Animated Phrase & Accent Tracing",
+    description:
+      "Watch Pip trace Italian accents (è) and greeting initials (Buongiorno, Grazie) stroke by stroke.",
+    video: "/media/italian-phrase-tracing.webm",
+    audio: "/audio/trace-italian.wav",
+    phrases: [
+      { text: "è", meaning: "Caffè · è (is)" },
+      { text: "Buongiorno!", meaning: "Good morning!" },
+      { text: "Grazie!", meaning: "Thank you!" },
+    ],
+  },
+  {
+    id: "es-trace",
+    language: "Spanish Tracing",
+    flag: "es",
+    locale: "es-ES",
+    title: "Spanish · Animated Tilde & Punctuation Tracing",
+    description:
+      "Watch Pip trace Spanish ñ, upside-down question mark ¿, and acute á stroke by stroke.",
+    video: "/media/spanish-phrase-tracing.webm",
+    audio: "/audio/trace-spanish.wav",
+    phrases: [
+      { text: "ñ", meaning: "Español · mañana" },
+      { text: "¿Cómo estás?", meaning: "How are you?" },
+      { text: "á", meaning: "Gracias · más" },
+    ],
+  },
+  {
+    id: "fr-trace",
+    language: "French Tracing",
+    flag: "fr",
+    locale: "fr-FR",
+    title: "French · Animated Cedilla & Accent Tracing",
+    description:
+      "Watch Pip trace French ç, é, and circumflex î stroke by stroke with spoken pronunciation.",
+    video: "/media/french-phrase-tracing.webm",
+    audio: "/audio/trace-french.wav",
+    phrases: [
+      { text: "ç", meaning: "Français · garçon" },
+      { text: "é", meaning: "Café · enchanté" },
+      { text: "î", meaning: "S'il vous plaît" },
+    ],
+  },
+  {
+    id: "en-trace",
+    language: "English Tracing",
+    flag: "us",
+    locale: "en-US",
+    title: "English · Animated Greeting & Letter Tracing",
+    description:
+      "Watch Pip trace cheerful English greeting letters and punctuation stroke by stroke.",
+    video: "/media/english-phrase-tracing.webm",
+    audio: "/audio/trace-english.wav",
+    phrases: [
+      { text: "H", meaning: "Hello! Nice to meet you!" },
+      { text: "C", meaning: "Coffee / Cheers!" },
+      { text: "!", meaning: "Have a great trip!" },
+    ],
+  },
 ];
 
 function AiVideoCard({ item }: { item: VideoLesson }) {

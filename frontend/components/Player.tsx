@@ -4,6 +4,7 @@ import {
   Bookmark,
   CircleCheck,
   Crown,
+  Film,
   Gem,
   Heart,
   Languages,
@@ -89,6 +90,19 @@ export function Player({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [bookmarked, setBookmarked] = useState(false);
   const [showRoman, setShowRoman] = useState(true);
+  const [showClip, setShowClip] = useState(false);
+  const lessonClip =
+    session.language === "Japanese"
+      ? "/media/japanese-tracing.webm"
+      : session.language === "Korean"
+        ? "/media/korean-tracing.webm"
+        : session.language === "Spanish"
+          ? "/media/spanish-phrase-tracing.webm"
+          : session.language === "French"
+            ? "/media/french-phrase-tracing.webm"
+            : session.language === "English" || session.language === "British English"
+              ? "/media/english-phrase-tracing.webm"
+              : "/media/italian-phrase-tracing.webm";
   const [audioOn, setAudioOn] = useState(() =>
     typeof window !== "undefined"
       ? localStorage.getItem("lingovia-audio") !== "off"
@@ -448,6 +462,14 @@ export function Player({
                     <Languages size={15} /> Reading
                   </button>
                 )}
+                <button
+                  type="button"
+                  className={"secondary audio-btn" + (showClip ? " active" : "")}
+                  aria-pressed={showClip}
+                  onClick={() => setShowClip((v) => !v)}
+                >
+                  <Film size={15} /> {showClip ? "Hide Pip clip" : "Pip animation"}
+                </button>
                 {!preview && !feedback &&
                   (isLegendary ? (
                     <span className="no-hints-pill">
@@ -461,6 +483,21 @@ export function Player({
                     />
                   ))}
               </div>
+              {showClip && (
+                <div className="lesson-clip-card">
+                  <video
+                    key={lessonClip}
+                    controls
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    aria-label={`${session.language} animated Pip tracing guide`}
+                  >
+                    <source src={lessonClip} type="video/webm" />
+                  </video>
+                </div>
+              )}
               <span className="kind">{kinds[item.kind]}</span>
               <Exercises
                 language={session.language}
