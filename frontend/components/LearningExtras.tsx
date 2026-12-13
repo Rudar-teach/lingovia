@@ -3,13 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Check,
+  Clock,
   Crown,
   Flame,
   Gem,
+  Gift,
   Heart,
   Printer,
   RotateCcw,
   Shield,
+  ShoppingBag,
   Sparkles,
   Users,
   Volume2,
@@ -721,6 +724,170 @@ export function ClassroomModal({
           {msg}
         </p>
       )}
+    </Modal>
+  );
+}
+
+function formatCountdown(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = String(Math.floor(s / 3600)).padStart(2, "0");
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+  const sec = String(s % 60).padStart(2, "0");
+  return `${h}:${m}:${sec}`;
+}
+
+export function GemsModal({
+  data,
+  close,
+  updated,
+  openShop,
+}: {
+  data: Dashboard;
+  close: () => void;
+  updated: () => void;
+  openShop: () => void;
+}) {
+  const defaultDays = [100, 200, 300, 400, 500, 600, 1000].map((gems, i) => ({
+    day: i + 1,
+    gems,
+    status: (i === 0 ? "ready" : "locked") as "claimed" | "ready" | "waiting" | "locked",
+    grand: i === 6,
+  }));
+  const [rewardState, setRewardState] = useState(
+    data.gem_rewards ?? {
+      claimed_days: 0,
+      next_day: 1,
+      next_gems: 100,
+      can_claim: true,
+      next_claim_at: null,
+      seconds_remaining: 0,
+      days: defaultDays,
+    },
+  );
+  const [secondsLeft, setSecondsLeft] = useState(rewardState.seconds_remaining);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    if (data.gem_rewards) {
+      setRewardState(data.gem_rewards);
+      setSecondsLeft(data.gem_rewards.seconds_remaining);
+    }
+  }, [data.gem_rewards]);
+
+  useEffect(() => {
+    if (rewardState.can_claim || secondsLeft <= 0) return;
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          updated();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [rewardState.can_claim, secondsLeft > 0]);
+
+  async function claimToday() {
+    if (busy || !rewardState.can_claim) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      const res = await api<{
+        claimed_day: number;
+        awarded_gems: number;
+        gems: number;
+        gem_rewards: NonNullable<Dashboard["gem_rewards"]>;
+      }>("/gems/claim", "POST");
+      playChime("complete");
+      notifyProgressChanged("gems-claim");
+      setRewardState(res.gem_rewards);
+      setSecondsLeft(res.gem_rewards.seconds_remaining);
+      setMsg(`Claimed Day ${res.claimed_day}: +${res.awarded_gems} gems! Come back in 24h for Day ${res.gem_rewards.next_day} (+${res.gem_rewards.next_gems} gems).`);
+      updated();
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal
+      title={data.learner.gems + " gems"}
+      close={close}
+      icon={<Gem color="#4495bc" fill="#a7dcf5" />}
+    >
+      <p className="gem-modal-lead">
+        Collect daily check-in gems for 7 days in a row — Day 1 gives <b>100 gems</b>,
+        Day 2 gives <b>200 gems</b>, building up to a <b>1,000-gem Weekly Chest</b> on Day 7!
+      </p>
+      <div className="gem-week-grid" aria-label="7-day daily gem rewards">
+        {rewardState.days.map((d) => (
+          <div
+            key={d.day}
+            className={
+              "gem-day-card " + d.status + (d.grand ? " grand" : "")
+            }
+          >
+            <small>{d.grand ? "Day 7 · Chest" : `Day ${d.day}`}</small>
+            {d.grand ? (
+              <Gift size={18} color="#7c2ae8" />
+            ) : (
+              <Gem size={16} color="#1cb0f6" fill="#a7dcf5" />
+            )}
+            <b>+{d.gems}</b>
+            <span>
+              {d.status === "claimed"
+                ? "Claimed ✓"
+                : d.status === "ready"
+                  ? "Ready!"
+                  : d.status === "waiting"
+                    ? "Next (24h)"
+                    : "Locked"}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="gem-grand-note">
+        After Day 7 (+1,000 gems), the weekly chest unlocks and the 7-day cycle starts fresh at Day 1 (+100 gems).
+      </p>
+      {rewardState.can_claim ? (
+        <button
+          type="button"
+          className="primary wide"
+          disabled={busy}
+          onClick={() => void claimToday()}
+        >
+          <Gift size={16} /> Claim Day {rewardState.next_day} (+{rewardState.next_gems} gems)
+        </button>
+      ) : (
+        <div className="gem-countdown-box" role="status">
+          <Clock size={18} />
+          <span>
+            Day {rewardState.next_day} (<b>+{rewardState.next_gems} gems</b>) unlocks in{" "}
+            <b>{formatCountdown(secondsLeft)}</b>
+          </span>
+        </div>
+      )}
+      {msg && (
+        <p className="extras-status" role="status">
+          {msg}
+        </p>
+      )}
+      <div className="gem-earn-tips">
+        <strong>More ways to earn gems:</strong>
+        <ul>
+          <li>Daily Quests in the sidebar: +20 gems each</li>
+          <li>Complete a whole Unit: +15 bonus gems</li>
+          <li>7-Day Streak Wager in the Shop: stake 50 to win 100 gems</li>
+        </ul>
+      </div>
+      <button type="button" className="secondary wide" onClick={openShop}>
+        <ShoppingBag size={16} /> Open Pip’s Gem Shop
+      </button>
     </Modal>
   );
 }

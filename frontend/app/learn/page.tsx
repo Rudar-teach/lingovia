@@ -77,6 +77,9 @@ const StoriesModal = dynamic(() =>
 const ClassroomModal = dynamic(() =>
   import("../../components/LearningExtras").then((m) => m.ClassroomModal),
 );
+const GemsModal = dynamic(() =>
+  import("../../components/LearningExtras").then((m) => m.GemsModal),
+);
 
 export default function Home() {
   const [data, setData] = useState<Dashboard | null>(null);
@@ -154,14 +157,15 @@ export default function Home() {
   useEffect(() => {
     let current = true;
     let version = 0;
-    async function route() {
+    async function route(clearModal = false) {
       const ticket = ++version;
       const hash = location.hash.slice(1);
-      setModal("");
+      if (clearModal) setModal("");
       setError("");
       try {
         const id = hash.startsWith("lesson/") ? hash.slice(7) : null;
         if (id && started.current?.id === id) {
+          setModal("");
           setSession(started.current);
           started.current = null;
           return;
@@ -183,24 +187,28 @@ export default function Home() {
         if (!current || version !== ticket) return;
         setData(dashboard);
         setSession(loaded);
+        if (loaded) setModal("");
         const nextUnit = dashboard.units.findIndex((u) =>
           u.skills.some((s) => s.status === "available"),
         );
         setUnit(nextUnit < 0 ? dashboard.units.length - 1 : nextUnit);
         setPage(hash === "league" || hash === "profile" ? hash : "learn");
-        if (!loaded) window.scrollTo(0, 0);
+        if (clearModal && !loaded) window.scrollTo(0, 0);
       } catch (err) {
         if (current && version === ticket) setError((err as Error).message);
       }
     }
-    route();
-    window.addEventListener("hashchange", route);
+    const onHash = () => {
+      void route(true);
+    };
+    void route(false);
+    window.addEventListener("hashchange", onHash);
     const unsubscribeSync = onProgressChanged(() => setReload((v) => v + 1));
     const chParam = new URLSearchParams(location.search).get("challenge");
     if (chParam) setChallengeParam(chParam);
     return () => {
       current = false;
-      window.removeEventListener("hashchange", route);
+      window.removeEventListener("hashchange", onHash);
       unsubscribeSync();
     };
   }, [reload]);
@@ -1137,23 +1145,12 @@ export default function Home() {
         </Modal>
       )}
       {modal === "gems" && (
-        <Modal
-          title={l.gems + " gems"}
+        <GemsModal
+          data={data}
           close={() => setModal("")}
-          icon={<Gem color="#4495bc" fill="#a7dcf5" />}
-        >
-          <p>
-            You’ve stacked up {l.gems} shiny gems from your progress so far.
-            Visit Pip’s Gem Shop to equip Streak Freezes, 2× XP Boosters, and outfits!
-          </p>
-          <button
-            type="button"
-            className="primary wide"
-            onClick={() => setModal("shop")}
-          >
-            <ShoppingBag size={16} /> Open Pip’s Gem Shop
-          </button>
-        </Modal>
+          updated={() => setReload((v) => v + 1)}
+          openShop={() => setModal("shop")}
+        />
       )}
       {modal === "shop" && (
         <ShopModal

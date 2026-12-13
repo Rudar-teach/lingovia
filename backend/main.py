@@ -742,6 +742,12 @@ def shop_claim_wager(request: Request):
         return rules.claim_wager(db, today())
 
 
+@app.post("/api/gems/claim")
+def gems_claim(request: Request):
+    with learner_database(request, write=True) as db:
+        return rules.claim_daily_gems(db)
+
+
 @app.post("/api/quests/{quest_id}/claim")
 def quest_claim(quest_id: str, request: Request):
     with learner_database(request, write=True) as db:

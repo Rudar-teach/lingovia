@@ -65,6 +65,7 @@ def account_db(key, write=False, create=False, namespace="accounts"):
             or not db.execute("SELECT 1 FROM sqlite_master WHERE name='hint_wallet'").fetchone()
             or not db.execute("SELECT 1 FROM sqlite_master WHERE name='timed_runs'").fetchone()
             or not db.execute("SELECT 1 FROM sqlite_master WHERE name='learner_inventory'").fetchone()
+            or not db.execute("SELECT 1 FROM sqlite_master WHERE name='gem_rewards'").fetchone()
             or not db.execute("SELECT 1 FROM skills WHERE id=747").fetchone()
             or db.execute(
                 "SELECT 1 FROM exercises WHERE lesson_id=203 AND answers LIKE ?",

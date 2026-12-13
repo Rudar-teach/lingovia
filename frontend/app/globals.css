@@ -5346,3 +5346,136 @@ body:has(.player) .pip-chat {
   .player .question { margin-top: 56px; }
   .player .modal-complete { max-height: calc(100dvh - 24px); overflow-y: auto; }
 }
+
+
+/* 7-Day Daily Gem Rewards */
+.gem-modal-lead {
+  color: #1f2e24 !important;
+}
+.gem-week-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.gem-day-card {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: #f3f7f0;
+  color: #1f2e24;
+  text-align: center;
+  font-size: 12px;
+}
+.gem-day-card small {
+  font-weight: 800;
+  color: #2f4536;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+.gem-day-card b {
+  font-size: 15px;
+  color: #0b4a6f;
+}
+.gem-day-card.ready {
+  border-color: #58cc02;
+  background: #eafad8;
+}
+.gem-day-card.claimed {
+  border-color: #8ce0ff;
+  background: #e5f6ff;
+}
+.gem-day-card.waiting {
+  border-color: #ffc800;
+  background: #fff8d9;
+}
+.gem-day-card.grand {
+  grid-column: span 2;
+  border-color: #ce82ff;
+  background: #f5eaff;
+}
+.gem-day-card.grand b {
+  color: #5a1d99;
+}
+.gem-countdown-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff8d9;
+  border: 2px solid #ffc800;
+  color: #422e00;
+  font-size: 14px;
+  margin: 10px 0;
+}
+.gem-grand-note {
+  font-size: 13px;
+  color: #2f4536 !important;
+  margin: 6px 0 12px;
+}
+.gem-earn-tips {
+  background: #eef4eb;
+  color: #1f2e24;
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 10px 0 14px;
+  font-size: 13px;
+}
+.gem-earn-tips ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+[data-theme="dark"] .gem-modal-lead,
+[data-theme="dark"] .gem-day-card,
+[data-theme="dark"] .gem-grand-note {
+  color: #eff6f0 !important;
+}
+[data-theme="dark"] .gem-day-card {
+  background: #1c2b22;
+}
+[data-theme="dark"] .gem-day-card small {
+  color: #cde0d3;
+}
+[data-theme="dark"] .gem-earn-tips {
+  background: #1c2b22;
+  color: #eff6f0;
+}
+.modal .secondary {
+  color: #1f2e24;
+}
+[data-theme="dark"] .modal .secondary {
+  color: #eff6f0;
+}
+[data-theme="dark"] .gem-day-card b {
+  color: #8ce0ff;
+}
+[data-theme="dark"] .gem-day-card.ready {
+  background: #17330c;
+  border-color: #58cc02;
+}
+[data-theme="dark"] .gem-day-card.claimed {
+  background: #122c3d;
+  border-color: #1cb0f6;
+}
+[data-theme="dark"] .gem-day-card.waiting,
+[data-theme="dark"] .gem-countdown-box {
+  background: #33290b;
+  border-color: #ffc800;
+  color: #ffe066;
+}
+[data-theme="dark"] .gem-day-card.grand {
+  background: #2a183d;
+  border-color: #ce82ff;
+}
+[data-theme="dark"] .gem-day-card.grand b {
+  color: #e6b8ff;
+}
+@media (max-width: 480px) {
+  .gem-week-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

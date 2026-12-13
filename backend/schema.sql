@@ -157,3 +157,9 @@ CREATE TABLE IF NOT EXISTS practice_sessions (
     status TEXT NOT NULL DEFAULT 'active',
     created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS gem_rewards (
+    learner_id INTEGER PRIMARY KEY REFERENCES learners,
+    streak_day INTEGER NOT NULL DEFAULT 0,
+    last_claim_at INTEGER NOT NULL DEFAULT 0,
+    next_claim_at INTEGER NOT NULL DEFAULT 0
+);

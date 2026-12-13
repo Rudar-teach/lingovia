@@ -111,6 +111,20 @@ export type Dashboard = {
   classrooms?: Classroom[];
   stories_done?: string[];
   weak_count?: number;
+  gem_rewards?: {
+    claimed_days: number;
+    next_day: number;
+    next_gems: number;
+    can_claim: boolean;
+    next_claim_at: number | null;
+    seconds_remaining: number;
+    days: {
+      day: number;
+      gems: number;
+      status: "claimed" | "ready" | "waiting" | "locked";
+      grand: boolean;
+    }[];
+  };
   badges: { id: number; title: string; description: string }[];
   phrase: { italian: string; english: string };
 };

@@ -341,6 +341,7 @@ def dashboard(db, day, course_id=None):
         "classrooms": classrooms,
         "stories_done": stories_done,
         "weak_count": weak_count,
+        "gem_rewards": gem_reward_state(db, now),
         "badges": badges,
         "phrase": phrase,
     }
@@ -805,6 +806,79 @@ def claim_wager(db, day):
     db.execute("UPDATE learner_inventory SET wager_active=0, wager_start_day=NULL WHERE learner_id=?", (LEARNER,))
     gems = db.execute("SELECT gems FROM learners WHERE id=?", (LEARNER,)).fetchone()[0]
     return {"claimed": True, "gems": gems}
+
+
+DAILY_GEM_SCHEDULE = [100, 200, 300, 400, 500, 600, 1000]
+
+
+def gem_reward_state(db, now=None):
+    now = int(time.time()) if now is None else now
+    row = db.execute(
+        "SELECT streak_day, last_claim_at, next_claim_at FROM gem_rewards WHERE learner_id=?",
+        (LEARNER,),
+    ).fetchone()
+    streak_day = row["streak_day"] if row else 0
+    next_claim_at = row["next_claim_at"] if row else 0
+    can_claim = now >= next_claim_at
+    if streak_day >= 7 and can_claim:
+        claimed_days = 0
+        next_reward_day = 1
+    else:
+        claimed_days = min(7, streak_day)
+        next_reward_day = 1 if streak_day >= 7 else streak_day + 1
+    next_reward_gems = DAILY_GEM_SCHEDULE[next_reward_day - 1]
+    days = []
+    for idx, amount in enumerate(DAILY_GEM_SCHEDULE, 1):
+        if idx <= claimed_days:
+            status = "claimed"
+        elif idx == next_reward_day and can_claim:
+            status = "ready"
+        elif idx == next_reward_day and not can_claim:
+            status = "waiting"
+        else:
+            status = "locked"
+        days.append(
+            {
+                "day": idx,
+                "gems": amount,
+                "status": status,
+                "grand": idx == 7,
+            }
+        )
+    return {
+        "claimed_days": claimed_days,
+        "next_day": next_reward_day,
+        "next_gems": next_reward_gems,
+        "can_claim": can_claim,
+        "next_claim_at": next_claim_at if not can_claim else None,
+        "seconds_remaining": max(0, next_claim_at - now) if not can_claim else 0,
+        "days": days,
+    }
+
+
+def claim_daily_gems(db, now=None):
+    now = int(time.time()) if now is None else now
+    state = gem_reward_state(db, now)
+    if not state["can_claim"]:
+        raise HTTPException(
+            409,
+            "Today's gem reward has already been claimed. Come back after 24 hours for the next reward.",
+        )
+    next_day = state["next_day"]
+    reward = DAILY_GEM_SCHEDULE[next_day - 1]
+    next_claim = now + 86400
+    db.execute(
+        "INSERT OR REPLACE INTO gem_rewards VALUES (?,?,?,?)",
+        (LEARNER, next_day, now, next_claim),
+    )
+    db.execute("UPDATE learners SET gems=gems+? WHERE id=?", (reward, LEARNER))
+    gems = db.execute("SELECT gems FROM learners WHERE id=?", (LEARNER,)).fetchone()[0]
+    return {
+        "claimed_day": next_day,
+        "awarded_gems": reward,
+        "gems": gems,
+        "gem_rewards": gem_reward_state(db, now),
+    }
 
 
 def claim_quest(db, day, quest_id):

@@ -313,6 +313,49 @@ class LearningLoop(unittest.TestCase):
             self.assertEqual(len(dash["course_progress"]), 7)
             self.assertEqual(len(dash["activity_days"]), 30)
 
+    def test_daily_gem_rewards_seven_day_cycle_and_24h_timer(self):
+        from backend.rules import claim_daily_gems, gem_reward_state
+        from backend.seed import populate
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "gems.sqlite3"
+            with database(True, path) as db:
+                populate(db, DAY)
+                t0 = 1_700_000_000
+                st = gem_reward_state(db, t0)
+                self.assertTrue(st["can_claim"])
+                self.assertEqual([d["gems"] for d in st["days"]], [100, 200, 300, 400, 500, 600, 1000])
+
+                # Day 1 -> +100 gems, starts 24h timer
+                c1 = claim_daily_gems(db, t0)
+                self.assertEqual(c1["claimed_day"], 1)
+                self.assertEqual(c1["awarded_gems"], 100)
+                self.assertEqual(c1["gems"], 350)
+                self.assertFalse(c1["gem_rewards"]["can_claim"])
+                self.assertEqual(c1["gem_rewards"]["seconds_remaining"], 86400)
+                self.assertEqual(c1["gem_rewards"]["next_gems"], 200)
+
+                # Early claim before 24h is rejected
+                with self.assertRaises(HTTPException) as ctx:
+                    claim_daily_gems(db, t0 + 3600)
+                self.assertEqual(ctx.exception.status_code, 409)
+
+                # Day 2 after 24h -> +200 gems; continue through Day 7 -> +1000 gems
+                total = 350
+                expected = [200, 300, 400, 500, 600, 1000]
+                for idx, reward in enumerate(expected, 2):
+                    res = claim_daily_gems(db, t0 + (idx - 1) * 86400)
+                    total += reward
+                    self.assertEqual(res["claimed_day"], idx)
+                    self.assertEqual(res["awarded_gems"], reward)
+                    self.assertEqual(res["gems"], total)
+
+                # After 7 days + 24h cooldown, cycle restarts cleanly at Day 1 (+100 gems)
+                st7 = gem_reward_state(db, t0 + 7 * 86400)
+                self.assertTrue(st7["can_claim"])
+                self.assertEqual(st7["next_day"], 1)
+                self.assertEqual(st7["next_gems"], 100)
+
 
 if __name__ == "__main__":
     unittest.main()

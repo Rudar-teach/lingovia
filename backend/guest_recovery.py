@@ -19,7 +19,8 @@ TTL = 86400
 TABLES = """learners enrollment consent completions activity learner_achievements
 heart_clock hint_wallet hint_receipts attempts submissions field_runs field_turns
 field_notes timed_runs legendary_completions learner_inventory skill_crowns
-quest_claims bookmarks story_runs friends classrooms classroom_members practice_sessions""".split()
+quest_claims bookmarks story_runs friends classrooms classroom_members practice_sessions
+gem_rewards""".split()
 
 
 def cipher():

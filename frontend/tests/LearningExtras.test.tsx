@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   ClassroomModal,
   ConjugationModal,
+  GemsModal,
   ShopModal,
   StoriesModal,
   UnitGuideModal,
@@ -92,5 +93,10 @@ describe("LearningExtras", () => {
 
     render(<ClassroomModal data={SAMPLE_DASHBOARD} close={vi.fn()} updated={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Create" })).toBeInTheDocument();
+
+    render(<GemsModal data={SAMPLE_DASHBOARD} close={vi.fn()} updated={vi.fn()} openShop={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /Claim Day 1 \(\+100 gems\)/i })).toBeInTheDocument();
+    expect(screen.getByText("+200")).toBeInTheDocument();
+    expect(screen.getByText("+1000")).toBeInTheDocument();
   });
 });
