@@ -1,12 +1,23 @@
 // Restrict inline JavaScript to the exact hydration scripts that Next exported.
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-async function secure(directory) {
+async function findNunitoPreload(outDir) {
+  const mediaDir = join(outDir, "_next", "static", "media");
+  if (!existsSync(mediaDir)) return "";
+  const files = await readdir(mediaDir);
+  const woff2 = files.find((f) => f.startsWith("nunito-latin-wght-normal") && f.endsWith(".woff2"));
+  return woff2
+    ? `<link rel="preload" as="font" type="font/woff2" href="/_next/static/media/${woff2}" crossorigin="anonymous">`
+    : "";
+}
+
+async function secure(directory, fontPreload) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) await secure(path);
+    if (entry.isDirectory()) await secure(path, fontPreload);
     else if (entry.name.endsWith(".html")) {
       const html = await readFile(path, "utf8");
       const hashes = new Set();
@@ -30,10 +41,12 @@ async function secure(directory) {
           "<head>",
           '<head><meta http-equiv="Content-Security-Policy" content="' +
             policy +
-            '">',
+            '">' +
+            fontPreload,
         ),
       );
     }
   }
 }
-await secure("out");
+const preloadTag = await findNunitoPreload("out");
+await secure("out", preloadTag);

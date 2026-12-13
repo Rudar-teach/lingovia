@@ -9,7 +9,7 @@ from unittest.mock import patch
 from fastapi import HTTPException
 
 from backend.db import database
-from backend.rules import complete, dashboard, start, streak, submit
+from backend.rules import complete, dashboard, finish_timed, start, streak, submit
 from backend.seed import seed
 
 DAY = date(2026, 12, 12)
@@ -159,6 +159,85 @@ class LearningLoop(unittest.TestCase):
                 self.assertTrue(
                     all(s["status"] == "completed" for u in data["units"] for s in u["skills"])
                 )
+
+    def test_timed_sprint_and_legendary_modes(self):
+        with database(True) as db:
+            # Timed sprint awards +2 XP per correct answer, deducts hearts on wrong answer, and records high score
+            session = start(db, 3, mode="timed")
+            self.assertEqual(session["mode"], "timed")
+            wrong = submit(db, session["id"], session["exercise"]["id"], "wrong", "w1", DAY, timed=True, seconds_left=110)
+            self.assertFalse(wrong["correct"])
+            self.assertEqual(wrong["sprint_xp_awarded"], 0)
+            self.assertEqual(wrong["session"]["hearts"], 4)
+
+            values = [
+                "A coffee",
+                "A tea please",
+                {"Latte": "Milk", "Acqua": "Water", "Zucchero": "Sugar"},
+                "favore",
+                "grazie",
+            ]
+            for idx, val in enumerate(values):
+                cur = start(db, 3, mode="timed")
+                res = submit(db, session["id"], cur["exercise"]["id"], val, f"t{idx}", DAY, timed=True, seconds_left=90)
+                self.assertTrue(res["correct"])
+                self.assertEqual(res["sprint_xp_awarded"], 2)
+                # Idempotent retry never double-awards sprint XP
+                self.assertEqual(
+                    submit(db, session["id"], cur["exercise"]["id"], val, f"t{idx}", DAY, timed=True, seconds_left=90),
+                    res,
+                )
+            done = complete(db, session["id"], DAY, timed=True, seconds_left=90)
+            self.assertEqual(done["awarded"], 15)
+            self.assertEqual(done["sprint_xp"], 10)
+            self.assertIsNotNone(done["timed_summary"])
+            self.assertTrue(done["timed_summary"]["is_new_best"])
+
+            dash = dashboard(db, DAY)
+            self.assertEqual(dash["learner"]["xp"], 145)
+            self.assertEqual(dash["timed_best"]["score"], done["timed_summary"]["score"])
+            self.assertTrue(any(r["me"] and r["score"] == done["timed_summary"]["score"] for r in dash["timed_board"]))
+
+            # Timed expiry mid-run via finish_timed keeps earned sprint XP and records partial run
+            s2 = start(db, 1, mode="timed")
+            r2 = submit(db, s2["id"], s2["exercise"]["id"], "Good morning", "exp1", DAY, timed=True, seconds_left=5)
+            self.assertTrue(r2["correct"])
+            expired = finish_timed(db, s2["id"], DAY, seconds_left=0)
+            self.assertEqual(expired["status"], "completed")
+            self.assertEqual(expired["awarded"], 0)
+            self.assertEqual(expired["sprint_xp"], 2)
+
+            # Legendary mode converts bank/blank to typed, expands choice to 5 options, and awards +40 XP once
+            leg = start(db, 1, mode="legendary")
+            self.assertEqual(leg["mode"], "legendary")
+            self.assertEqual(leg["exercise"]["kind"], "choice")
+            self.assertEqual(len(leg["exercise"]["options"]), 5)
+            leg_values = [
+                "Good morning",
+                "See you tomorrow",
+                {"Ciao": "Hello", "Grazie": "Thanks", "Arrivederci": "Goodbye"},
+                "sera",
+                "ciao",
+            ]
+            for idx, val in enumerate(leg_values):
+                cur = start(db, 1, mode="legendary")
+                if idx in (1, 3):
+                    self.assertEqual(cur["exercise"]["kind"], "typed")
+                res = submit(db, leg["id"], cur["exercise"]["id"], val, f"l{idx}", DAY)
+                self.assertTrue(res["correct"])
+            leg_done = complete(db, leg["id"], DAY)
+            self.assertEqual(leg_done["awarded"], 40)
+
+            # Replaying Legendary awards 0 XP
+            leg2 = start(db, 1, mode="legendary")
+            for idx, val in enumerate(leg_values):
+                cur = start(db, 1, mode="legendary")
+                submit(db, leg2["id"], cur["exercise"]["id"], val, f"l2-{idx}", DAY)
+            self.assertEqual(complete(db, leg2["id"], DAY)["awarded"], 0)
+
+            dash2 = dashboard(db, DAY)
+            self.assertTrue(dash2["units"][0]["skills"][0]["legendary"])
+            self.assertEqual(dash2["units"][0]["skills"][0]["crown_level"], 2)
 
 
 if __name__ == "__main__":

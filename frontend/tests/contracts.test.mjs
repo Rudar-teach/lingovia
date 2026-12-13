@@ -12,6 +12,8 @@ test("Dashboard and Session TypeScript contracts include account_id, demo, and c
   assert.match(apiSource, /daily_xp\?:\s*number/);
   assert.match(apiSource, /goal\?:\s*number/);
   assert.match(apiSource, /next_skill\?:\s*string\s*\|\s*null/);
+  assert.match(apiSource, /timed_board\?:/);
+  assert.match(apiSource, /mode\?:\s*"normal"\s*\|\s*"timed"\s*\|\s*"legendary"/);
 });
 
 test("Static export ships all core pages after build", () => {

@@ -25,10 +25,10 @@ First-time reviewers can click **Try demo** on `/` or signed-out `/learn/#learn`
 Run the full verification suite locally from the repository root:
 
 ```sh
-# 1. Frontend typecheck & static production build
-npm run typecheck --prefix frontend && npm run build --prefix frontend
+# 1. Frontend typecheck, contract & React component tests, and static production build
+npm run typecheck --prefix frontend && npm test --prefix frontend && npm run build --prefix frontend
 
-# 2. Backend unit tests (all 84 lessons / 420 exercises, streaks, locks, heart recovery, auth)
+# 2. Backend unit tests (all 84 lessons / 420 exercises, timed sprint, legendary mode, streaks, locks, heart recovery, auth)
 backend/.venv/Scripts/python.exe -m unittest discover -s backend/tests -v
 
 # 3. End-to-end Playwright browser tests (signed-out demo flow, heart loss, accounts, passport, security)
@@ -41,8 +41,8 @@ python tests/security_smoke.py
 
 ## Try the learning loop
 
-1. Click **Try demo** on `/` or `/learn/#learn` (or click **Start learning** / **Sign up** / **Log in** to create a personal account). Demo visitors start immediately on the continuous three-unit trail with completed (`1 crown`), active (`Start lesson`), and locked nodes, a **Continue learning** jump button, and a light/dark theme toggle.
-2. **Start lesson** launches a 5-exercise session (`choice`, `bank`, `match`, `blank`, `typed`) with spoken instructions (`0.7×`, `1×`, `1.5×`), an optional **Timed (2:00)** sprint countdown, keyboard shortcuts (`1–4`, `Enter`), hints, wrong-answer heart deductions (`5` down to `0`, recoverable over time or with `50` gems), and a completion summary showing XP earned, daily-goal progress, and the newly unlocked skill.
+1. Click **Try demo** on `/` or `/learn/#learn` (or click **Start learning** / **Sign up** / **Log in** to create a personal account). Demo visitors start immediately on the continuous three-unit trail with completed (visual crown stars), active (`Start lesson`), and locked nodes, a **Continue learning** jump button, and a light/dark theme toggle.
+2. **Start lesson** launches a 5-exercise session (`choice`, `bank`, `match`, `blank`, `typed`) with spoken instructions (`0.7×`, `1×`, `1.5×`), an optional **Timed (2:00)** sprint countdown (`+2 XP` per correct answer and persisted high scores), a **Legendary** challenge option (harder typed production exercises, zero hints, `+40 XP` on first mastery), keyboard shortcuts (`1–4`, `Enter`), hints, wrong-answer heart deductions (`5` down to `0`, recoverable over time or with `50` gems), and a celebratory completion summary with confetti burst showing XP earned, daily-goal progress, and the newly unlocked skill.
 3. Without signing in, learners can browse all seven courses, test graded sample questions, and open **Video & audio guides** (`/guides/`).
 
 | Course | Examples of what you can practise |
@@ -159,6 +159,8 @@ Tracing one answer from UI click to SQLite and idempotent completion:
 | `account`, `login_sessions`, `login_limit` | A private account database contains one learner, a salted password verifier, expiring hashed session tokens and a sign-in failure counter. |
 | `learners → attempts → submissions` | Learners own their sessions. A session tracks exercise position, status, and XP awarded. Each answer request has a saved response. |
 | `learners → completions ← skills` | One recorded completion per learner and skill. |
+| `learners → legendary_completions ← skills` | One recorded Legendary mastery per learner and skill (`+40 XP` once). |
+| `learners → timed_runs` | Timed sprint run scores, correct counts, and bonus XP per course. |
 | `learners → activity` | One row per learning day supports daily XP and streak calculations. |
 | `learners → learner_achievements ← achievements` | Seeded profile badge awards. |
 | `rivals` | Seeded competitors. The leaderboard inserts the learner’s current XP into their ranking. |
@@ -173,11 +175,88 @@ Interactive request and response schemas are available in the [local API explore
 | `POST /api/auth/demo`, `/signup`, `/login`, `/google`, `/logout` | Start an isolated seeded demo session (`demos` namespace), create an account, verify Firebase Google ID token, issue an `HttpOnly` session cookie, or revoke it. |
 | `POST /api/courses/{id}/select` | Save a learner’s current course without clearing completed skills. |
 | `GET /api/dashboard` | Course, ordered units and skills, learner totals, `demo` flag, daily goal, leaderboard, achievements, and today’s phrase. |
-| `POST /api/lessons/{lesson_id}/start` | Create or resume an unlocked lesson. Locked lessons return 403 and empty hearts return 409. |
-| `GET /api/sessions/{id}` | Return the current exercise, position, status, and heart count. |
-| `POST /api/sessions/{id}/answers` | Accept `exercise_id`, `request_id` (UUID), and `value` (text or a mapping of pairs). Return correctness, correction, and updated session. |
-| `POST /api/sessions/{id}/complete` | Finish a fully answered lesson and return `awarded`, `total_xp`, `daily_xp`, `goal`, `rank`, and `next_skill`. Early completion returns 409. |
+| `POST /api/lessons/{lesson_id}/start` | Create or resume an unlocked lesson (`mode`: `"normal"`, `"timed"`, or `"legendary"`). Locked lessons return 403 and empty hearts return 409. |
+| `GET /api/sessions/{id}` | Return the current exercise, position, status, mode, and heart count. |
+| `POST /api/sessions/{id}/answers` | Accept `exercise_id`, `request_id` (UUID), `value`, and optional `timed` / `seconds_left`. Return correctness, correction, `sprint_xp_awarded`, and updated session. |
+| `POST /api/sessions/{id}/complete` | Finish a fully answered lesson and return `awarded`, `sprint_xp`, `timed_summary`, `total_xp`, `daily_xp`, `goal`, `rank`, and `next_skill`. Early completion returns 409. |
+| `POST /api/sessions/{id}/timed-finish` | Finalize an active timed sprint when the 2:00 timer expires, recording the partial run score in `timed_runs`. |
 | `POST /api/hearts/refill`, `POST /api/hearts/gems-refill` | Check 5-minute timed heart recovery, or spend `50` gems to refill hearts to `5/5`. |
+
+### API request & response examples
+
+```json
+// POST /api/auth/demo (headers: X-Lingovia-Action: 1)
+// Request
+{ "course_id": 1 }
+// Response (200 OK, sets HttpOnly lingovia_account cookie)
+{ "username": "Demo visitor", "demo": true, "course_id": 1 }
+```
+
+```json
+// POST /api/lessons/3/start (headers: X-Lingovia-Action: 1)
+// Request (optional body for timed or legendary mode)
+{ "mode": "timed" }
+// Response (200 OK)
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "lesson_id": 3,
+  "position": 0,
+  "total": 5,
+  "status": "active",
+  "mode": "timed",
+  "hearts": 5,
+  "exercise": {
+    "id": 11,
+    "kind": "choice",
+    "prompt": "Choose the correct meaning",
+    "text": "Un caffè",
+    "options": ["A coffee", "See you later", "My pleasure"]
+  }
+}
+```
+
+```json
+// POST /api/sessions/{id}/answers (headers: X-Lingovia-Action: 1)
+// Request
+{
+  "exercise_id": 11,
+  "value": "A coffee",
+  "request_id": "11111111-2222-4333-8444-555555555555",
+  "timed": true,
+  "seconds_left": 112
+}
+// Response (200 OK)
+{
+  "correct": true,
+  "solution": "A coffee",
+  "sprint_xp_awarded": 2,
+  "session": { "position": 1, "hearts": 5, "sprint_xp": 2, "status": "active" }
+}
+```
+
+```json
+// POST /api/sessions/{id}/complete (headers: X-Lingovia-Action: 1)
+// Request
+{ "timed": true, "seconds_left": 85 }
+// Response (200 OK)
+{
+  "awarded": 15,
+  "sprint_xp": 10,
+  "total_xp": 145,
+  "daily_xp": 40,
+  "goal": 30,
+  "rank": 2,
+  "next_skill": "Everyday essentials",
+  "timed_summary": {
+    "score": 680,
+    "correct_count": 5,
+    "bonus_xp": 10,
+    "seconds_remaining": 85,
+    "best_score": 680,
+    "is_new_best": true
+  }
+}
+```
 
 ## Verification
 

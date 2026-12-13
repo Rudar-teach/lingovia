@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { type Scene, type Entry, speak } from "../lib/field";
 import { useHearts } from "../lib/hearts";
 import { HintButton } from "./HintButton";
+import { PassportSeal } from "./TravelDetails";
 type State = {
   hearts?: number;
   next_heart_at?: number | null;
@@ -24,12 +25,14 @@ export function FieldMission({
   finish,
   close,
   plan,
+  viewJournal,
 }: {
   scene: Scene;
   saving: boolean;
   finish: () => Promise<void>;
   close: () => void;
   plan: (key: string) => Promise<void>;
+  viewJournal: () => void;
 }) {
   const { t, course, labels } = usePassport();
   const [id] = useState(() => crypto.randomUUID()),
@@ -41,7 +44,7 @@ export function FieldMission({
     [guess, G] = useState(false),
     [caption, C] = useState(false),
     [words, W] = useState<string[]>([]),
-    [saved, D] = useState(false),
+    [stampDay, setStampDay] = useState(""),
     [award, setAward] = useState(0),
     [speed, T] = useState(1),
     [active, A] = useState(""),
@@ -111,12 +114,12 @@ export function FieldMission({
     }
   }
   async function persist(history: Entry[]) {
-    const result = await api<{ awarded: number }>("/field/finish", "POST", {
+    const result = await api<{ awarded: number; day: string }>("/field/finish", "POST", {
       key: scene.key,
       id,
       entries: history,
     });
-    D(true);
+    setStampDay(result.day);
     setAward(result.awarded);
     await finish();
   }
@@ -297,9 +300,15 @@ export function FieldMission({
       )}
       {state?.done && (
         <>
-          <h3>{t(saved ? "Passport stamped" : "Done")}</h3>
+          <h3>{t(stampDay ? "Passport stamped" : "Done")}</h3>
+          {stampDay && (
+            <div className="mission-seal">
+              <PassportSeal courseId={course.id} locale={course.locale} day={stampDay} title={scene.title} icon={scene.icon} fresh />
+              <button onClick={viewJournal}>{t("Travel journal")}</button>
+            </div>
+          )}
           {award > 0 && <p>+{award} XP</p>}
-          {!saved && (
+          {!stampDay && (
             <button onClick={() => persist(entries).catch(() => E("retry"))}>
               {t("Save")}
             </button>

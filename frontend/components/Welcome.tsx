@@ -328,7 +328,7 @@ export function Welcome() {
                 <p>
                   {course.lessons} lessons · {course.exercises} exercises
                 </p>
-                <img src="/art/pip.webp" alt="Pip the fox with a travel pack" />
+                <img src="/art/pip.webp" width="105" height="105" decoding="async" alt="Pip the fox with a travel pack" />
               </div>
               <div className="ticket-body">
                 <h3>

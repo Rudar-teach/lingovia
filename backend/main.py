@@ -120,6 +120,8 @@ class Answer(BaseModel):
     exercise_id: int = Field(gt=0)
     value: str | dict[str, str]
     request_id: UUID
+    timed: bool = False
+    seconds_left: int | None = Field(default=None, ge=0, le=120)
 
     @field_validator("value")
     @classmethod
@@ -273,6 +275,8 @@ def export_data(request: Request):
         "hint_wallet",
         "hint_receipts",
         "field_turns",
+        "timed_runs",
+        "legendary_completions",
     )
     with learner_database(request) as db:
         return {
@@ -296,15 +300,49 @@ def erase(request: Request, response: Response):
 
 
 class Timing(BaseModel):
-    duration_ms: int = Field(ge=0, le=120000)
+    duration_ms: int = Field(default=0, ge=0, le=120000)
+    mode: Literal["normal", "timed", "legendary"] = "normal"
+
+
+class CompleteOptions(BaseModel):
+    timed: bool = False
+    seconds_left: int = Field(default=0, ge=0, le=120)
+
+
+def _completion_payload(db, result, day):
+    learner = db.execute("SELECT xp, goal FROM learners WHERE id=1").fetchone()
+    xp = learner["xp"]
+    rank = 1 + db.execute("SELECT COUNT(*) FROM rivals WHERE xp>=?", (xp,)).fetchone()[0]
+    act = db.execute(
+        "SELECT xp FROM activity WHERE learner_id=1 AND day=?",
+        (day.isoformat(),),
+    ).fetchone()
+    unlocked = db.execute(
+        """SELECT s.title, l.id AS lesson_id FROM skills s JOIN lessons l ON l.skill_id=s.id
+        WHERE s.prerequisite=(SELECT skill_id FROM lessons WHERE id=?)
+        AND s.prerequisite IN (SELECT skill_id FROM completions WHERE learner_id=1)
+        AND s.id NOT IN (SELECT skill_id FROM completions WHERE learner_id=1)
+        ORDER BY s.id LIMIT 1""",
+        (result["lesson_id"],),
+    ).fetchone()
+    return {
+        **result,
+        "total_xp": xp,
+        "rank": rank,
+        "daily_xp": act["xp"] if act else 0,
+        "goal": learner["goal"],
+        "next_skill": unlocked["title"] if unlocked else None,
+        "next_lesson_id": unlocked["lesson_id"] if unlocked else None,
+    }
 
 
 @app.post("/api/lessons/{lesson_id}/start")
 def start(lesson_id: int, request: Request, timing: Timing | None = None):
     with learner_database(request, write=True) as db:
-        result = rules.start(db, lesson_id)
+        result = rules.start(db, lesson_id, timing.mode if timing else "normal")
         if (
             timing
+            and timing.duration_ms > 0
             and db.execute("SELECT 1 FROM consent WHERE speed_metrics=1").fetchone()
         ):
             db.execute(
@@ -317,47 +355,47 @@ def start(lesson_id: int, request: Request, timing: Timing | None = None):
 @app.get("/api/sessions/{key}")
 def session(key: UUID, request: Request):
     with learner_database(request) as db:
-        return rules.state(db, str(key))
+        state = rules.state(db, str(key))
+        return _completion_payload(db, state, today()) if state["status"] == "completed" else state
 
 
 @app.post("/api/sessions/{key}/answers")
 def answer(key: UUID, body: Answer, request: Request):
     with learner_database(request, write=True) as db:
         return rules.submit(
-            db, str(key), body.exercise_id, body.value, str(body.request_id), today()
+            db,
+            str(key),
+            body.exercise_id,
+            body.value,
+            str(body.request_id),
+            today(),
+            timed=body.timed,
+            seconds_left=body.seconds_left,
         )
 
 
 @app.post("/api/sessions/{key}/complete")
-def complete(key: UUID, request: Request):
+def complete(key: UUID, request: Request, body: CompleteOptions | None = None):
     with learner_database(request, write=True) as db:
         day = today()
-        result = rules.complete(db, str(key), day)
-        learner = db.execute("SELECT xp, goal FROM learners WHERE id=1").fetchone()
-        xp = learner["xp"]
-        rank = (
-            1
-            + db.execute("SELECT COUNT(*) FROM rivals WHERE xp>=?", (xp,)).fetchone()[0]
+        result = rules.complete(
+            db,
+            str(key),
+            day,
+            timed=body.timed if body else False,
+            seconds_left=body.seconds_left if body else 0,
         )
-        act = db.execute(
-            "SELECT xp FROM activity WHERE learner_id=1 AND day=?",
-            (day.isoformat(),),
-        ).fetchone()
-        unlocked = db.execute(
-            """SELECT s.title FROM skills s
-            WHERE s.prerequisite=(SELECT skill_id FROM lessons WHERE id=?)
-            AND s.id NOT IN (SELECT skill_id FROM completions WHERE learner_id=1)
-            LIMIT 1""",
-            (result["lesson_id"],),
-        ).fetchone()
-        return {
-            **result,
-            "total_xp": xp,
-            "rank": rank,
-            "daily_xp": act["xp"] if act else 0,
-            "goal": learner["goal"],
-            "next_skill": unlocked["title"] if unlocked else None,
-        }
+        return _completion_payload(db, result, day)
+
+
+@app.post("/api/sessions/{key}/timed-finish")
+def timed_finish(key: UUID, request: Request, body: CompleteOptions | None = None):
+    with learner_database(request, write=True) as db:
+        day = today()
+        result = rules.finish_timed(
+            db, str(key), day, seconds_left=body.seconds_left if body else 0
+        )
+        return _completion_payload(db, result, day)
 
 
 @app.post("/api/hearts/refill")
@@ -463,7 +501,12 @@ def field_finish(body: fieldwork.Run, request: Request):
                 "INSERT INTO activity VALUES(1,?,?) ON CONFLICT(learner_id,day) DO UPDATE SET xp=activity.xp+excluded.xp",
                 (today().isoformat(), award),
             )
-    return {"saved": True, "awarded": award}
+        stamp_day = db.execute(
+            "SELECT day FROM field_runs WHERE id=? AND scene=?", (str(body.id), body.key)
+        ).fetchone()
+        if stamp_day is None:
+            raise HTTPException(409, "This stamp belongs to a different mission.")
+    return {"saved": True, "awarded": award, "day": stamp_day["day"]}
 
 
 @app.post("/api/field/turn")
@@ -646,6 +689,12 @@ def question_hint(
         raise HTTPException(400, "Invalid hint request.")
     scope = f"{activity}/{run}/{scene}/{position}"
     with learner_database(request, write=spend) as db:
+        if activity == "lesson":
+            attempt_row = db.execute(
+                "SELECT mode FROM attempts WHERE id=? AND learner_id=1", (str(run),)
+            ).fetchone()
+            if attempt_row and attempt_row["mode"] == "legendary":
+                raise HTTPException(403, "Hints are disabled in Legendary mode.")
         clue = (
             hints.current_clue(
                 db, activity, str(run), position, scene, body.term if body else ""

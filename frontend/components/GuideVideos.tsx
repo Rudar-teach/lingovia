@@ -118,6 +118,8 @@ function AiVideoCard({ item }: { item: VideoLesson }) {
         <img
           className="tiny-flag"
           src={`/flags/${item.flag}.webp`}
+          width="23"
+          height="16"
           alt=""
         />
         <span>{item.language}</span>

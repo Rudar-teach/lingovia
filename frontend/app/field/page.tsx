@@ -66,6 +66,7 @@ function Trip() {
     [journal, J] = useState<Journal>(emptyJournal),
     [tab, T] = useState("Missions"),
     [key, K] = useState(""),
+    [freshStamp, setFreshStamp] = useState(""),
     [goal, G] = useState(""),
     [msg, M] = useState("");
   async function refresh() {
@@ -85,11 +86,12 @@ function Trip() {
   }, [course.id]);
   function play(slug: string) {
     K(slug);
+    setFreshStamp("");
     M("");
     history.replaceState(
       null,
       "",
-      slug ? "/field/?mission=" + encodeURIComponent(slug) : "/field/",
+      slug ? "/field/?mission=" + encodeURIComponent(slug) : "/field/?section=" + encodeURIComponent(tab),
     );
     window.scrollTo(0, 0);
   }
@@ -157,6 +159,13 @@ function Trip() {
             saving
             finish={refresh}
             close={() => play("")}
+            viewJournal={() => {
+              setFreshStamp(scene.key);
+              K("");
+              T("Travel journal");
+              history.replaceState(null, "", "/field/?section=Travel%20journal");
+              window.scrollTo(0, 0);
+            }}
             plan={(v) => save("tomorrow", v)}
           />
         ) : tab === "Missions" ? (
@@ -216,7 +225,7 @@ function Trip() {
         ) : tab === "Language lab" ? (
           <FieldLab />
         ) : (
-          <FieldJournal {...actions} />
+          <FieldJournal {...actions} freshStamp={freshStamp} />
         )}
       </main>
       <footer>

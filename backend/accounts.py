@@ -60,6 +60,7 @@ def account_db(key, write=False, create=False, namespace="accounts"):
         if (
             create
             or not db.execute("SELECT 1 FROM sqlite_master WHERE name='hint_wallet'").fetchone()
+            or not db.execute("SELECT 1 FROM sqlite_master WHERE name='timed_runs'").fetchone()
             or not db.execute("SELECT 1 FROM skills WHERE id=724").fetchone()
         ):
             populate(db, today())

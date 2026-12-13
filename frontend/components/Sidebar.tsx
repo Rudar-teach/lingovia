@@ -1,5 +1,5 @@
-import { ArrowRight, BookOpen, Gem, Trophy, Volume2, Zap } from "lucide-react";
-import type { Dashboard, Rival } from "../lib/api";
+import { ArrowRight, BookOpen, Gem, Timer, Trophy, Volume2, Zap } from "lucide-react";
+import type { Dashboard, Rival, TimedEntry } from "../lib/api";
 import { speakText } from "../lib/speech";
 import { Avatar } from "./Chrome";
 
@@ -15,6 +15,24 @@ export function BoardRows({ rows }: { rows: Rival[] }) {
             {r.me && <small> (you)</small>}
           </strong>
           <span className="board-xp">{r.xp} XP</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function TimedBoardRows({ rows }: { rows: TimedEntry[] }) {
+  return (
+    <ol className="board-list">
+      {rows.map((r, i) => (
+        <li key={r.name} className={r.me ? "mine" : ""}>
+          <span className={"rank rank-" + i}>{i + 1}</span>
+          <Avatar me={r.me} index={i} />
+          <strong>
+            {r.name}
+            {r.me && <small> (you)</small>}
+          </strong>
+          <span className="board-xp">{r.score} pts</span>
         </li>
       ))}
     </ol>
@@ -58,10 +76,15 @@ export function Sidebar({
           </div>
         </div>
         <p className="goal-note">
-          {pct === 100
+          {pct >= 100
             ? "Daily goal crushed—bravo!"
             : `Just ${l.goal - l.daily_xp} more XP to hit today’s target!`}
         </p>
+        {data.timed_best && data.timed_best.score > 0 && (
+          <p className="timed-best-pill">
+            <Timer size={13} /> Sprint best: <b>{data.timed_best.score} pts</b>
+          </p>
+        )}
       </section>
       <section className="side-card leaderboard">
         <div className="card-head">
@@ -93,7 +116,7 @@ export function Sidebar({
           </span>
           <div className="stamp" aria-hidden="true">
             <span>{data.course.flag.toUpperCase()}</span>
-            <img loading="lazy" src="/art/ruins.webp" alt="" />
+            <img loading="lazy" src="/art/ruins.webp" width="44" height="30" decoding="async" alt="" />
           </div>
         </div>
         <p lang={data.course.locale}>“{data.phrase.italian}”</p>

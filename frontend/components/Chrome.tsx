@@ -194,7 +194,7 @@ export function Avatar({
   return (
     <span className={"avatar avatar-" + (me ? "me" : index % 4)}>
       {me ? (
-        <img src="/art/pip.webp" alt="" />
+        <img src="/art/pip.webp" width="39" height="39" decoding="async" alt="" />
       ) : (
         <span aria-hidden="true">{["👩🏽‍🦱", "👨🏻", "👩🏻", "👨🏾‍🦱"][index % 4]}</span>
       )}

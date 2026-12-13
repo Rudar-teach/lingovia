@@ -101,12 +101,13 @@ def run(hosted_url=None, correct_only=False):
         page1.get_by_role("textbox").fill("grazie")
         check_and_continue(page1)
 
-        # Complete lesson, verify +15 XP, daily-goal progress, and unlocked skill summary
+        # Complete timed lesson, verify +15 lesson + 10 sprint = +25 XP, timed score, daily-goal progress, and unlocked skill summary
         complete_dialog = page1.get_by_role("dialog", name="Lesson complete!")
         expect(complete_dialog).to_be_visible()
-        expect(complete_dialog.get_by_text("+15 XP", exact=True)).to_be_visible()
-        expect(complete_dialog.get_by_text("135 total XP", exact=False)).to_be_visible()
-        expect(complete_dialog.get_by_text("30 / 30 XP", exact=True)).to_be_visible()
+        expect(complete_dialog.get_by_text("+25 XP", exact=True)).to_be_visible()
+        expect(complete_dialog.get_by_text("145 total XP", exact=False)).to_be_visible()
+        expect(complete_dialog.get_by_text("40 / 30 XP", exact=True)).to_be_visible()
+        expect(complete_dialog.get_by_text("Sprint score:", exact=False)).to_be_visible()
         expect(complete_dialog.get_by_text("Unlocked next: Everyday essentials")).to_be_visible()
         expect(page1.get_by_text("Your progress is saved.", exact=True)).to_be_attached()
         expect(page1.get_by_role("button", name="Finish lesson", include_hidden=True)).to_have_count(0)
@@ -115,15 +116,21 @@ def run(hosted_url=None, correct_only=False):
         complete_dialog.get_by_role("button", name="Back to learning path").click()
 
         # Verify updated XP, heart count, completion, and next-skill unlock
-        expect(page1.get_by_role("button", name="135 total XP", exact=True)).to_be_visible()
+        expect(page1.get_by_role("button", name="145 total XP", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="5 hearts" if correct_only else "4 hearts", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="7 day streak", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="At the café, completed")).to_be_visible()
         expect(page1.get_by_role("button", name="Everyday essentials, available")).to_be_visible()
+        expect(page1.get_by_text("1 crown", exact=False)).to_have_count(0)
+
+        # Verify Timed Sprint High Scores appear on Leaderboard
+        page1.get_by_role("button", name="Leaderboard", exact=True).click()
+        expect(page1.get_by_role("heading", name="Timed Sprint High Scores")).to_be_visible()
+        page1.get_by_role("button", name="Learn", exact=True).click()
 
         # Refresh and confirm progress survives, plus refill hearts using 50 gems
         page1.reload(wait_until="networkidle")
-        expect(page1.get_by_role("button", name="135 total XP", exact=True)).to_be_visible()
+        expect(page1.get_by_role("button", name="145 total XP", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="5 hearts" if correct_only else "4 hearts", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="7 day streak", exact=True)).to_be_visible()
         expect(page1.get_by_role("button", name="At the café, completed")).to_be_visible()
@@ -133,7 +140,28 @@ def run(hosted_url=None, correct_only=False):
             page1.get_by_role("button", name="Refill hearts (50 gems)").click()
             expect(page1.get_by_role("button", name="5 hearts", exact=True)).to_be_visible()
             expect(page1.get_by_role("button", name="200 gems", exact=True)).to_be_visible()
-        print("PASS lesson completion retry, XP, unlock, and refresh persistence", flush=True)
+
+        # Verify Legendary Challenge mode (harder exercises, no hints, +40 XP)
+        page1.get_by_role("button", name="Legendary challenge: Say hello").click()
+        expect(page1.get_by_text("No hints in Legendary")).to_be_visible()
+        page1.get_by_role("button", name="Good morning").click()
+        check_and_continue(page1)
+        page1.get_by_role("textbox").fill("See you tomorrow")
+        check_and_continue(page1)
+        for a, b in [("Ciao", "Hello"), ("Grazie", "Thanks"), ("Arrivederci", "Goodbye")]:
+            page1.get_by_role("button", name=a, exact=True).click()
+            page1.get_by_role("button", name=b, exact=True).click()
+        check_and_continue(page1)
+        page1.get_by_role("textbox").fill("sera")
+        check_and_continue(page1)
+        page1.get_by_role("textbox").fill("ciao")
+        check_and_continue(page1)
+        leg_dialog = page1.get_by_role("dialog", name="Legendary complete!")
+        expect(leg_dialog).to_be_visible()
+        expect(leg_dialog.get_by_text("+40 XP", exact=True)).to_be_visible()
+        leg_dialog.get_by_role("button", name="Back to learning path").click()
+        expect(page1.get_by_role("button", name="185 total XP", exact=True)).to_be_visible()
+        print("PASS lesson completion retry, timed sprint XP, legendary mode, unlock, and refresh persistence", flush=True)
 
         # Visitor 2: fresh signed-out browser at homepage / -> Try demo (Spanish) is completely isolated
         ctx2 = browser.new_context(viewport={"width": 390, "height": 844})

@@ -4,6 +4,8 @@ export type Skill = {
   title: string;
   status: "completed" | "available" | "locked";
   xp: number;
+  legendary?: boolean;
+  crown_level?: number;
 };
 export type Unit = {
   id: number;
@@ -21,8 +23,18 @@ export type Learner = {
   gems: number;
   goal: number;
   daily_xp: number;
+  streak_week?: { day: string; practiced: boolean }[];
 };
 export type Rival = { name: string; xp: number; me: boolean };
+export type TimedEntry = { name: string; score: number; me: boolean };
+export type TimedSummary = {
+  score: number;
+  correct_count: number;
+  bonus_xp: number;
+  seconds_remaining: number;
+  best_score: number;
+  is_new_best: boolean;
+};
 export type Dashboard = {
   account_id?: string;
   username: string | null;
@@ -39,6 +51,8 @@ export type Dashboard = {
   learner: Learner;
   units: Unit[];
   board: Rival[];
+  timed_board?: TimedEntry[];
+  timed_best?: { score: number; correct: number; runs: number };
   badges: { id: number; title: string; description: string }[];
   phrase: { italian: string; english: string };
 };
@@ -60,6 +74,10 @@ export type Session = {
   daily_xp?: number;
   goal?: number;
   next_skill?: string | null;
+  next_lesson_id?: number | null;
+  mode?: "normal" | "timed" | "legendary";
+  sprint_xp?: number;
+  timed_summary?: TimedSummary | null;
   id: string;
   lesson_id: number;
   position: number;
@@ -72,7 +90,12 @@ export type Session = {
   next_heart_at?: number | null;
 };
 export type Value = string | Record<string, string>;
-export type Feedback = { correct: boolean; solution: string; session: Session };
+export type Feedback = {
+  correct: boolean;
+  solution: string;
+  sprint_xp_awarded?: number;
+  session: Session;
+};
 
 const reads = new Map<string, Promise<unknown>>();
 

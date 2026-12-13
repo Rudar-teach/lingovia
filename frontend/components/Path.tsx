@@ -10,10 +10,12 @@ import {
   LockKeyhole,
   MapPin,
   Star,
+  Timer,
 } from "lucide-react";
+import { artForUnit, UnitIllustration } from "./TravelDetails";
 import type { Skill, Unit } from "../lib/api";
 
-const offsets = [0, -50, -76, -30, 20];
+const offsets = [0, -52, -78, -32, 24];
 
 export function LearningPath({
   course,
@@ -29,7 +31,7 @@ export function LearningPath({
   units: Unit[];
   index: number;
   setIndex: (v: number) => void;
-  start: (s: Skill) => void;
+  start: (s: Skill, mode?: "normal" | "timed" | "legendary") => void;
   busy: boolean;
 }) {
   const unitRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -76,7 +78,7 @@ export function LearningPath({
           <span className="map-icon">
             <FlagIcon size={15} />
           </span>
-          <h3>Skill trail</h3>
+          <h2>Skill trail</h2>
         </div>
         <div className="path-controls">
           {nextSkill && (
@@ -113,14 +115,15 @@ export function LearningPath({
       </div>
       {units.map((unit, uIdx) => {
         const done = unit.skills.filter((s) => s.status === "completed").length;
-        const height = unit.skills.length * 106 + 26;
+        const step = 116;
+        const height = unit.skills.length * step + 34;
         const line = unit.skills
           .map((_, i) => {
             const x = offsets[i % offsets.length],
-              y = 66 + i * 106;
+              y = 70 + i * step;
             return i === 0
               ? `M ${x} ${y}`
-              : `C ${offsets[(i - 1) % offsets.length]} ${y - 47} ${x} ${y - 63} ${x} ${y}`;
+              : `C ${offsets[(i - 1) % offsets.length]} ${y - 52} ${x} ${y - 68} ${x} ${y}`;
           })
           .join(" ");
         return (
@@ -134,24 +137,25 @@ export function LearningPath({
           >
             <div
               className={
-                course !== "Italian"
-                  ? "banner world-unit"
+                `banner unit-theme-${uIdx % 3} ` +
+                (course !== "Italian"
+                  ? "world-unit"
                   : uIdx === 0
-                    ? "banner"
-                    : "banner later-unit"
+                    ? ""
+                    : "later-unit")
               }
             >
               {course !== "Italian" && (
                 <img
                   className="course-postage"
                   src={"/flags/" + flag + ".webp"}
+                  width="80"
+                  height="60"
+                  decoding="async"
                   alt=""
                 />
               )}
-              <div className="balloon" aria-hidden="true">
-                <i />
-                <b />
-              </div>
+              <UnitIllustration art={artForUnit(course, uIdx)} className="unit-banner-art" />
               <div className="banner-content">
                 <span className="unit-pill">
                   <MapPin size={13} fill="currentColor" /> Unit {uIdx + 1}
@@ -179,11 +183,14 @@ export function LearningPath({
                   <div className="north" aria-hidden="true">
                     N<Compass size={25} strokeWidth={1.3} />
                   </div>
-                  <img className="scenery ruins" src="/art/ruins.webp" alt="" />
+                  <img className="scenery ruins" src="/art/ruins.webp" width="134" height="90" decoding="async" alt="" />
                   <img
                     className="scenery grove"
                     loading="lazy"
                     src="/art/grove.webp"
+                    width="86"
+                    height="86"
+                    decoding="async"
                     alt=""
                   />
                   <div className="pip-stop">
@@ -216,24 +223,34 @@ export function LearningPath({
               </svg>
               {unit.skills.map((s, i) => {
                 const active = s.status === "available",
-                  completed = s.status === "completed";
-                const Icon = completed ? Check : active ? Star : LockKeyhole;
+                  completed = s.status === "completed",
+                  legendary = Boolean(s.legendary);
+                const starsEarned = legendary ? 3 : completed ? 1 : 0;
+                const Icon = legendary
+                  ? Crown
+                  : completed
+                    ? Check
+                    : active
+                      ? Star
+                      : LockKeyhole;
                 return (
                   <div
-                    className={"station " + s.status}
+                    className={
+                      "station " + s.status + (legendary ? " legendary" : "")
+                    }
                     key={s.id}
                     style={{
-                      top: 66 + i * 106,
+                      top: 70 + i * step,
                       left: `calc(var(--track) + ${offsets[i % offsets.length]}px)`,
                     }}
                   >
                     <svg
                       className="skill-ring"
-                      viewBox="0 0 92 92"
+                      viewBox="0 0 100 100"
                       aria-hidden="true"
                     >
-                      <circle className="ring-track" cx="46" cy="46" r="41" />
-                      <circle className="ring-fill" cx="46" cy="46" r="41" />
+                      <circle className="ring-track" cx="50" cy="50" r="43" />
+                      <circle className="ring-fill" cx="50" cy="50" r="43" />
                     </svg>
                     <button
                       className="node"
@@ -244,34 +261,111 @@ export function LearningPath({
                       <span>
                         <Icon
                           size={active ? 31 : 27}
-                          fill={active ? "currentColor" : "none"}
-                          strokeWidth={completed ? 4 : 2.8}
+                          fill={active || legendary ? "currentColor" : "none"}
+                          strokeWidth={completed && !legendary ? 4 : 2.8}
                         />
                       </span>
                     </button>
                     {s.status !== "locked" && (
                       <span
-                        className={"crown-pill " + s.status}
+                        className={
+                          "crown-pill " +
+                          s.status +
+                          (legendary ? " legendary" : "")
+                        }
                         aria-hidden="true"
                       >
                         <Crown size={11} fill="currentColor" />
-                        {completed ? "1" : "0"}
+                        <span className="crown-pip-row">
+                          {[1, 2, 3].map((n) => (
+                            <Star
+                              key={n}
+                              size={9}
+                              fill={n <= starsEarned ? "currentColor" : "none"}
+                            />
+                          ))}
+                        </span>
                       </span>
                     )}
                     <div className="station-label">
-                      <h4>{s.title}</h4>
+                      <h3>{s.title}</h3>
                       {active ? (
-                        <button
-                          className="start"
-                          disabled={busy}
-                          onClick={() => start(s)}
-                        >
-                          Start lesson <ArrowRight size={14} />
-                        </button>
+                        <div className="station-actions">
+                          <button
+                            className="start"
+                            disabled={busy}
+                            onClick={() => start(s)}
+                          >
+                            Start lesson <ArrowRight size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="mode-chip timed"
+                            aria-label={"Timed sprint: " + s.title}
+                            title="2-minute Timed Sprint (+2 XP/answer)"
+                            disabled={busy}
+                            onClick={() => start(s, "timed")}
+                          >
+                            <Timer size={12} /> Timed
+                          </button>
+                          <button
+                            type="button"
+                            className="mode-chip legendary"
+                            aria-label={"Legendary challenge: " + s.title}
+                            title="Legendary Challenge (harder, no hints, +40 XP)"
+                            disabled={busy}
+                            onClick={() => start(s, "legendary")}
+                          >
+                            <Crown size={12} /> Legendary
+                          </button>
+                        </div>
+                      ) : completed ? (
+                        <>
+                          <div
+                            className="crown-stars"
+                            role="img"
+                            aria-label={
+                              legendary
+                                ? "Legendary crown, 3 of 3 stars"
+                                : "Completed, 1 of 3 crown stars"
+                            }
+                          >
+                            {[1, 2, 3].map((n) => (
+                              <Star
+                                key={n}
+                                size={13}
+                                className={n <= starsEarned ? "earned" : "empty"}
+                                fill={n <= starsEarned ? "currentColor" : "none"}
+                              />
+                            ))}
+                          </div>
+                          <div className="station-actions">
+                            <button
+                              type="button"
+                              className="mode-chip timed"
+                              aria-label={"Timed sprint: " + s.title}
+                              disabled={busy}
+                              onClick={() => start(s, "timed")}
+                            >
+                              <Timer size={12} /> Timed
+                            </button>
+                            <button
+                              type="button"
+                              className={
+                                "mode-chip legendary" +
+                                (legendary ? " mastered" : "")
+                              }
+                              aria-label={"Legendary challenge: " + s.title}
+                              disabled={busy}
+                              onClick={() => start(s, "legendary")}
+                            >
+                              <Crown size={12} />{" "}
+                              {legendary ? "Legendary ✓" : "Legendary"}
+                            </button>
+                          </div>
+                        </>
                       ) : (
-                        <span>
-                          {completed ? "Completed · 1 crown" : "Locked"}
-                        </span>
+                        <span>Locked</span>
                       )}
                     </div>
                   </div>
@@ -298,7 +392,7 @@ export function PathHeading({
     <div className="page-heading">
       <div>
         <div className="course-label">
-          <img className="tiny-flag" src={"/flags/" + flag + ".webp"} alt="" />
+          <img className="tiny-flag" src={"/flags/" + flag + ".webp"} width="23" height="16" alt="" />
           {course} course
         </div>
         <h1>Learning path</h1>

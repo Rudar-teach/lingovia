@@ -93,6 +93,11 @@ def populate(db, day):
         if statement.strip():
             db.execute(statement)
     if db.execute("SELECT 1 FROM courses").fetchone():
+        cols = {row[1] for row in db.execute("PRAGMA table_info(attempts)")}
+        if "mode" not in cols:
+            db.execute("ALTER TABLE attempts ADD COLUMN mode TEXT NOT NULL DEFAULT 'normal'")
+        if "sprint_xp" not in cols:
+            db.execute("ALTER TABLE attempts ADD COLUMN sprint_xp INTEGER NOT NULL DEFAULT 0")
         db.execute("INSERT OR IGNORE INTO heart_clock SELECT id,unixepoch()+300 FROM learners WHERE hearts<5")
         db.execute("UPDATE rivals SET xp=130 WHERE id=2 AND xp=150")
         db.execute("UPDATE rivals SET xp=10 WHERE id=4 AND xp=80")

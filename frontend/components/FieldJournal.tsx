@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { HintButton } from "./HintButton";
+import { PassportSeal } from "./TravelDetails";
 import { type Term, arrayNote } from "../lib/field";
 import { usePassport, type TripActions } from "../lib/passport";
-export function FieldJournal({ journal: j, play, save }: TripActions) {
+export function FieldJournal({ journal: j, play, save, freshStamp }: TripActions & { freshStamp?: string }) {
   const { scenes, words, labels, t, course } = usePassport();
   const vocabulary = words.map((w) => [w.text, w.icon]);
   const [quiz, Z] = useState<Term[]>([]),
@@ -18,7 +19,8 @@ export function FieldJournal({ journal: j, play, save }: TripActions) {
     (k.startsWith("share-") ? "A friend’s market challenge" : k);
   const shelf = arrayNote(j.notes, "shelf"),
     pins = arrayNote(j.notes, "pins");
-  const stamps = [...new Set(j.runs.map((r) => r.scene))];
+  const stampByScene = new Map(j.runs.map((run) => [run.scene, run]));
+  const stamps = [...stampByScene.keys()];
   const terms = j.runs.flatMap((r) => r.learned),
     review = [
       ...new Map(
@@ -71,16 +73,22 @@ export function FieldJournal({ journal: j, play, save }: TripActions) {
       <section className="field-panel">
         <h2>{t("Skills passport")}</h2>
         <p>{t("Finish a mission to earn a stamp.")}</p>
-        {stamps.map((k) => (
-          <button
-            className="stamp-btn"
-            key={k}
-            onClick={() => play(k.replace(/^p[1-7]-/, ""))}
-          >
-            {scenes.find((s) => s.key === k || s.slug === k)?.icon} {title(k)}
-            <small>{j.runs.find((r) => r.scene === k)?.day}</small>
-          </button>
-        ))}
+        {!!stampByScene.size && (
+          <div className="passport-seals">
+            {[...stampByScene].map(([key, run]) => (
+              <button className="passport-seal-button" key={key} onClick={() => play(key.replace(/^p[1-7]-/, ""))}>
+                <PassportSeal
+                  courseId={course.id}
+                  locale={course.locale}
+                  day={run.day}
+                  fresh={key === freshStamp}
+                  title={title(key)}
+                  icon={scenes.find((scene) => scene.key === key || scene.slug === key)?.icon}
+                />
+              </button>
+            ))}
+          </div>
+        )}
         <h3>{t("Weekly recap")}</h3>
         {week.length ? (
           Array.from(new Set(week.map((r) => r.scene)))

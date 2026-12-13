@@ -1,0 +1,273 @@
+/* Shared travel details for the path, lesson and Passport journal. */
+.unit-banner-art {
+  position: absolute;
+  inset-inline-end: 3%;
+  bottom: 3%;
+  width: clamp(76px, 23%, 174px);
+  height: auto;
+  pointer-events: none;
+}
+.banner:has(.unit-banner-art) .banner-content {
+  max-width: 74%;
+}
+.unit-lesson-art {
+  float: inline-end;
+  width: clamp(64px, 17vw, 115px);
+  height: auto;
+  margin: -12px 0 5px 10px;
+}
+.unit-ticket-art {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+}
+.modal.modal-complete .travel-ticket {
+  position: relative;
+  padding: 12px 16px;
+  margin-block: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-soft);
+}
+.travel-ticket::before,
+.travel-ticket::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  pointer-events: none;
+}
+.travel-ticket::before {
+  left: -8px;
+}
+.travel-ticket::after {
+  right: -8px;
+}
+.modal.modal-complete .travel-ticket .reward-summary {
+  border-top: 1px dashed var(--border);
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.modal.modal-complete .travel-ticket .completion-goal {
+  background: var(--surface);
+}
+.modal.modal-complete .secondary.wide + .completion-mission {
+  margin-top: 12px;
+}
+.modal.modal-complete .completion-cta + .wide {
+  margin-top: 7px;
+}
+.streak-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.streak-week li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 7px 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.streak-week li[aria-current="date"] {
+  border-color: var(--border);
+  color: var(--ink);
+  background: var(--surface-soft);
+}
+.streak-dot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--paper);
+  line-height: 1;
+}
+.streak-week .practiced .streak-dot {
+  color: #502b08;
+  background: #ffd28a;
+  border-color: #b56719;
+}
+.passport-seals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+  margin-block: 16px 24px;
+}
+.field .passport-seal-button,
+[data-theme="dark"] .field .passport-seal-button {
+  display: inline-grid;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 3px;
+}
+.field .passport-seal-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.passport-seal {
+  --seal-ink: color-mix(in srgb, var(--seal-color) 62%, var(--ink));
+  display: grid;
+  min-width: 112px;
+  max-width: 184px;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 17px;
+  background: color-mix(in srgb, var(--seal-color) 9%, var(--surface));
+  border: 3px double var(--seal-ink);
+  border-radius: var(--seal-shape);
+  color: var(--seal-ink);
+  text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+[data-theme="dark"] .passport-seal {
+  --seal-ink: color-mix(in srgb, var(--seal-color) 35%, var(--ink));
+}
+.seal-course-1 {
+  --seal-color: #27654f;
+  --seal-shape: 50%;
+}
+.seal-course-2 {
+  --seal-color: #3a5685;
+  --seal-shape: 7px;
+}
+.seal-course-3 {
+  --seal-color: #9d4826;
+  --seal-shape: 25px 7px;
+}
+.seal-course-4 {
+  --seal-color: #783f70;
+  --seal-shape: 50% 50% 10px 10px / 30% 30% 10px 10px;
+}
+.seal-course-5 {
+  --seal-color: #395d23;
+  --seal-shape: 6px 24px 24px 6px;
+}
+.seal-course-6 {
+  --seal-color: #396f70;
+  --seal-shape: 34px 34px 14px 14px;
+}
+.seal-course-7 {
+  --seal-color: #a23e54;
+  --seal-shape: 9px 9px 50% 50% / 9px 9px 28% 28%;
+}
+.passport-seal-icon {
+  font-size: 1.25rem;
+}
+.passport-seal time {
+  padding-inline: 0.3em;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.mission-seal {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 10px;
+}
+
+.player .word-slot {
+  block-size: 7.4rem;
+  overflow-y: auto;
+  align-content: flex-start;
+}
+.player .word-slot .word.selected {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+[data-theme="dark"] .player .word-slot .word.selected {
+  outline-color: #8ce646;
+}
+.player .word-bank .word-used {
+  opacity: 0.58;
+}
+.player .feedback.incorrect {
+  --retry-ink: #684210;
+  --retry-edge: #d6a14b;
+  --retry-canvas: #fff1d7;
+  --retry-action: #754a11;
+  --retry-action-shadow: #503206;
+  color: var(--retry-ink);
+  border-color: var(--retry-edge);
+  background: var(--retry-canvas);
+  animation: none;
+}
+[data-theme="dark"] .player .feedback.incorrect {
+  --retry-ink: #ffe0a2;
+  --retry-edge: #9a7136;
+  --retry-canvas: #362614;
+}
+.player .feedback.incorrect .inline-audio,
+.player .feedback.incorrect h2,
+.player .feedback.incorrect .feedback-badge {
+  color: var(--retry-ink);
+}
+.player .feedback.incorrect .feedback-badge {
+  background: color-mix(in srgb, var(--retry-edge) 30%, var(--retry-canvas));
+}
+.player .feedback.incorrect .primary {
+  background: var(--retry-action);
+  color: #fff6e4;
+  border-color: var(--retry-action-shadow);
+  box-shadow: 0 3px var(--retry-action-shadow);
+}
+.player .retry-clue {
+  margin-block-start: 6px;
+}
+.player .retry-clue strong {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .passport-seal.seal-fresh {
+    animation: seal-press 360ms ease-out both;
+  }
+  .word-slot .word-arrived {
+    animation: tile-arrival 170ms ease-out both;
+  }
+  .player .word-bank .word:not(:disabled):active {
+    transform: translateY(2px) scale(0.97);
+  }
+}
+@keyframes seal-press {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-9deg) scale(1.18);
+  }
+  65% {
+    opacity: 1;
+    transform: rotate(-3deg) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+  }
+}
+@keyframes tile-arrival {
+  from {
+    opacity: 0.7;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -1,6 +1,7 @@
 """Learning rules. Route handlers supply one transaction per operation."""
 
 import json
+import random
 import re
 import time
 import unicodedata
@@ -54,9 +55,22 @@ def dashboard(db, day, course_id=None):
     learner = dict(db.execute("SELECT * FROM learners WHERE id=?", (LEARNER,)).fetchone())
     learner.update(heart_state(db))
     activity = dict(db.execute("SELECT day,xp FROM activity WHERE learner_id=?", (LEARNER,)))
-    learner.update(streak=streak(activity, day), daily_xp=activity.get(day.isoformat(), 0))
+    learner.update(
+        streak=streak(activity, day),
+        daily_xp=activity.get(day.isoformat(), 0),
+        streak_week=[
+            {"day": date, "practiced": date in activity}
+            for date in ((day - timedelta(days=offset)).isoformat() for offset in range(6, -1, -1))
+        ],
+    )
     done = {
         r[0] for r in db.execute("SELECT skill_id FROM completions WHERE learner_id=?", (LEARNER,))
+    }
+    legendary_done = {
+        r[0]
+        for r in db.execute(
+            "SELECT skill_id FROM legendary_completions WHERE learner_id=?", (LEARNER,)
+        )
     }
     course_id = (
         course_id
@@ -86,9 +100,28 @@ def dashboard(db, day, course_id=None):
     for row in rows:
         unlocked = row["prerequisite"] is None or row["prerequisite"] in done
         status = "completed" if row["id"] in done else "available" if unlocked else "locked"
-        unit_by_id[row["unit_id"]]["skills"].append({**row, "status": status})
+        is_leg = row["id"] in legendary_done
+        crown_level = 2 if is_leg else (1 if row["id"] in done else 0)
+        unit_by_id[row["unit_id"]]["skills"].append(
+            {**row, "status": status, "legendary": is_leg, "crown_level": crown_level}
+        )
     rivals = [dict(r, me=False) for r in db.execute("SELECT name,xp FROM rivals ORDER BY id")]
     rivals.append({"name": learner["name"], "xp": learner["xp"], "me": True})
+    best_row = db.execute(
+        """SELECT COALESCE(MAX(score), 0) AS best_score,
+        COALESCE(MAX(correct_count), 0) AS best_correct,
+        COUNT(*) AS runs
+        FROM timed_runs WHERE learner_id=? AND course_id=?""",
+        (LEARNER, course["id"]),
+    ).fetchone()
+    timed_rivals = [
+        {"name": "Sofia R.", "score": 680, "me": False},
+        {"name": "Marco B.", "score": 590, "me": False},
+        {"name": "Nina K.", "score": 440, "me": False},
+        {"name": "Leo D.", "score": 310, "me": False},
+        {"name": learner["name"], "score": best_row["best_score"], "me": True},
+    ]
+    timed_board = sorted(timed_rivals, key=lambda p: (-p["score"], not p["me"]))
     badges = [
         dict(r)
         for r in db.execute(
@@ -106,6 +139,12 @@ def dashboard(db, day, course_id=None):
         "course": course,
         "units": units,
         "board": sorted(rivals, key=lambda p: -p["xp"]),
+        "timed_board": timed_board,
+        "timed_best": {
+            "score": best_row["best_score"],
+            "correct": best_row["best_correct"],
+            "runs": best_row["runs"],
+        },
         "badges": badges,
         "phrase": phrase,
     }
@@ -120,32 +159,108 @@ def attempt(db, attempt_id):
     return row
 
 
+def _legendary_exercise(db, course_id, item):
+    body = json.loads(item["body"])
+    kind = item["kind"]
+    prompt = item["prompt"]
+    if kind == "blank":
+        return {
+            "id": item["id"],
+            "kind": "typed",
+            "prompt": "Legendary · Type the missing word",
+            "text": body["text"],
+        }
+    if kind == "bank":
+        return {
+            "id": item["id"],
+            "kind": "typed",
+            "prompt": "Legendary · Translate without a word bank",
+            "text": body["text"],
+        }
+    if kind == "choice":
+        options = list(body.get("options", []))
+        extras = [
+            json.loads(r[0])[0]
+            for r in db.execute(
+                """SELECT e.answers FROM exercises e JOIN lessons l ON e.lesson_id=l.id
+                JOIN skills s ON l.skill_id=s.id JOIN units u ON s.unit_id=u.id
+                WHERE u.course_id=? AND e.kind='choice' AND e.id!=? ORDER BY e.id""",
+                (course_id, item["id"]),
+            ).fetchall()
+        ]
+        for cand in extras:
+            if cand not in options and len(options) < 5:
+                options.append(cand)
+        rng = random.Random(item["id"] * 31)
+        rng.shuffle(options)
+        return {
+            "id": item["id"],
+            "kind": "choice",
+            "prompt": "Legendary · " + prompt,
+            "text": body.get("text"),
+            "options": options,
+        }
+    return {
+        "id": item["id"],
+        "kind": kind,
+        "prompt": "Legendary · " + prompt,
+        **body,
+    }
+
+
+def _timed_summary_for(db, attempt_id, course_id):
+    run = db.execute("SELECT * FROM timed_runs WHERE id=?", (attempt_id,)).fetchone()
+    if not run:
+        return None
+    best = db.execute(
+        "SELECT COALESCE(MAX(score), 0) FROM timed_runs WHERE learner_id=? AND course_id=?",
+        (LEARNER, course_id),
+    ).fetchone()[0]
+    return {
+        "score": run["score"],
+        "correct_count": run["correct_count"],
+        "bonus_xp": run["bonus_xp"],
+        "seconds_remaining": run["seconds_remaining"],
+        "best_score": best,
+        "is_new_best": run["score"] >= best and run["score"] > 0,
+    }
+
+
 def state(db, attempt_id):
     from .seed import today
 
     row = attempt(db, attempt_id)
     lesson = db.execute(
-        """SELECT s.title,c.name language FROM skills s JOIN lessons l ON l.skill_id=s.id
+        """SELECT s.title,c.id course_id,c.name language FROM skills s JOIN lessons l ON l.skill_id=s.id
         JOIN units u ON s.unit_id=u.id JOIN courses c ON c.id=u.course_id WHERE l.id=?""",
         (row["lesson_id"],),
     ).fetchone()
     total = db.execute(
         "SELECT COUNT(*) FROM exercises WHERE lesson_id=?", (row["lesson_id"],)
     ).fetchone()[0]
+    mode = row["mode"] if "mode" in row.keys() else "normal"
+    sprint_xp = row["sprint_xp"] if "sprint_xp" in row.keys() else 0
     current = None
     if row["status"] == "active" and row["position"] < total:
         item = db.execute(
             "SELECT id,kind,prompt,body FROM exercises WHERE lesson_id=? AND position=?",
             (row["lesson_id"], row["position"]),
         ).fetchone()
-        current = {
-            "id": item["id"],
-            "kind": item["kind"],
-            "prompt": item["prompt"],
-            **json.loads(item["body"]),
-        }
+        if mode == "legendary":
+            current = _legendary_exercise(db, lesson["course_id"], item)
+        else:
+            current = {
+                "id": item["id"],
+                "kind": item["kind"],
+                "prompt": item["prompt"],
+                **json.loads(item["body"]),
+            }
+    timed_summary = _timed_summary_for(db, attempt_id, lesson["course_id"])
     return {
         **row,
+        "mode": mode,
+        "sprint_xp": sprint_xp,
+        "timed_summary": timed_summary,
         "title": lesson["title"],
         "language": lesson["language"],
         "streak": streak(
@@ -158,7 +273,9 @@ def state(db, attempt_id):
     }
 
 
-def start(db, lesson_id):
+def start(db, lesson_id, mode="normal"):
+    if mode not in ("normal", "timed", "legendary"):
+        raise HTTPException(400, "Invalid practice mode.")
     skill = db.execute(
         "SELECT s.prerequisite FROM skills s JOIN lessons l ON s.id=l.skill_id WHERE l.id=?",
         (lesson_id,),
@@ -177,13 +294,14 @@ def start(db, lesson_id):
     active = db.execute(
         "SELECT * FROM attempts WHERE learner_id=? AND status='active'", (LEARNER,)
     ).fetchone()
-    if active and active["lesson_id"] == lesson_id:
+    if active and active["lesson_id"] == lesson_id and active["mode"] == mode:
         return state(db, active["id"])
     if active:
         db.execute("UPDATE attempts SET status='closed' WHERE id=?", (active["id"],))
     key = str(uuid4())
     db.execute(
-        "INSERT INTO attempts(id,learner_id,lesson_id) VALUES (?,?,?)", (key, LEARNER, lesson_id)
+        "INSERT INTO attempts(id,learner_id,lesson_id,mode) VALUES (?,?,?,?)",
+        (key, LEARNER, lesson_id, mode),
     )
     return state(db, key)
 
@@ -193,7 +311,7 @@ def normalize(value):
     return " ".join(re.sub(r"[.,!?]", "", text).split())
 
 
-def submit(db, key, exercise_id, value, request_id, day):
+def submit(db, key, exercise_id, value, request_id, day, timed=False, seconds_left=None):
     row = attempt(db, key)
     cached = db.execute(
         "SELECT response FROM submissions WHERE attempt_id=? AND request_id=?", (key, request_id)
@@ -216,17 +334,72 @@ def submit(db, key, exercise_id, value, request_id, day):
         correct = isinstance(value, str) and normalize(value) in {normalize(a) for a in answers}
         solution = answers[0]
     db.execute("INSERT OR IGNORE INTO activity VALUES (?,?,0)", (LEARNER, day.isoformat()))
+    is_timed = timed or row["mode"] == "timed"
+    sprint_xp_awarded = 0
     if correct:
         db.execute("UPDATE attempts SET position=position+1 WHERE id=?", (key,))
+        if is_timed and (seconds_left is None or seconds_left > 0):
+            sprint_xp_awarded = 2
+            db.execute("UPDATE attempts SET sprint_xp=sprint_xp+? WHERE id=?", (sprint_xp_awarded, key))
+            db.execute("UPDATE learners SET xp=xp+? WHERE id=?", (sprint_xp_awarded, LEARNER))
+            db.execute(
+                """INSERT INTO activity VALUES (?,?,?) ON CONFLICT(learner_id,day)
+                DO UPDATE SET xp=activity.xp+excluded.xp""",
+                (LEARNER, day.isoformat(), sprint_xp_awarded),
+            )
     else:
         if lose_heart(db) == 0:
             db.execute("UPDATE attempts SET status='empty' WHERE id=?", (key,))
-    result = {"correct": correct, "solution": solution, "session": state(db, key)}
+    result = {
+        "correct": correct,
+        "solution": solution,
+        "sprint_xp_awarded": sprint_xp_awarded,
+        "session": state(db, key),
+    }
     db.execute("INSERT INTO submissions VALUES (?,?,?)", (key, request_id, json.dumps(result)))
     return result
 
 
-def complete(db, key, day):
+def _record_timed_run(db, session, day, seconds_left):
+    lesson = db.execute(
+        """SELECT s.id AS skill_id, u.course_id
+        FROM lessons l JOIN skills s ON l.skill_id=s.id JOIN units u ON s.unit_id=u.id
+        WHERE l.id=?""",
+        (session["lesson_id"],),
+    ).fetchone()
+    sec = max(0, min(120, int(seconds_left or 0)))
+    correct_count = session["position"]
+    bonus_xp = session.get("sprint_xp", 0)
+    score = correct_count * 100 + sec * 2 + bonus_xp
+    db.execute(
+        "INSERT OR IGNORE INTO timed_runs VALUES (?,?,?,?,?,?,?,?,?,?)",
+        (
+            session["id"],
+            LEARNER,
+            lesson["course_id"],
+            lesson["skill_id"],
+            correct_count,
+            bonus_xp,
+            sec,
+            score,
+            day.isoformat(),
+            int(time.time()),
+        ),
+    )
+
+
+def finish_timed(db, key, day, seconds_left=0):
+    session = state(db, key)
+    if session["status"] == "completed":
+        return session
+    if session["status"] != "active":
+        raise HTTPException(409, "Timed run is no longer active.")
+    _record_timed_run(db, session, day, seconds_left)
+    db.execute("UPDATE attempts SET status='completed' WHERE id=?", (key,))
+    return state(db, key)
+
+
+def complete(db, key, day, timed=False, seconds_left=0):
     session = state(db, key)
     if session["status"] == "completed":
         return session
@@ -235,12 +408,24 @@ def complete(db, key, day):
     lesson = db.execute(
         "SELECT skill_id,xp FROM lessons WHERE id=?", (session["lesson_id"],)
     ).fetchone()
-    first = db.execute(
-        "INSERT OR IGNORE INTO completions VALUES (?,?,?)",
-        (LEARNER, lesson["skill_id"], day.isoformat()),
-    ).rowcount
-    reward = lesson["xp"] if first else 0
-    if first:
+    mode = session.get("mode", "normal")
+    if mode == "legendary":
+        db.execute(
+            "INSERT OR IGNORE INTO completions VALUES (?,?,?)",
+            (LEARNER, lesson["skill_id"], day.isoformat()),
+        )
+        first_leg = db.execute(
+            "INSERT OR IGNORE INTO legendary_completions VALUES (?,?,?)",
+            (LEARNER, lesson["skill_id"], day.isoformat()),
+        ).rowcount
+        reward = 40 if first_leg else 0
+    else:
+        first = db.execute(
+            "INSERT OR IGNORE INTO completions VALUES (?,?,?)",
+            (LEARNER, lesson["skill_id"], day.isoformat()),
+        ).rowcount
+        reward = lesson["xp"] if first else 0
+    if reward > 0:
         db.execute("INSERT OR IGNORE INTO learner_achievements VALUES (?,1)", (LEARNER,))
     db.execute("UPDATE learners SET xp=xp+? WHERE id=?", (reward, LEARNER))
     db.execute(
@@ -248,5 +433,7 @@ def complete(db, key, day):
                   DO UPDATE SET xp=activity.xp+excluded.xp""",
         (LEARNER, day.isoformat(), reward),
     )
+    if timed or mode == "timed":
+        _record_timed_run(db, session, day, seconds_left)
     db.execute("UPDATE attempts SET status='completed', awarded=? WHERE id=?", (reward, key))
     return state(db, key)

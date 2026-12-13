@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./travel.css";
 import { AmbientBackground } from "../components/AmbientBackground";
 import { HelpChat } from "../components/HelpChat";
 

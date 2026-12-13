@@ -2,6 +2,7 @@
 import {adventureNames} from "../../lib/passport";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { artForUnit, StreakWeek } from "../../components/TravelDetails";
 import { useHearts } from "../../lib/hearts";
 import dynamic from "next/dynamic";
 import {
@@ -35,7 +36,7 @@ import {
   type Page,
 } from "../../components/Chrome";
 import { LearningPath, PathHeading } from "../../components/Path";
-import { BoardRows, Sidebar } from "../../components/Sidebar";
+import { BoardRows, Sidebar, TimedBoardRows } from "../../components/Sidebar";
 const Player = dynamic(() =>
   import("../../components/Player").then((m) => m.Player),
 );
@@ -55,7 +56,7 @@ export default function Home() {
   const [gateError, setGateError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
-  const pendingSkill = useRef<Skill | null>(null);
+  const pendingSkill = useRef<{ skill: Skill; mode: "normal" | "timed" | "legendary" } | null>(null);
   const started = useRef<Session | null>(null);
   const measured = useRef(false);
   const [search, setSearch] = useState("");
@@ -149,7 +150,19 @@ export default function Home() {
       setBusy(false);
     }
   }
-  async function start(s: Skill, accepted = false) {
+  async function launchLesson(lessonId: number, body?: object) {
+    const result = await api<Session>(`/lessons/${lessonId}/start`, "POST", body);
+    started.current = result;
+    location.hash = "lesson/" + result.id;
+  }
+  async function start(
+    s: Skill,
+    modeOrAccepted: boolean | "normal" | "timed" | "legendary" = "normal",
+    acceptedArg = false,
+  ) {
+    const mode = typeof modeOrAccepted === "string" ? modeOrAccepted : "normal";
+    const accepted =
+      typeof modeOrAccepted === "boolean" ? modeOrAccepted : acceptedArg;
     if (busy) return;
     if (!data?.username) {
       setAuthMode("signup");
@@ -164,7 +177,7 @@ export default function Home() {
       return;
     }
     if (!accepted && !data?.consented) {
-      pendingSkill.current = s;
+      pendingSkill.current = { skill: s, mode };
       setModal("privacy");
       return;
     }
@@ -174,16 +187,15 @@ export default function Home() {
         data?.metrics && !measured.current
           ? performance.getEntriesByType("navigation")[0]?.duration
           : 0;
-      const result = await api<Session>(
-        `/lessons/${s.lesson_id}/start`,
-        "POST",
-        duration
-          ? { duration_ms: Math.min(120000, Math.round(duration)) }
-          : undefined,
-      );
+      const body =
+        duration || mode !== "normal"
+          ? {
+              ...(duration ? { duration_ms: Math.min(120000, Math.round(duration)) } : {}),
+              ...(mode !== "normal" ? { mode } : {}),
+            }
+          : undefined;
+      await launchLesson(s.lesson_id, body);
       if (duration) measured.current = true;
-      started.current = result;
-      location.hash = "lesson/" + result.id;
     } catch (err) {
       setToast((err as Error).message);
     } finally {
@@ -261,6 +273,8 @@ export default function Home() {
               <img
                 className="tiny-flag"
                 src={"/flags/" + data.course.flag + ".webp"}
+                width="23"
+                height="16"
                 alt=""
               />
               {data.course.name} course
@@ -313,10 +327,22 @@ export default function Home() {
         )}
       </div>
     );
-  if (session)
-    return (
-      <Player key={session.id} initial={session} exit={() => go("learn")} />
+  if (session) {
+    const unitIndex = data.units.findIndex((unit) =>
+      unit.skills.some((skill) => skill.lesson_id === session.lesson_id),
     );
+    const unit = data.units[unitIndex];
+    return (
+      <Player
+        key={session.id}
+        initial={session}
+        exit={() => go("learn")}
+        startNext={launchLesson}
+        unitArt={unit ? artForUnit(data.course.name, unitIndex) : undefined}
+        opensUnit={unit?.skills[0]?.lesson_id === session.lesson_id}
+      />
+    );
+  }
   const l = { ...data.learner, hearts: meter.hearts },
     rank = data.board.findIndex((p) => p.me) + 1;
   const count = data.units
@@ -384,6 +410,16 @@ export default function Home() {
               </p>
               <BoardRows rows={data.board} />
             </section>
+            {data.timed_board && (
+              <section className="panel timed-board timed-leaderboard">
+                <h3>Timed Sprint High Scores</h3>
+                <p>
+                  Personal best: <b>{data.timed_best?.score ?? 0} pts</b> (
+                  {data.timed_best?.runs ?? 0} timed runs)
+                </p>
+                <TimedBoardRows rows={data.timed_board} />
+              </section>
+            )}
           </>
         )}
         {page === "profile" && (
@@ -394,6 +430,8 @@ export default function Home() {
                   <img
                     className="tiny-flag"
                     src={"/flags/" + data.course.flag + ".webp"}
+                    width="23"
+                    height="16"
                     alt=""
                   />{" "}
                   {data.course.name} learner
@@ -486,9 +524,9 @@ export default function Home() {
               setToast("Your saved progress has been deleted.");
               return;
             }
-            const skill = pendingSkill.current;
+            const pending = pendingSkill.current;
             pendingSkill.current = null;
-            if (skill) void start(skill, true);
+            if (pending) void start(pending.skill, pending.mode, true);
             else setToast("Preferences saved.");
           }}
         />
@@ -646,10 +684,8 @@ export default function Home() {
           close={() => setModal("")}
           icon={<Flame color="#e8832d" fill="#ffba53" />}
         >
-          <p>
-            Show up for just one question a day to keep your flame burning
-            bright. Resets daily at midnight IST.
-          </p>
+          <p>Practice a question each day to keep your streak. Days reset at midnight IST.</p>
+          {!!l.streak_week?.length && <StreakWeek days={l.streak_week} />}
         </Modal>
       )}
       {modal === "gems" && (

@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS learners (
 );
 CREATE TABLE IF NOT EXISTS attempts (
     id TEXT PRIMARY KEY, learner_id INTEGER NOT NULL REFERENCES learners, lesson_id INTEGER NOT NULL REFERENCES lessons,
-    position INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active', awarded INTEGER NOT NULL DEFAULT 0
+    position INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active', awarded INTEGER NOT NULL DEFAULT 0,
+    mode TEXT NOT NULL DEFAULT 'normal', sprint_xp INTEGER NOT NULL DEFAULT 0
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_active ON attempts(learner_id) WHERE status='active';
 CREATE TABLE IF NOT EXISTS submissions (
@@ -71,4 +72,22 @@ CREATE TABLE IF NOT EXISTS consent (
 );
 CREATE TABLE IF NOT EXISTS page_speed (
     id INTEGER PRIMARY KEY CHECK(id=1), samples INTEGER NOT NULL, total_ms INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS timed_runs (
+    id TEXT PRIMARY KEY,
+    learner_id INTEGER NOT NULL REFERENCES learners,
+    course_id INTEGER NOT NULL REFERENCES courses,
+    skill_id INTEGER NOT NULL REFERENCES skills,
+    correct_count INTEGER NOT NULL,
+    bonus_xp INTEGER NOT NULL,
+    seconds_remaining INTEGER NOT NULL,
+    score INTEGER NOT NULL,
+    day TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS legendary_completions (
+    learner_id INTEGER NOT NULL REFERENCES learners,
+    skill_id INTEGER NOT NULL REFERENCES skills,
+    day TEXT NOT NULL,
+    PRIMARY KEY(learner_id, skill_id)
 );

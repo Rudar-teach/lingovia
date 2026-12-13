@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   CircleCheck,
+  Crown,
   Gem,
   Heart,
   PartyPopper,
   RotateCcw,
   Sparkles,
   Timer,
+  Trophy,
   Volume2,
   VolumeX,
   X,
@@ -25,6 +27,7 @@ import {
 import { Brand, Modal, ThemeToggle, useTheme } from "./Chrome";
 import { Exercises } from "./Exercises";
 import { HintButton } from "./HintButton";
+import { UnitIllustration, type UnitArt } from "./TravelDetails";
 
 const kinds = {
   choice: "Multiple choice",
@@ -34,12 +37,33 @@ const kinds = {
   typed: "Typed answer",
 };
 
+const CONFETTI_PIECES = [
+  { x: "-135px", y: "-78px", r: "-38deg", c: "#58CC02", d: "0ms" },
+  { x: "-95px", y: "-110px", r: "28deg", c: "#FFC800", d: "40ms" },
+  { x: "-52px", y: "-124px", r: "-18deg", c: "#1CB0F6", d: "20ms" },
+  { x: "-14px", y: "-132px", r: "45deg", c: "#CE82FF", d: "70ms" },
+  { x: "24px", y: "-128px", r: "-34deg", c: "#FF4B4B", d: "35ms" },
+  { x: "66px", y: "-116px", r: "22deg", c: "#58CC02", d: "60ms" },
+  { x: "110px", y: "-95px", r: "-42deg", c: "#FFC800", d: "15ms" },
+  { x: "140px", y: "-62px", r: "35deg", c: "#1CB0F6", d: "80ms" },
+  { x: "-148px", y: "-22px", r: "52deg", c: "#CE82FF", d: "50ms" },
+  { x: "-118px", y: "18px", r: "-28deg", c: "#FF4B4B", d: "90ms" },
+  { x: "126px", y: "16px", r: "44deg", c: "#58CC02", d: "45ms" },
+  { x: "148px", y: "-16px", r: "-50deg", c: "#FFC800", d: "75ms" },
+];
+
 export function Player({
   initial,
   exit,
+  startNext,
+  unitArt,
+  opensUnit = false,
 }: {
   initial: Session;
   exit: () => void;
+  startNext?: (lessonId: number) => Promise<void>;
+  unitArt?: UnitArt;
+  opensUnit?: boolean;
 }) {
   const [session, setSession] = useState(initial);
   const [value, setValue] = useState<Value | null>(null);
@@ -49,6 +73,7 @@ export function Player({
   const [planned, setPlanned] = useState("");
   const [leave, setLeave] = useState(false);
   const [reset, setReset] = useState(0);
+  const [combo, setCombo] = useState(0);
   const [audioOn, setAudioOn] = useState(() =>
     typeof window !== "undefined"
       ? localStorage.getItem("lingovia-audio") !== "off"
@@ -56,14 +81,32 @@ export function Player({
   );
   const [speed, setSpeed] = useState(1.5);
   const [speaking, setSpeaking] = useState(false);
-  const [sprint, setSprint] = useState(false);
+  const [sprint, setSprint] = useState(initial.mode === "timed");
   const [secondsLeft, setSecondsLeft] = useState(120);
   const { dark, toggleDark } = useTheme();
   const retryId = useRef("");
   const inFlight = useRef(false);
+  const timedExpired = useRef(false);
   const shown = feedback?.session ?? session;
   const item = session.exercise;
   const targetLocale = localeForLanguage(session.language);
+  const isLegendary = session.mode === "legendary";
+  const cafeClue =
+    !isLegendary && item?.kind === "bank" &&
+    item.text?.toLowerCase().includes("per favore") &&
+    feedback?.solution.toLowerCase().includes("please");
+
+  async function continueToNext() {
+    if (busy || !session.next_lesson_id || !startNext) return;
+    setBusy(true);
+    setError("");
+    try {
+      await startNext(session.next_lesson_id);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
 
   function readPrompt(rate = speed) {
     if (!item || !hasSpeech()) return;
@@ -120,7 +163,10 @@ export function Player({
     try {
       if (readyToFinish) {
         setSession(
-          await api<Session>(`/sessions/${session.id}/complete`, "POST"),
+          await api<Session>(`/sessions/${session.id}/complete`, "POST", {
+            timed: sprint,
+            seconds_left: sprint ? secondsLeft : 0,
+          }),
         );
         setFeedback(null);
       } else if (item && value !== null) {
@@ -128,8 +174,15 @@ export function Player({
         const result = await api<Feedback>(
           `/sessions/${session.id}/answers`,
           "POST",
-          { exercise_id: item.id, value, request_id: retryId.current },
+          {
+            exercise_id: item.id,
+            value,
+            request_id: retryId.current,
+            timed: sprint,
+            seconds_left: sprint ? secondsLeft : undefined,
+          },
         );
+        setCombo((c) => (result.correct ? c + 1 : 0));
         setFeedback(result);
       }
     } catch (err) {
@@ -151,7 +204,10 @@ export function Player({
   }, [item?.id, audioOn]);
   const finished = session.status === "completed";
   const earnedXp = session.awarded ?? 0;
+  const sprintXp = shown.sprint_xp ?? 0;
+  const totalEarnedXp = earnedXp + sprintXp;
   const empty = shown.status === "empty";
+  const timedOut = finished && sprint && session.position < session.total;
   useEffect(() => {
     if (!sprint || finished || empty) return;
     const id = window.setInterval(() => {
@@ -159,6 +215,21 @@ export function Player({
     }, 1000);
     return () => window.clearInterval(id);
   }, [sprint, finished, empty]);
+  useEffect(() => {
+    if (!sprint || secondsLeft > 0 || finished || empty || timedExpired.current) return;
+    timedExpired.current = true;
+    setBusy(true);
+    api<Session>(`/sessions/${session.id}/timed-finish`, "POST", {
+      timed: true,
+      seconds_left: 0,
+    })
+      .then((res) => {
+        setSession(res);
+        setFeedback(null);
+      })
+      .catch((err) => setError((err as Error).message))
+      .finally(() => setBusy(false));
+  }, [sprint, secondsLeft, finished, empty, session.id]);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (finished || empty || leave || session.status === "closed" || busy) return;
@@ -211,7 +282,7 @@ export function Player({
             <X />
           </button>
           <div
-            className="lesson-meter"
+            className={"lesson-meter" + (combo >= 2 ? " combo" : "")}
             role="progressbar"
             aria-label="Lesson progress"
             aria-valuemin={0}
@@ -222,6 +293,16 @@ export function Player({
               style={{ width: (shown.position / session.total) * 100 + "%" }}
             />
           </div>
+          {combo >= 2 && (
+            <span className="combo-pill" aria-live="polite">
+              {combo} in a row!
+            </span>
+          )}
+          {isLegendary && (
+            <span className="legendary-badge">
+              <Crown size={14} fill="currentColor" /> Legendary
+            </span>
+          )}
           <span title="Day streak">🔥 {shown.streak ?? 0}</span>
           {meter.timer && (
             <small aria-label="Time to next heart">{meter.timer}</small>
@@ -230,21 +311,26 @@ export function Player({
             <Heart />
             {meter.hearts}
           </span>
-          <button
-            type="button"
-            className={"secondary sprint-toggle" + (sprint ? " active" : "")}
-            aria-pressed={sprint}
-            title="Toggle 2-minute timed challenge"
-            onClick={() => {
-              if (!sprint) setSecondsLeft(120);
-              setSprint((v) => !v);
-            }}
-          >
-            <Timer size={15} />
-            {sprint
-              ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`
-              : "Timed"}
-          </button>
+          {!isLegendary && (
+            <button
+              type="button"
+              className={"secondary sprint-toggle" + (sprint ? " active" : "")}
+              aria-pressed={sprint}
+              title="Toggle 2-minute timed challenge (+2 XP per correct answer)"
+              onClick={() => {
+                if (!sprint) {
+                  setSecondsLeft(120);
+                  timedExpired.current = false;
+                }
+                setSprint((v) => !v);
+              }}
+            >
+              <Timer size={15} />
+              {sprint
+                ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}${sprintXp > 0 ? ` · +${sprintXp} XP` : ""}`
+                : "Timed"}
+            </button>
+          )}
           <button
             type="button"
             className="icon-button audio-toggle"
@@ -269,6 +355,9 @@ export function Player({
           </div>
           {item ? (
             <>
+              {opensUnit && session.position === 0 && unitArt && (
+                <UnitIllustration art={unitArt} className="unit-lesson-art" />
+              )}
               <h1>{item.prompt}</h1>
               <div className="question-tools">
                 <button
@@ -301,13 +390,18 @@ export function Player({
                     </button>
                   ))}
                 </div>
-                {!feedback && (
-                  <HintButton
-                    key={item.id}
-                    path={"/hints/lesson/" + session.id + "/" + item.id}
-                    disabled={busy}
-                  />
-                )}
+                {!feedback &&
+                  (isLegendary ? (
+                    <span className="no-hints-pill">
+                      <Crown size={14} /> No hints in Legendary
+                    </span>
+                  ) : (
+                    <HintButton
+                      key={item.id}
+                      path={"/hints/lesson/" + session.id + "/" + item.id}
+                      disabled={busy}
+                    />
+                  ))}
               </div>
               <span className="kind">{kinds[item.kind]}</span>
               <Exercises
@@ -315,6 +409,7 @@ export function Player({
                 key={item.id + "-" + reset}
                 item={item}
                 disabled={busy || !!feedback}
+                incorrect={Boolean(feedback && !feedback.correct)}
                 change={(v) => {
                   setValue(v);
                   retryId.current = "";
@@ -323,7 +418,7 @@ export function Player({
             </>
           ) : (
             <div className="wrap-up">
-              <img src="/art/pip.webp" alt="Pip celebrating" />
+              <img src="/art/pip.webp" width="155" height="155" decoding="async" alt="Pip celebrating" />
               <h1>{finished ? "Lesson complete" : "All exercises complete"}</h1>
               <p>{finished ? "Your progress is saved." : "Finish the lesson to save your progress."}</p>
             </div>
@@ -342,10 +437,17 @@ export function Player({
               <p role="alert">{error}</p>
             ) : feedback ? (
               <>
-                <h3>
-                  {feedback.correct ? <CircleCheck /> : <RotateCcw />}
+                <h2>
+                  <span className="feedback-badge" aria-hidden="true">
+                    {feedback.correct ? <CircleCheck size={20} /> : <RotateCcw size={20} />}
+                  </span>
                   {feedback.correct ? "Nicely done!" : "Let’s try that again"}
-                </h3>
+                  {Boolean(feedback.sprint_xp_awarded) && (
+                    <span className="sprint-xp-chip">
+                      +{feedback.sprint_xp_awarded} Sprint XP
+                    </span>
+                  )}
+                </h2>
                 <p>
                   {feedback.correct
                     ? item?.kind === "bank" && item.text
@@ -368,6 +470,11 @@ export function Player({
                     <Volume2 size={14} /> Hear answer
                   </button>
                 </p>
+                {!feedback.correct && cafeClue && (
+                  <p className="retry-clue">
+                    <strong>Per favore</strong> means <strong>please</strong>. That polite word comes after the order in this sentence.
+                  </p>
+                )}
               </>
             ) : (
               <span className="footer-hint">
@@ -398,75 +505,125 @@ export function Player({
       {finished && (
         <Modal
           className="modal-complete"
-          title="Lesson complete!"
+          title={timedOut ? "Time’s up!" : isLegendary ? "Legendary complete!" : "Lesson complete!"}
           close={exit}
-          icon={<PartyPopper size={22} />}
+          icon={isLegendary ? <Crown size={22} /> : <PartyPopper size={22} />}
         >
-          <div className="completion-hero">
-            <img className="reward-fox" src="/art/pip.webp" alt="" />
-            <div className={"reward" + (earnedXp > 0 ? "" : " replay")}>
-              <Zap size={18} fill="currentColor" />
-              {earnedXp > 0 ? `+${earnedXp} XP` : "0 XP"}
+          <div className="travel-ticket">
+            <div className="completion-hero">
+              <div className="confetti-burst" aria-hidden="true">
+                {CONFETTI_PIECES.map((p, idx) => (
+                  <i
+                    key={idx}
+                    style={
+                      {
+                        "--cx": p.x,
+                        "--cy": p.y,
+                        "--cr": p.r,
+                        "--cc": p.c,
+                        "--cd": p.d,
+                      } as React.CSSProperties
+                    }
+                  />
+                ))}
+              </div>
+              {unitArt ? (
+                <UnitIllustration art={unitArt} className="unit-ticket-art" />
+              ) : (
+                <img className="reward-fox celebrating" src="/art/pip.webp" width="48" height="48" decoding="async" alt="Pip celebrating" />
+              )}
+              <div className={"reward" + (totalEarnedXp > 0 ? "" : " replay")}>
+                <Zap size={18} fill="currentColor" />
+                {totalEarnedXp > 0 ? `+${totalEarnedXp} XP` : "0 XP"}
+              </div>
             </div>
-          </div>
-          <div className="completion-meta">
-            <p className="completion-lesson">
-              You finished <b>{session.title}</b>.
-            </p>
-            <p className="completion-stats">
-              {session.total_xp} total XP · Leaderboard position #{session.rank}
-            </p>
-          </div>
-          {(typeof session.daily_xp === "number" &&
-            typeof session.goal === "number") ||
-          session.next_skill ? (
-            <div className="reward-summary">
-              {typeof session.daily_xp === "number" &&
-                typeof session.goal === "number" && (
-                  <div className="completion-goal">
-                    <div>
-                      <span>Daily goal</span>
-                      <b>
-                        {session.daily_xp} / {session.goal} XP
-                      </b>
+            {sprintXp > 0 && (
+              <p className="sprint-breakdown">
+                Includes +{sprintXp} Sprint XP ({earnedXp} lesson + {sprintXp} timed)
+              </p>
+            )}
+            <div className="completion-meta">
+              <p className="completion-lesson">
+                You finished <b>{session.title}</b>.
+              </p>
+              <p className="completion-stats">
+                {typeof session.total_xp === "number" && `${session.total_xp} total XP`}
+                {typeof session.rank === "number" && ` · Leaderboard position #${session.rank}`}
+              </p>
+            </div>
+            {session.timed_summary && (
+              <div className="timed-summary-card" role="status">
+                <div>
+                  <Trophy size={16} />
+                  <span>
+                    Sprint score: <b>{session.timed_summary.score} pts</b> ({session.timed_summary.correct_count}/{session.total} solved)
+                  </span>
+                </div>
+                <small>
+                  Best: {session.timed_summary.best_score} pts
+                  {session.timed_summary.is_new_best ? " · New personal best!" : ""}
+                </small>
+              </div>
+            )}
+            {(typeof session.daily_xp === "number" &&
+              typeof session.goal === "number") ||
+            session.next_skill ? (
+              <div className="reward-summary">
+                {typeof session.daily_xp === "number" &&
+                  typeof session.goal === "number" && (
+                    <div className="completion-goal">
+                      <div>
+                        <span>Daily goal</span>
+                        <b>
+                          {session.daily_xp} / {session.goal} XP
+                        </b>
+                      </div>
+                      <div
+                        className="meter"
+                        role="progressbar"
+                        aria-label="Updated daily XP goal"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.min(
+                          100,
+                          Math.round((session.daily_xp / session.goal) * 100),
+                        )}
+                      >
+                        <i
+                          style={{
+                            width:
+                              Math.min(
+                                100,
+                                Math.round((session.daily_xp / session.goal) * 100),
+                              ) + "%",
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div
-                      className="meter"
-                      role="progressbar"
-                      aria-label="Updated daily XP goal"
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={Math.min(
-                        100,
-                        Math.round((session.daily_xp / session.goal) * 100),
-                      )}
-                    >
-                      <i
-                        style={{
-                          width:
-                            Math.min(
-                              100,
-                              Math.round((session.daily_xp / session.goal) * 100),
-                            ) + "%",
-                        }}
-                      />
-                    </div>
+                  )}
+                {session.next_skill && (
+                  <div className="unlocked-pill" role="status">
+                    <Sparkles size={16} />
+                    Unlocked next: <b>{session.next_skill}</b>
                   </div>
                 )}
-              {session.next_skill && (
-                <div className="unlocked-pill" role="status">
-                  <Sparkles size={16} />
-                  Unlocked next: <b>{session.next_skill}</b>
-                </div>
-              )}
-            </div>
-          ) : null}
+              </div>
+            ) : null}
+          </div>
           {error && (
             <p className="completion-error" role="alert">
               {error}
             </p>
           )}
-          <button className="primary wide completion-cta" onClick={exit}>
+          {!timedOut && !!session.next_lesson_id && startNext && (
+            <button className="primary wide completion-cta" onClick={continueToNext} disabled={busy}>
+              {busy ? "Starting lesson…" : "Start next lesson"} <ArrowRight size={17} />
+            </button>
+          )}
+          <button
+            className={`${!timedOut && session.next_lesson_id && startNext ? "secondary" : "primary completion-cta"} wide`}
+            onClick={exit}
+          >
             Back to learning path <ArrowRight size={17} />
           </button>
           <div className="completion-mission">

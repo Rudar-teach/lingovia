@@ -1,16 +1,18 @@
 import { useState } from "react";
-import { Check, RotateCcw } from "lucide-react";
+import { Check, RotateCcw, X } from "lucide-react";
 import type { Exercise, Value } from "../lib/api";
 
 export function Exercises({
   language,
   item,
   disabled,
+  incorrect = false,
   change,
 }: {
   language: string;
   item: Exercise;
   disabled: boolean;
+  incorrect?: boolean;
   change: (v: Value | null) => void;
 }) {
   const [choice, setChoice] = useState("");
@@ -36,7 +38,7 @@ export function Exercises({
       <legend className="sr-only">{item.prompt}</legend>
       {item.text && (
         <div className="prompt-row">
-          <img src="/art/pip.webp" alt="Pip" />
+          <img src="/art/pip.webp" width="97" height="97" decoding="async" alt="Pip" />
           <div className="speech">{item.text}</div>
         </div>
       )}
@@ -45,13 +47,20 @@ export function Exercises({
           {item.options?.map((v, i) => (
             <button
               key={v}
-              className={"choice " + (choice === v ? "selected" : "")}
+              className={
+                "choice " +
+                (choice === v
+                  ? incorrect
+                    ? "selected wrong"
+                    : "selected"
+                  : "")
+              }
               aria-pressed={choice === v}
               onClick={() => choose(v)}
             >
               <span>{i + 1}</span>
               {v}
-              {choice === v && <Check size={18} />}
+              {choice === v && (incorrect ? <X size={18} /> : <Check size={18} />)}
             </button>
           ))}
         </div>
@@ -73,7 +82,7 @@ export function Exercises({
             {words.length === 0 && <span>Tap words to build your answer</span>}
             {words.map((i) => (
               <button
-                className="word selected"
+                className="word selected word-arrived"
                 key={i}
                 onClick={() => bank(words.filter((n) => n !== i))}
               >
@@ -86,7 +95,7 @@ export function Exercises({
               <button
                 key={i}
                 disabled={words.includes(i)}
-                className="word"
+                className={words.includes(i) ? "word word-used" : "word"}
                 onClick={() => bank([...words, i])}
               >
                 {v}
