@@ -76,6 +76,9 @@ const ConjugationModal = dynamic(() =>
 const StoriesModal = dynamic(() =>
   import("../../components/LearningExtras").then((m) => m.StoriesModal),
 );
+const InviteCode = dynamic(() =>
+  import("../../components/LearningExtras").then((m) => m.InviteCode),
+);
 const ClassroomModal = dynamic(() =>
   import("../../components/LearningExtras").then((m) => m.ClassroomModal),
 );
@@ -341,14 +344,16 @@ export default function Home() {
               <a href="/" aria-label="Lingovia home"><Brand /></a>
               <nav aria-label="Account">
                 <ThemeToggle dark={dark} toggle={toggleDark} />
-                <button type="button" className="secondary" onClick={() => setAuthMode("login")}>Log in</button>
-                <button type="button" className="primary" onClick={() => setAuthMode("signup")}>Sign up</button>
+                {!data.cloud_unavailable && <>
+                  <button type="button" className="secondary" onClick={() => setAuthMode("login")}>Log in</button>
+                  <button type="button" className="primary" onClick={() => setAuthMode("signup")}>Sign up</button>
+                </>}
               </nav>
             </div>
           </header>
           <main className="shell">
             <p className="temporary-notice" role="status">
-              Leaderboard preview · Start the browser demo or sign up to earn XP and climb the league.{" "}
+              Leaderboard preview · Start the demo to earn XP and climb the league.{" "}
               <button
                 type="button"
                 className="text-link"
@@ -371,6 +376,12 @@ export default function Home() {
                 Back to path
               </a>
             </div>
+            <button type="button" className="secondary" onClick={() => setModal("classroom")}>
+              <Users size={16} /> Friends &amp; Classrooms
+            </button>
+            {modal === "classroom" && (
+              <ClassroomModal data={data} close={() => setModal("")} updated={() => setReload((v) => v + 1)} />
+            )}
             <section className="panel full-board">
               <span className="league-emblem">
                 <Shield fill="currentColor" />
@@ -463,6 +474,7 @@ export default function Home() {
         timer={meter.timer}
         account={data.username}
         demo={!!data.demo}
+        storagePaused={data.temporary || data.cloud_unavailable}
         dark={dark}
         toggleDark={toggleDark}
         page={page}
@@ -628,9 +640,9 @@ export default function Home() {
                     <li key={c.code} className="shop-row">
                       <div>
                         <b>{c.name}</b>
-                        <small>
-                          Invite: <code>{c.code}</code> · {c.members.length} members
-                        </small>
+                        <small>{c.members.length} {c.members.length === 1 ? "member" : "members"}</small>
+                        {data.social_available && <InviteCode code={c.code} />}
+                        {data.social_available && <p>{c.members.map((m) => m.name).join(", ")}</p>}
                       </div>
                     </li>
                   ))}

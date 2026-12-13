@@ -77,6 +77,7 @@ export function Header({
   timer,
   account,
   demo = false,
+  storagePaused = false,
   dark = false,
   toggleDark,
   page,
@@ -87,6 +88,7 @@ export function Header({
   timer: string;
   account: string | null;
   demo?: boolean;
+  storagePaused?: boolean;
   dark?: boolean;
   toggleDark?: () => void;
   page: Page;
@@ -168,7 +170,7 @@ export function Header({
         </div>
         {toggleDark && <ThemeToggle dark={dark} toggle={toggleDark} />}
         {demo && <span className="demo-badge">Demo</span>}
-        {(!account || demo) && (
+        {!storagePaused && (!account || demo) && (
           <a className="auth-link" href="/?auth=login">
             Log in
           </a>

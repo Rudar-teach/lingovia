@@ -5906,3 +5906,43 @@ body:has(.player) .pip-chat {
     transform: none;
   }
 }
+
+/* Friends and classroom actions */
+.modal.social-modal { max-width: min(480px, calc(100vw - 24px)); max-height: 90dvh; }
+.social-modal .modal-body { padding: 26px clamp(16px, 5vw, 32px); }
+.social-modal h2 { font-size: clamp(21px, 5vw, 26px); line-height: 1.2; }
+.social-notice {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px 16px;
+  margin-top: 18px;
+}
+.social-notice strong { font-weight: 900; }
+.social-notice p { color: var(--muted); margin: 8px 0 18px; line-height: 1.5; }
+.social-form { text-align: left; padding: 14px 0; overflow-wrap: anywhere; }
+.social-form + .social-form { border-top: 1px solid var(--border); }
+.social-form label { display: block; font-weight: 900; margin-bottom: 8px; }
+.social-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.social-row input {
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+}
+.social-row input::placeholder { color: var(--muted); }
+.social-row input[aria-invalid=true] { border-color: var(--red); }
+.social-modal :focus-visible, .invite-code button:focus-visible { outline: 3px solid var(--blue-text); outline-offset: 2px; }
+.social-form [role]:not(:empty), .invite-code span:not(:empty) { display: block; margin-top: 9px; font-size: 15px; font-weight: 800; color: var(--green-text); }
+.social-form [role=alert]:not(:empty) { color: #b42332; }
+[data-theme=dark] .social-form [role=alert]:not(:empty) { color: #ffabb2; }
+.invite-code { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.invite-code code { padding: 8px; border-radius: 8px; background: var(--surface-soft); user-select: all; }
+.invite-code button, .social-row button { min-height: 44px; padding: 8px 14px; }
+.classroom-board .shop-row > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .social-row { grid-template-columns: minmax(0, 1fr); }
+}

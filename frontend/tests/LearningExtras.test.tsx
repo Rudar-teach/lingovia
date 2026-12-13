@@ -22,6 +22,7 @@ beforeAll(() => {
 
 const SAMPLE_DASHBOARD: Dashboard = {
   username: "tester",
+  social_available: true,
   consented: true,
   metrics: false,
   course: { id: 7, name: "Italian", level: "A1", flag: "it", locale: "it-IT" },
@@ -78,6 +79,19 @@ describe("LearningExtras", () => {
       />,
     );
     expect(screen.getByText(/Print \/ Save PDF Cheat Sheet/i)).toBeInTheDocument();
+  });
+
+  it("keeps unavailable actions out of the tab order", () => {
+    const modal = (data: Dashboard) => <ClassroomModal data={data} close={vi.fn()} updated={vi.fn()} />;
+    const guest = { ...SAMPLE_DASHBOARD, demo: true };
+    const view = render(modal(guest));
+    expect(screen.getByRole("link", { name: "Log in" })).toBeVisible();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    for (const data of [{ ...guest, cloud_unavailable: true }, { ...SAMPLE_DASHBOARD, temporary: true }, { ...SAMPLE_DASHBOARD, social_available: undefined }]) {
+      view.rerender(modal(data));
+      expect(screen.queryByRole("link")).toBeNull();
+      expect(screen.queryByRole("textbox")).toBeNull();
+    }
   });
 
   it("checks verb conjugations, renders stories and classrooms", async () => {
