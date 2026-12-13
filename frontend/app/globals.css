@@ -28,6 +28,74 @@
 }
 body {
   margin: 0;
+  isolation: isolate;
+}
+
+.ambient-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.28;
+  mask-image: linear-gradient(
+    to right,
+    black,
+    transparent 25%,
+    transparent 75%,
+    black
+  );
+}
+
+.ambient-background::before,
+.ambient-background::after {
+  content: "";
+  position: absolute;
+  inset: -48px;
+  background-image: radial-gradient(
+    circle at center,
+    var(--muted) 0.7px,
+    transparent 1.4px
+  );
+  background-size: 137px 109px;
+}
+
+.ambient-background::after {
+  opacity: 0.75;
+  background-image: radial-gradient(
+    circle at center,
+    var(--bright) 1px,
+    transparent 1.8px
+  );
+  background-position: 43px 19px;
+  background-size: 199px 173px;
+}
+
+body:has(.player) .ambient-background {
+  opacity: 0.11;
+}
+
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ambient-background::before,
+  .ambient-background::after {
+    transform: translate(var(--ambient-x, 0px), var(--ambient-y, 0px));
+    transition: transform 450ms ease-out;
+    animation: ambient-drift 52s ease-in-out infinite alternate;
+  }
+
+  .ambient-background::after {
+    transform: translate(
+      calc(var(--ambient-x, 0px) * -0.6),
+      calc(var(--ambient-y, 0px) * -0.6)
+    );
+    animation-duration: 68s;
+    animation-direction: alternate-reverse;
+  }
+}
+
+@keyframes ambient-drift {
+  from { translate: -12px 8px; }
+  to { translate: 19px -20px; }
 }
 html {
   scroll-padding-top: 76px;
@@ -1196,7 +1264,6 @@ h1 {
   display: flex;
   flex-direction: column;
   color: var(--ink);
-  background: var(--lesson-canvas);
 }
 .lesson-header {
   display: flex;
@@ -2262,7 +2329,7 @@ input:focus-visible {
 .welcome {
   min-height: 100dvh;
   background:
-    radial-gradient(ellipse at 95% 8%, #eaf1df66, transparent 43%), #fafbf5;
+    radial-gradient(ellipse at 95% 8%, #eaf1df66, transparent 43%);
 }
 .welcome-nav {
   background: #fffffc;
@@ -3653,8 +3720,7 @@ body:has(.cookie-banner) .pip-help {
 /* Homepage, modal, guide, toast & Ask Pip dark mode */
 [data-theme="dark"] .welcome {
   background:
-    radial-gradient(ellipse at 92% 8%, #15392766, transparent 45%),
-    #0f1714;
+    radial-gradient(ellipse at 92% 8%, #15392766, transparent 45%);
 }
 [data-theme="dark"] .welcome-nav {
   background: var(--paper);

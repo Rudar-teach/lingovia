@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { AmbientBackground } from "../components/AmbientBackground";
 import { HelpChat } from "../components/HelpChat";
 
 export const metadata: Metadata = {
@@ -12,12 +13,15 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>
+      <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `try{if(localStorage.getItem("lingovia-theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}`,
           }}
         />
+      </head>
+      <body>
+        <AmbientBackground />
         {children}
         <HelpChat />
       </body>

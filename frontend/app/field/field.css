@@ -1,5 +1,4 @@
 .field {
-  background: #f5f5e9;
   color: #1d4234;
   min-height: 100vh;
 }
@@ -282,8 +281,7 @@
 }
 
 [data-theme="dark"] .field {
-  background: #0f1714;
-  color: #eff6f0;
+  color: var(--ink);
 }
 [data-theme="dark"] .field-nav a,
 [data-theme="dark"] .field footer a {
