@@ -12,3 +12,7 @@ frontend/out/
 artwork/
 docs/
 tests/
+.claude/
+Claude work/
+ui-ux-pro-max-skill/
+progress.md
