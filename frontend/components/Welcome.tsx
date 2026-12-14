@@ -91,7 +91,6 @@ export function Welcome() {
         );
         const form = params.get("auth");
         if (
-          !current.cloud_unavailable &&
           (!current.username || current.demo) &&
           (form === "login" || form === "signup" || form === "required")
         ) {
@@ -112,7 +111,7 @@ export function Welcome() {
   const course = courses.find((c) => c.id === id);
   const signedIn = Boolean(account?.username && !account?.demo);
   const { dark, toggleDark } = useTheme();
-  const storagePaused = account?.cloud_unavailable || account?.temporary;
+  const storagePaused = Boolean(account?.cloud_unavailable || account?.temporary);
 
   function navigate(courseId: number) {
     const ticket = ++navigationVersion.current;
@@ -164,7 +163,7 @@ export function Welcome() {
           </a>
           <nav aria-label="Account">
             <ThemeToggle dark={dark} toggle={toggleDark} />
-            {storagePaused ? null : signedIn ? (
+            {signedIn ? (
               <a className="secondary" href="/learn/">
                 {account!.username}’s path <ArrowRight size={16} />
               </a>
@@ -211,10 +210,14 @@ export function Welcome() {
             under a minute.
           </p>
           {storagePaused && (
-            <p role="status">Saved accounts are temporarily unavailable (cloud storage paused). Browser demo progress stays in this browser for 24 hours.</p>
+            <p role="status">
+              {signedIn
+                ? "Cloud storage is paused right now. Your signed-in progress stays saved in this browser for 24 hours."
+                : "Cloud storage is paused right now. You can still Log in with Google, Sign up for a 24-hour browser account, or try the browser demo."}
+            </p>
           )}
           <div className="welcome-actions">
-            {(!signedIn || storagePaused) && (
+            {!signedIn && (
               <button
                 type="button"
                 className="primary"
@@ -314,21 +317,19 @@ export function Welcome() {
                 <button
                   className="primary wide"
                   disabled={busy}
-                  onClick={storagePaused ? tryDemo : enter}
+                  onClick={enter}
                 >
                   {busy
                     ? "Opening…"
-                    : storagePaused
-                      ? "Try browser demo"
-                      : signedIn
-                        ? "Open course"
+                    : signedIn
+                      ? "Open course"
                       : "Start learning"}{" "}
                   <ArrowRight size={17} />
                 </button>
-                {!signedIn && !storagePaused && (
+                {!signedIn && (
                   <>
                   <button type="button" className="secondary wide" disabled={busy} onClick={tryDemo}>
-                    Try demo in {course.name}
+                    {storagePaused ? `Try browser demo in ${course.name}` : `Try demo in ${course.name}`}
                   </button>
                   <button
                     className="mode-switch"
@@ -366,6 +367,7 @@ export function Welcome() {
           courseName={course.name}
           notice={notice}
           isDemo={Boolean(account?.demo)}
+          cloudUnavailable={Boolean(account?.cloud_unavailable)}
           redirectTo={notice ? "/learn/" : "/field/"}
           close={() => {
             setMode(null);

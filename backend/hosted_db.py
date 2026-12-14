@@ -39,16 +39,30 @@ def _probe_account_storage(minute):
         return False
 
 
+_UNAVAILABLE = "Saved accounts are temporarily unavailable. Try the browser demo."
+
+
+def _blob_config():
+    store = os.environ.get("LINGOVIA_BLOB_STORE_ID")
+    token = os.environ.get("BLOB_READ_WRITE_TOKEN")
+    if not store or not token:
+        raise HTTPException(503, _UNAVAILABLE)
+    return store, token
+
+
 def read_snapshot(path, authorization):
-    store = os.environ["LINGOVIA_BLOB_STORE_ID"]
+    store, _ = _blob_config()
     # Private Blob's cache=0 mode reads the latest committed version.
     url = f"https://{store}.private.blob.vercel-storage.com/{path}?cache=0"
     # Conditions on PUT use the identity representation's strong ETag.
-    response = http.get(url, headers={**authorization, "Accept-Encoding": "identity"})
+    try:
+        response = http.get(url, headers={**authorization, "Accept-Encoding": "identity"})
+    except httpx.RequestError:
+        raise HTTPException(503, _UNAVAILABLE) from None
     if response.status_code == 404:
         return None, None
-    if response.status_code == 403:
-        raise HTTPException(503, "Saved accounts are temporarily unavailable. Try the browser demo.")
+    if response.status_code in (402, 403, 500, 502, 503, 504):
+        raise HTTPException(503, _UNAVAILABLE)
     response.raise_for_status()
     return response.content, response.headers["ETag"]
 
@@ -65,11 +79,14 @@ def write_snapshot(path, authorization, snapshot, etag, ttl_days=30):
     }
     if etag:
         headers["x-if-match"] = etag
-    response = http.put(
-        "https://vercel.com/api/blob", params={"pathname": path}, content=snapshot, headers=headers
-    )
-    if response.status_code == 403:
-        raise HTTPException(503, "Saved accounts are temporarily unavailable. Try the browser demo.")
+    try:
+        response = http.put(
+            "https://vercel.com/api/blob", params={"pathname": path}, content=snapshot, headers=headers
+        )
+    except httpx.RequestError:
+        raise HTTPException(503, _UNAVAILABLE) from None
+    if response.status_code in (402, 403, 500, 502, 503, 504):
+        raise HTTPException(503, _UNAVAILABLE)
     if response.status_code in (409, 412):
         raise HTTPException(409, "Progress changed in another tab. Refresh and retry.")
     response.raise_for_status()
@@ -77,8 +94,9 @@ def write_snapshot(path, authorization, snapshot, etag, ttl_days=30):
 
 @contextmanager
 def hosted_database(visitor: UUID | str, write=False, create=False, namespace="learners"):
+    _, token = _blob_config()
     path = f"{namespace}/{visitor}.sqlite3"
-    authorization = {"Authorization": "Bearer " + os.environ["BLOB_READ_WRITE_TOKEN"]}
+    authorization = {"Authorization": "Bearer " + token}
     snapshot, etag = read_snapshot(path, authorization)
     with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
         if snapshot is not None:
@@ -101,14 +119,19 @@ def hosted_database(visitor: UUID | str, write=False, create=False, namespace="l
 
 
 def delete_learner(visitor: UUID | str, namespace="learners"):
-    store = os.environ["LINGOVIA_BLOB_STORE_ID"]
+    store, token = _blob_config()
     url = f"https://{store}.private.blob.vercel-storage.com/{namespace}/{visitor}.sqlite3"
-    response = http.post(
-        "https://vercel.com/api/blob/delete",
-        json={"urls": [url]},
-        headers={
-            "x-api-version": "13",
-            "Authorization": "Bearer " + os.environ["BLOB_READ_WRITE_TOKEN"],
-        },
-    )
+    try:
+        response = http.post(
+            "https://vercel.com/api/blob/delete",
+            json={"urls": [url]},
+            headers={
+                "x-api-version": "13",
+                "Authorization": "Bearer " + token,
+            },
+        )
+    except httpx.RequestError:
+        raise HTTPException(503, _UNAVAILABLE) from None
+    if response.status_code in (402, 403, 500, 502, 503, 504):
+        raise HTTPException(503, _UNAVAILABLE)
     response.raise_for_status()

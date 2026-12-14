@@ -1,11 +1,9 @@
 "use client";
-import { useState, type FormEvent } from "react";
-import { ArrowRight, Compass, Eye, EyeOff, Mail } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowRight, Compass, Eye, EyeOff } from "lucide-react";
 import { api } from "../lib/api";
 import {
   hasFirebaseAuth,
-  sendMagicLink,
-  sendPasswordReset,
   signInWithGoogle,
 } from "../lib/firebase";
 import { Modal } from "./Chrome";
@@ -21,6 +19,7 @@ export function AccountForm({
   notice,
   redirectTo = "/field/",
   isDemo = false,
+  cloudUnavailable = false,
 }: {
   mode: AuthMode;
   setMode: (m: AuthMode) => void;
@@ -30,6 +29,7 @@ export function AccountForm({
   notice?: string;
   redirectTo?: string;
   isDemo?: boolean;
+  cloudUnavailable?: boolean;
 }) {
   const [username, setUsername] = useState(""),
     [password, setPassword] = useState("");
@@ -39,12 +39,13 @@ export function AccountForm({
   const [googleToken, setGoogleToken] = useState(""),
     [googleName, setGoogleName] = useState(""),
     [googleAgree, setGoogleAgree] = useState(false);
-  const [recoveryOpen, setRecoveryOpen] = useState(false),
-    [recoveryEmail, setRecoveryEmail] = useState(""),
-    [recoveryMsg, setRecoveryMsg] = useState("");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const signup = mode === "signup";
+
+  useEffect(() => {
+    setError("");
+  }, [mode]);
 
   async function exchangeGoogle(idToken: string, adultAccepted: boolean) {
     const result = await api<{
@@ -184,6 +185,13 @@ export function AccountForm({
                 ? `Claim your spot on the ${courseName} trail—save every lesson, streak, and XP milestone across devices.`
                 : "Pip saved your spot! Log back in to pick up your streak right where you left off.")}
           </p>
+          {cloudUnavailable && (
+            <p className="auth-cloud-note" role="status">
+              {signup
+                ? "Cloud storage is paused right now—your new account and progress will stay saved in this browser for 24 hours."
+                : "Cloud storage is paused right now. Use Continue with Google, or switch to Sign up for a 24-hour browser account."}
+            </p>
+          )}
           {hasFirebaseAuth && (
             <>
               <button
@@ -305,68 +313,6 @@ export function AccountForm({
               <ArrowRight size={16} />
             </button>
           </form>
-          {!signup && hasFirebaseAuth && (
-            <div className="recovery-box">
-              <button
-                type="button"
-                className="mode-switch"
-                onClick={() => setRecoveryOpen((v) => !v)}
-              >
-                <Mail size={14} /> Forgot password or want a magic email link?
-              </button>
-              {recoveryOpen && (
-                <div className="recovery-row">
-                  <input
-                    type="email"
-                    placeholder="you@example.com"
-                    value={recoveryEmail}
-                    onChange={(e) => setRecoveryEmail(e.target.value)}
-                  />
-                  <div className="recovery-actions">
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={busy || !recoveryEmail.trim()}
-                      onClick={async () => {
-                        setBusy(true);
-                        setRecoveryMsg("");
-                        try {
-                          await sendPasswordReset(recoveryEmail);
-                          setRecoveryMsg("Password reset email sent!");
-                        } catch (err) {
-                          setError((err as Error).message);
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
-                    >
-                      Send reset link
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={busy || !recoveryEmail.trim()}
-                      onClick={async () => {
-                        setBusy(true);
-                        setRecoveryMsg("");
-                        try {
-                          await sendMagicLink(recoveryEmail);
-                          setRecoveryMsg("Magic sign-in link sent to your inbox!");
-                        } catch (err) {
-                          setError((err as Error).message);
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
-                    >
-                      Email magic link
-                    </button>
-                  </div>
-                  {recoveryMsg && <small className="recovery-ok">{recoveryMsg}</small>}
-                </div>
-              )}
-            </div>
-          )}
           <button
             className="mode-switch"
             onClick={() => setMode(signup ? "login" : "signup")}

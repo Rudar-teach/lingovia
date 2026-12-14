@@ -224,6 +224,8 @@ class FirebaseAuthTests(unittest.TestCase):
                 dash = client.get("/api/dashboard").json()
                 self.assertEqual(dash["username"], "Alex Rivera")
                 self.assertFalse(dash["demo"])
+                self.assertTrue(dash["temporary"])
+                self.assertTrue(dash["cloud_unavailable"])
                 self.assertEqual(dash["learner"]["xp"], 0)
 
                 # 3. Re-submitting Google auth keeps session without re-consent
@@ -231,24 +233,34 @@ class FirebaseAuthTests(unittest.TestCase):
                 self.assertEqual(relogin.status_code, 200)
                 self.assertEqual(relogin.json(), {"username": "Alex Rivera", "needs_consent": False})
 
-                # 4. Standard username signup also succeeds cleanly while Blob is suspended
+                # 4. Standard username signup also succeeds cleanly while Blob is suspended,
+                # including when Blob store configuration is absent (no 500 KeyError).
                 client.post("/api/auth/logout", headers=headers)
-                created = client.post(
-                    "/api/auth/signup",
-                    json={
-                        "username": "firefox_user",
-                        "password": "very-long-password-123",
-                        "course_id": 3,
-                        "adult": True,
-                        "accepted": True,
-                    },
-                    headers=headers,
-                )
+                with patch.object(
+                    accounts,
+                    "hosted_database",
+                    wraps=__import__("backend.hosted_db", fromlist=["hosted_database"]).hosted_database,
+                ):
+                    created = client.post(
+                        "/api/auth/signup",
+                        json={
+                            "username": "firefox_user",
+                            "password": "very-long-password-123",
+                            "course_id": 3,
+                            "adult": True,
+                            "accepted": True,
+                        },
+                        headers=headers,
+                    )
                 self.assertEqual(created.status_code, 201)
                 dash2 = client.get("/api/dashboard?course_id=3").json()
                 self.assertEqual(dash2["username"], "firefox_user")
                 self.assertFalse(dash2["demo"])
                 self.assertEqual(dash2["learner"]["xp"], 0)
+                client.cookies.set("lingovia_account", "stale.cookie")
+                out = client.post("/api/auth/logout", headers=headers)
+                self.assertEqual(out.status_code, 200)
+                self.assertIn("lingovia_account=\"\";", out.headers.get("set-cookie", "") or "".join(out.headers.get_list("set-cookie")))
 
 
 if __name__ == "__main__":

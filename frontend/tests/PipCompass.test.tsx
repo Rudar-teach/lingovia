@@ -66,4 +66,27 @@ describe("PipCompass", () => {
     await user.click(screen.getByRole("button", { name: /Unlocked · Next stop.*Introduce yourself/i }));
     expect(onStartNext).toHaveBeenCalledWith(UNITS[0].skills[1], 0);
   });
+
+  it("constructs a valid IntersectionObserver rootMargin even when innerHeight is 0", () => {
+    const prevHeight = window.innerHeight;
+    const prevIO = globalThis.IntersectionObserver;
+    const margins: string[] = [];
+    globalThis.IntersectionObserver = class {
+      constructor(_cb: IntersectionObserverCallback, opts?: IntersectionObserverInit) {
+        if (opts?.rootMargin) margins.push(opts.rootMargin);
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+      takeRecords() { return []; }
+    } as unknown as typeof IntersectionObserver;
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 0 });
+    try {
+      render(<PipCompass units={UNITS} targets={{ current: [] }} jump={vi.fn()} />);
+      expect(margins[0]).toMatch(/^-?\d+px 0px -?\d+px 0px$/);
+    } finally {
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: prevHeight });
+      globalThis.IntersectionObserver = prevIO;
+    }
+  });
 });

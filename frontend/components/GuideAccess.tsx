@@ -69,21 +69,21 @@ export function GuideAccess({ children, passport = false }: { children: ReactNod
               ) : <PhrasePreview data={data} />}
             </section>
             <p>{feature} {passport ? "require" : "requires"} a saved account.
-              {paused && " Cloud saving is paused. You can still practise here or continue in the browser demo."}
+              {paused && " Cloud storage is paused right now—you can still Log in with Google, create a 24-hour browser account, practise here, or continue in the browser demo."}
             </p>
             <div className="preview-buttons">
-              {!paused && <>
-                <button className="primary" onClick={() => setMode("login")}>Log in</button>
-                <button className="secondary" onClick={() => setMode("signup")}>Sign up</button>
-              </>}
-              <a className={paused ? "primary" : "text-link"} href={data.demo ? "/learn/#learn" : "/"}>
+              <button className="primary" onClick={() => setMode("login")}>Log in</button>
+              <button className="secondary" onClick={() => setMode("signup")}>Sign up</button>
+              <a className="text-link" href={data.demo ? "/learn/#learn" : "/"}>
                 {data.demo ? "Back to learning path" : "Choose a language"}
               </a>
             </div>
-            {mode && !paused && (
+            {mode && (
               <AccountForm
+                key={mode}
                 mode={mode} setMode={setMode} close={() => setMode(null)}
                 courseId={data.course.id} courseName={data.course.name} isDemo={!!data.demo}
+                cloudUnavailable={Boolean(data.cloud_unavailable)}
                 redirectTo={passport ? "/field/" + window.location.search : "/guides/"}
               />
             )}

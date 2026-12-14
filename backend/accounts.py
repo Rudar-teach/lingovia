@@ -384,6 +384,7 @@ def login(body: Credentials, request: Request, response: Response):
 def logout(request: Request, response: Response):
     if getattr(request.state, "practice", None):
         request.state.practice_update = ""
+        response.delete_cookie(COOKIE, httponly=True, secure=HOSTED, samesite="strict")
         return {"logged_out": True}
     account = identity(request)
     if account:
@@ -403,6 +404,7 @@ def logout(request: Request, response: Response):
 def erase_account(request, response):
     if getattr(request.state, "practice", None):
         request.state.practice_update = ""
+        response.delete_cookie(COOKIE, httponly=True, secure=HOSTED, samesite="strict")
         return
     key, _, namespace = identity(request)
     with signed_in(request, True) as db:

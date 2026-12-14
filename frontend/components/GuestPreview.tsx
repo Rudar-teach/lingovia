@@ -69,7 +69,7 @@ export function GuestPreview({ data, dark, toggleDark, authenticate, selectCours
           <h1>{choosing ? "Choose your language" : "Try the browser demo"}</h1>
           <p>Pick a language, complete lessons, earn XP, and unlock the next skills right in your browser.</p>
           {data.cloud_unavailable && (
-            <p className="guest-storage-note" role="status">Cloud account saving is paused right now. Your browser demo progress stays in this browser for 24 hours.</p>
+            <p className="guest-storage-note" role="status">Cloud storage is paused right now. You can still Log in with Google, Sign up for a 24-hour browser account, or try the browser demo.</p>
           )}
           {error && <p className="form-error" role="alert">{error}</p>}
           {choosing && !lesson ? (

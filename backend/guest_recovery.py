@@ -24,8 +24,10 @@ gem_rewards""".split()
 
 
 def cipher():
-    key = hmac.digest(os.environ["BLOB_READ_WRITE_TOKEN"].encode(),
-                      b"lingovia/temporary-guest/v1", hashlib.sha256)
+    secret = os.environ.get("BLOB_READ_WRITE_TOKEN") or os.environ.get("LINGOVIA_SESSION_SECRET")
+    if not secret:
+        raise HTTPException(503, "Temporary browser sessions are unavailable right now.")
+    key = hmac.digest(secret.encode(), b"lingovia/temporary-guest/v1", hashlib.sha256)
     return Fernet(base64.urlsafe_b64encode(key))
 
 

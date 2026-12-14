@@ -337,10 +337,8 @@ export default function Home() {
               <a href="/" aria-label="Lingovia home"><Brand /></a>
               <nav aria-label="Account">
                 <ThemeToggle dark={dark} toggle={toggleDark} />
-                {!data.cloud_unavailable && <>
-                  <button type="button" className="secondary" onClick={() => setAuthMode("login")}>Log in</button>
-                  <button type="button" className="primary" onClick={() => setAuthMode("signup")}>Sign up</button>
-                </>}
+                <button type="button" className="secondary" onClick={() => setAuthMode("login")}>Log in</button>
+                <button type="button" className="primary" onClick={() => setAuthMode("signup")}>Sign up</button>
               </nav>
             </div>
           </header>
@@ -387,11 +385,13 @@ export default function Home() {
           </main>
           {authMode && (
             <AccountForm
+              key={authMode}
               mode={authMode}
               setMode={setAuthMode}
               courseId={data.course.id}
               courseName={data.course.name}
               isDemo={false}
+              cloudUnavailable={Boolean(data.cloud_unavailable)}
               redirectTo={authDestination}
               close={() => setAuthMode(null)}
             />
@@ -415,11 +415,13 @@ export default function Home() {
         />
         {authMode && (
           <AccountForm
+            key={authMode}
             mode={authMode}
             setMode={setAuthMode}
             courseId={data.course.id}
             courseName={data.course.name}
             isDemo={Boolean(data.demo)}
+            cloudUnavailable={Boolean(data.cloud_unavailable)}
             redirectTo={authDestination}
             close={() => setAuthMode(null)}
           />
@@ -461,7 +463,6 @@ export default function Home() {
         timer={meter.timer}
         account={data.username}
         demo={!!data.demo}
-        storagePaused={data.temporary || data.cloud_unavailable}
         dark={dark}
         toggleDark={toggleDark}
         page={page}
@@ -1167,6 +1168,19 @@ export default function Home() {
           locale={data.course.locale}
           close={() => setPracticeSpec(null)}
           done={() => setReload((v) => v + 1)}
+        />
+      )}
+      {data.demo && authMode && (
+        <AccountForm
+          key={authMode}
+          mode={authMode}
+          setMode={setAuthMode}
+          courseId={data.course.id}
+          courseName={data.course.name}
+          isDemo
+          cloudUnavailable={Boolean(data.cloud_unavailable)}
+          redirectTo={authDestination}
+          close={() => setAuthMode(null)}
         />
       )}
       {toast && (

@@ -260,6 +260,7 @@ def dashboard(request: Request, response: Response, course_id: int = 1):
                 "account_id": accounts.identity(request)[0],
                 "username": acct["username"],
                 "temporary": bool(getattr(request.state, "practice", None)),
+                "cloud_unavailable": on_vercel and not account_storage_available(),
                 "demo": acct["digest"] == b"demo",
             }
     except HTTPException as error:
@@ -269,7 +270,10 @@ def dashboard(request: Request, response: Response, course_id: int = 1):
             response.delete_cookie(
                 accounts.COOKIE, httponly=True, secure=on_vercel, samesite="strict"
             )
-            return cached_preview(today(), preview, course_id)
+            return {
+                **cached_preview(today(), preview, course_id),
+                "cloud_unavailable": on_vercel and not account_storage_available(),
+            }
         raise
 
 

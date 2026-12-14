@@ -57,9 +57,21 @@ def streak(days, day, freezes=0):
     return count
 
 
-def _inventory(db):
-    db.execute("INSERT OR IGNORE INTO learner_inventory(learner_id) VALUES (?)", (LEARNER,))
-    return dict(db.execute("SELECT * FROM learner_inventory WHERE learner_id=?", (LEARNER,)).fetchone())
+def _inventory(db, ensure=False):
+    row = db.execute("SELECT * FROM learner_inventory WHERE learner_id=?", (LEARNER,)).fetchone()
+    if row:
+        return dict(row)
+    if ensure:
+        db.execute("INSERT OR IGNORE INTO learner_inventory(learner_id) VALUES (?)", (LEARNER,))
+        return dict(db.execute("SELECT * FROM learner_inventory WHERE learner_id=?", (LEARNER,)).fetchone())
+    return {
+        "learner_id": LEARNER,
+        "streak_freezes": 0,
+        "xp_boost_until": 0,
+        "pip_outfit": "classic",
+        "wager_active": 0,
+        "wager_start_day": None,
+    }
 
 
 def _xp_multiplier(db, now=None):
@@ -767,7 +779,7 @@ def buy_shop_item(db, item, day):
     }
     if item not in prices:
         raise HTTPException(400, "Unknown shop item.")
-    inv = _inventory(db)
+    inv = _inventory(db, ensure=True)
     gems = db.execute("SELECT gems FROM learners WHERE id=?", (LEARNER,)).fetchone()[0]
     cost = prices[item]
     if gems < cost:
@@ -795,7 +807,7 @@ def buy_shop_item(db, item, day):
 
 
 def claim_wager(db, day):
-    inv = _inventory(db)
+    inv = _inventory(db, ensure=True)
     if not inv["wager_active"]:
         raise HTTPException(409, "No active streak wager.")
     activity = dict(db.execute("SELECT day,xp FROM activity WHERE learner_id=?", (LEARNER,)))

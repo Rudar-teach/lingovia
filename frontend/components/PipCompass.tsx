@@ -73,7 +73,9 @@ export function PipCompass({
     let observer: IntersectionObserver;
     function observe() {
       observer?.disconnect();
-      const line = Math.max(Math.round(innerHeight * 0.4), innerHeight - 480);
+      const vh = Math.max(100, Math.round(innerHeight || 800));
+      const line = Math.max(Math.round(vh * 0.4), vh - 480);
+      const bottom = Math.max(0, vh - line - 2);
       observer = new IntersectionObserver(
         () => {
           const current = blocks.reduce(
@@ -83,7 +85,7 @@ export function PipCompass({
           );
           setActive(current);
         },
-        { rootMargin: `-${line}px 0px -${innerHeight - line - 2}px 0px` },
+        { rootMargin: `-${line}px 0px -${bottom}px 0px` },
       );
       blocks.forEach((block) => block && observer.observe(block));
     }
